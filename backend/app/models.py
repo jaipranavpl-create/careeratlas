@@ -1,0 +1,136 @@
+from datetime import datetime, timezone
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import relationship
+
+from .database import Base
+
+
+def utcnow():
+    return datetime.now(timezone.utc)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(120), nullable=False)
+    email = Column(String(180), unique=True, index=True, nullable=False)
+    password_hash = Column(String(256), nullable=False)
+    role = Column(String(24), nullable=False, default="candidate")  # candidate | recruiter | admin
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+    profile = relationship("CandidateProfile", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    applications = relationship("Application", back_populates="user", cascade="all, delete-orphan")
+    chat_messages = relationship("ChatMessage", back_populates="user", cascade="all, delete-orphan")
+
+
+class CandidateProfile(Base):
+    __tablename__ = "candidate_profiles"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), unique=True, nullable=True)
+    is_pool = Column(Boolean, default=False, nullable=False)
+    resume_text = Column(Text, default="", nullable=False)
+    name = Column(String(120), default="Candidate", nullable=False)
+    email = Column(String(180), default="", nullable=False)
+    phone = Column(String(40), default="", nullable=False)
+    skills_json = Column(Text, default="[]", nullable=False)
+    degrees_json = Column(Text, default="[]", nullable=False)
+    level = Column(Float, default=0.0, nullable=False)
+    years = Column(Float, default=0.0, nullable=False)
+    age = Column(Integer, nullable=True)
+    category = Column(String(24), default="General", nullable=False)
+    pwd = Column(Boolean, default=False, nullable=False)
+    exec_flag = Column(Boolean, default=False, nullable=False)
+    words = Column(Integer, default=0, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    user = relationship("User", back_populates="profile")
+
+
+class PrivateJob(Base):
+    __tablename__ = "private_jobs"
+
+    id = Column(String(64), primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    company = Column(String(100), nullable=False)
+    company_name = Column(String(160), nullable=False)
+    company_color = Column(String(32), default="#5b3df5", nullable=False)
+    level = Column(Integer, default=1, nullable=False)
+    min_exp = Column(Float, default=0.0, nullable=False)
+    degrees_json = Column(Text, default="[]", nullable=False)
+    skills_json = Column(Text, default="[]", nullable=False)
+    salary_min = Column(Float, default=0.0, nullable=False)
+    salary_max = Column(Float, default=0.0, nullable=False)
+    dept = Column(String(100), default="General", nullable=False)
+    location = Column(String(120), default="India", nullable=False)
+    job_type = Column(String(40), default="Full-time", nullable=False)
+    posted_days = Column(Integer, default=0, nullable=False)
+    openings = Column(Integer, default=1, nullable=False)
+    description = Column(Text, default="", nullable=False)
+    custom = Column(Boolean, default=False, nullable=False)
+    recruiter_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class GovtJob(Base):
+    __tablename__ = "govt_jobs"
+
+    id = Column(String(64), primary_key=True, index=True)
+    name = Column(String(240), nullable=False)
+    org = Column(String(160), nullable=False)
+    posts_json = Column(Text, default="[]", nullable=False)
+    qual_min = Column(Float, default=3.0, nullable=False)
+    qual_any_json = Column(Text, nullable=True)
+    qual_text = Column(String(240), default="Any graduate", nullable=False)
+    need_all = Column(Boolean, default=False, nullable=False)
+    age_min = Column(Integer, default=18, nullable=False)
+    age_max = Column(Integer, default=30, nullable=False)
+    no_relax = Column(Boolean, default=False, nullable=False)
+    skills_json = Column(Text, default="[]", nullable=False)
+    pay = Column(String(120), default="", nullable=False)
+    sector = Column(String(100), default="Central Govt", nullable=False)
+    vac = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class Application(Base):
+    __tablename__ = "applications"
+    __table_args__ = (UniqueConstraint("user_id", "job_id", name="uq_user_job_app"),)
+
+    id = Column(String(64), primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    kind = Column(String(16), nullable=False)  # private | govt
+    job_id = Column(String(64), nullable=False, index=True)
+    title = Column(String(240), nullable=False)
+    company = Column(String(160), nullable=False)
+    score = Column(Integer, default=0, nullable=False)
+    applied_date = Column(String(32), nullable=False)
+    status = Column(String(32), default="Applied", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    user = relationship("User", back_populates="applications")
+
+
+class RecruiterCandidateStatus(Base):
+    __tablename__ = "recruiter_candidate_statuses"
+    __table_args__ = (UniqueConstraint("job_id", "candidate_profile_id", name="uq_job_candidate_status"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    job_id = Column(String(64), nullable=False, index=True)
+    candidate_profile_id = Column(Integer, ForeignKey("candidate_profiles.id"), nullable=False, index=True)
+    status = Column(String(32), default="New", nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    me = Column(Boolean, default=True, nullable=False)
+    t = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+    user = relationship("User", back_populates="chat_messages")

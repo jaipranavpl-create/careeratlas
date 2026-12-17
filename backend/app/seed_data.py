@@ -1,10 +1,40 @@
 import json
 from sqlalchemy.orm import Session
 
-from .models import Application, CandidateProfile, GovtJob, PrivateJob, User
+from .models import (
+    CandidateProfile,
+    CatalogDegree,
+    CatalogSkill,
+    DataSource,
+    EligibilityRule,
+    GovtJob,
+    PrivateJob,
+    User,
+    UserPreference,
+)
 from .security import hash_password
 from .services.catalog import get_bundle
 from .services.nlp_parser import parse_resume
+
+
+def degree_bucket(deg_id: str, level: float) -> str:
+    if deg_id == "10th":
+        return "sslc"
+    if deg_id == "12th_sci":
+        return "plus2_sci"
+    if deg_id == "12th_com":
+        return "plus2_com"
+    if deg_id == "12th_arts":
+        return "plus2_hum"
+    if deg_id == "iti":
+        return "iti"
+    if level == 2.5 or deg_id in ("diploma_eng", "deled", "dpharm"):
+        return "diploma"
+    if deg_id == "phd" or level >= 5.0:
+        return "phd"
+    if level >= 4.0:
+        return "pg"
+    return "ug"
 
 
 def seed_database(db: Session) -> None:
@@ -18,13 +48,19 @@ def seed_database(db: Session) -> None:
         ("Demo Admin", "admin@talentlens.demo", "admin"),
     ]
     for name, email, role in demo_users:
-        if not db.query(User).filter(User.email == email).first():
-            db.add(User(
+        u = db.query(User).filter(User.email == email).first()
+        if not u:
+            u = User(
                 name=name,
                 email=email,
                 password_hash=hash_password("demo1234"),
                 role=role,
-            ))
+                is_active=True,
+            )
+            db.add(u)
+            db.flush()
+        if not db.query(UserPreference).filter(UserPreference.user_id == u.id).first():
+            db.add(UserPreference(user_id=u.id))
     db.flush()
 
     # 2. Seed private jobs
@@ -36,7 +72,7 @@ def seed_database(db: Session) -> None:
                 title=j["title"],
                 company=j["company"],
                 company_name=co.get("name", j["company"]),
-                company_color=co.get("color", "#5b3df5"),
+                company_color=co.get("color", "#172C49"),
                 level=int(j["level"]),
                 min_exp=float(j["minExp"]),
                 degrees_json=json.dumps(j["degrees"]),
@@ -77,6 +113,65 @@ def seed_database(db: Session) -> None:
                 exec_flag=parsed["exec"],
                 words=parsed["words"],
             ))
+
+    # 5. Seed degree & qualification catalogue
+    if db.query(CatalogDegree).count() == 0:
+        for d in bundle["DEGREES"]:
+            db.add(CatalogDegree(
+                id=d["id"],
+                name=d["name"],
+                level=float(d["level"]),
+                group_name=d["group"],
+                category_bucket=degree_bucket(d["id"], float(d["level"])),
+                active=True,
+            ))
+
+    # 6. Seed skill catalogue
+    if db.query(CatalogSkill).count() == 0:
+        for sid, syns in bundle["SKILLS"].items():
+            db.add(CatalogSkill(
+                id=sid,
+                synonyms_json=json.dumps(syns),
+                category="Core",
+                active=True,
+            ))
+
+    # 7. Seed eligibility rules
+    if db.query(EligibilityRule).count() == 0:
+        rules = [
+            EligibilityRule(
+                rule_key="category_relaxation",
+                name="Government Category Age Relaxation",
+                description="Additional upper age relaxation years applied for reserved categories and PwBD unless marked noRelax.",
+                value_json=json.dumps({"OBC": 3, "SC": 5, "ST": 5, "PwBD": 10}),
+            ),
+            EligibilityRule(
+                rule_key="seniority_thresholds",
+                name="Private Sector Seniority Experience Thresholds",
+                description="Minimum years of experience used to map candidate seniority levels (Entry to MD/CEO/CXO).",
+                value_json=json.dumps({"Entry": 0, "Mid": 2, "Senior": 5, "Manager": 8, "Director": 12, "CXO": 16}),
+            ),
+            EligibilityRule(
+                rule_key="matching_weights",
+                name="Semantic + Skill Matching Weights",
+                description="Weighting across exact/family skills, semantic cosine similarity, degree fit, and experience fit.",
+                value_json=json.dumps({"skills": 0.52, "semantic": 0.12, "degree": 0.18, "experience": 0.18}),
+            ),
+        ]
+        for r in rules:
+            db.add(r)
+
+    # 8. Seed data sources
+    if db.query(DataSource).count() == 0:
+        sources = [
+            DataSource(id="src_upsc", name="Union Public Service Commission (UPSC)", sector="Government", url="https://upsc.gov.in", sync_mode="Admin Curated", status="Active"),
+            DataSource(id="src_ssc", name="Staff Selection Commission (SSC)", sector="Government", url="https://ssc.gov.in", sync_mode="Admin Curated", status="Active"),
+            DataSource(id="src_ibps", name="IBPS / Public Sector Banking Notifications", sector="Government", url="https://www.ibps.in", sync_mode="Admin Curated", status="Active"),
+            DataSource(id="src_rrb", name="Railway Recruitment Boards (RRB)", sector="Government", url="https://indianrailways.gov.in", sync_mode="Admin Curated", status="Active"),
+            DataSource(id="src_corp", name="Recruiter & Enterprise Openings Portal", sector="Private", url="internal://private-jobs", sync_mode="Real-time Recruiter API", status="Active"),
+        ]
+        for s in sources:
+            db.add(s)
 
     db.commit()
 

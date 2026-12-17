@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Application, CandidateProfile, PrivateJob, RecruiterCandidateStatus, User
-from ..schemas import PrivateJobCreateRequest, RecruiterStatusUpdateRequest
+from ..schemas import (
+    CandidateCompareRequest,
+    PrivateJobCreateRequest,
+    PrivateJobUpdateRequest,
+    RecruiterStatusUpdateRequest,
+)
 from ..security import require_role
 from ..serializers import private_job_to_dict, profile_to_dict
 from ..services.catalog import get_bundle, normalize_skill
@@ -31,31 +36,34 @@ def recruiter_jobs(
     return {"jobs": custom + ordered_reps}
 
 
+def _normalize_skills(raw_skills: list[str]) -> list[str]:
+    norm_skills = []
+    seen = set()
+    for raw in raw_skills:
+        s = normalize_skill(raw)
+        if s and s not in seen:
+            seen.add(s)
+            norm_skills.append(s)
+    return norm_skills
+
+
 @router.post("/jobs/private", status_code=status.HTTP_201_CREATED)
 def create_private_job(
     payload: PrivateJobCreateRequest,
     user: User = Depends(require_role("recruiter", "admin")),
     db: Session = Depends(get_db),
 ):
-    norm_skills = []
-    seen = set()
-    for raw in payload.skills:
-        s = normalize_skill(raw)
-        if s and s not in seen:
-            seen.add(s)
-            norm_skills.append(s)
-
     slug = re.sub(r"\W+", "_", payload.companyName.strip().lower()).strip("_") or "company"
     job = PrivateJob(
         id="c" + uuid.uuid4().hex[:8],
         title=payload.title.strip(),
         company="custom_" + slug,
         company_name=payload.companyName.strip(),
-        company_color="#5b3df5",
+        company_color="#172C49",
         level=payload.level,
         min_exp=float(payload.minExp),
         degrees_json=json.dumps(payload.degrees),
-        skills_json=json.dumps(norm_skills),
+        skills_json=json.dumps(_normalize_skills(payload.skills)),
         salary_min=float(payload.salary[0]),
         salary_max=float(payload.salary[1]),
         dept=payload.dept.strip() or "General",
@@ -68,6 +76,50 @@ def create_private_job(
         recruiter_id=user.id,
     )
     db.add(job)
+    db.commit()
+    db.refresh(job)
+    return {"job": private_job_to_dict(job)}
+
+
+@router.put("/jobs/private/{job_id}")
+def update_private_job(
+    job_id: str,
+    payload: PrivateJobUpdateRequest,
+    user: User = Depends(require_role("recruiter", "admin")),
+    db: Session = Depends(get_db),
+):
+    job = db.query(PrivateJob).filter(PrivateJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
+    if not job.custom and user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only custom recruiter posts can be edited by recruiters")
+
+    if payload.title is not None:
+        job.title = payload.title.strip()
+    if payload.companyName is not None:
+        job.company_name = payload.companyName.strip()
+    if payload.dept is not None:
+        job.dept = payload.dept.strip() or "General"
+    if payload.location is not None:
+        job.location = payload.location.strip() or "India"
+    if payload.level is not None:
+        job.level = int(payload.level)
+    if payload.minExp is not None:
+        job.min_exp = float(payload.minExp)
+    if payload.salary is not None:
+        job.salary_min = float(payload.salary[0])
+        job.salary_max = float(payload.salary[1])
+    if payload.skills is not None:
+        job.skills_json = json.dumps(_normalize_skills(payload.skills))
+    if payload.degrees is not None:
+        job.degrees_json = json.dumps(payload.degrees)
+    if payload.desc is not None:
+        job.description = payload.desc.strip()
+    if payload.openings is not None:
+        job.openings = int(payload.openings)
+    if payload.type is not None:
+        job.job_type = payload.type
+
     db.commit()
     db.refresh(job)
     return {"job": private_job_to_dict(job)}
@@ -136,6 +188,23 @@ def get_job_candidates(
             "timeSavedMinutes": len(ranked) * 6,
         },
     }
+
+
+@router.post("/recruiter/jobs/{job_id}/compare")
+def compare_candidates(
+    job_id: str,
+    payload: CandidateCompareRequest,
+    user: User = Depends(require_role("recruiter", "admin")),
+    db: Session = Depends(get_db),
+):
+    job = db.query(PrivateJob).filter(PrivateJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
+    job_dict = private_job_to_dict(job)
+    ranked = _ranked_candidates(db, job_dict)
+    id_set = set(payload.profileIds)
+    selected = [item for item in ranked if item["profile"]["id"] in id_set]
+    return {"job": job_dict, "candidates": selected}
 
 
 def _sync_candidate_application(db: Session, prof: CandidateProfile, job: PrivateJob, new_status: str, score: int):

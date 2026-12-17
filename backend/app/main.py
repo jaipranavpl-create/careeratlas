@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import CORS_ORIGINS, ENABLE_SBERT, FRONTEND_DIR, LLM_API_KEY, LLM_PROVIDER, SBERT_MODEL
 from .database import Base, SessionLocal, engine
+from .models import ensure_sqlite_columns
 from .routers import admin, applications, ats, auth, career, jobs, recruiter, resumes
 from .seed_data import seed_database
 from .services.matcher import get_sbert_model
@@ -15,6 +16,7 @@ from .services.nlp_parser import get_spacy_nlp
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    ensure_sqlite_columns(engine)
     db = SessionLocal()
     try:
         seed_database(db)
@@ -24,11 +26,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="TalentLens AI — Smart Resume Screening & Job Matching API",
+    title="CareerAtlas — Enterprise Career Intelligence & Recruitment API",
     description=(
-        "FastAPI REST backend for TalentLens AI: NLP resume parsing (spaCy + lexicon), "
-        "semantic job matching (Sentence-BERT / TF-IDF cosine similarity), seniority-aware private "
-        "job matching, government eligibility matching, ATS checks & auto-fix, career roadmap, "
+        "FastAPI REST backend for CareerAtlas: NLP resume parsing (spaCy + lexicon), "
+        "semantic job matching (Sentence-BERT / TF-IDF cosine similarity), Career Directory "
+        "with qualification eligibility, ATS checks & auto-fix, career roadmap, "
         "AI career assistant, recruiter dashboard, and admin portal."
     ),
     version="1.0.0",
@@ -84,6 +86,11 @@ def serve_data_js():
 @app.get("/app.js", include_in_schema=False)
 def serve_app_js():
     return FileResponse(FRONTEND_DIR / "app.js")
+
+
+@app.get("/views.js", include_in_schema=False)
+def serve_views_js():
+    return FileResponse(FRONTEND_DIR / "views.js")
 
 
 if (FRONTEND_DIR / "assets").exists():

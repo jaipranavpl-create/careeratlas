@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import relationship
 
 from .database import Base
@@ -17,11 +17,29 @@ class User(Base):
     email = Column(String(180), unique=True, index=True, nullable=False)
     password_hash = Column(String(256), nullable=False)
     role = Column(String(24), nullable=False, default="candidate")  # candidate | recruiter | admin
+    is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow)
 
     profile = relationship("CandidateProfile", back_populates="user", uselist=False, cascade="all, delete-orphan")
     applications = relationship("Application", back_populates="user", cascade="all, delete-orphan")
     chat_messages = relationship("ChatMessage", back_populates="user", cascade="all, delete-orphan")
+    preferences = relationship("UserPreference", back_populates="user", uselist=False, cascade="all, delete-orphan")
+
+
+class UserPreference(Base):
+    __tablename__ = "user_preferences"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), unique=True, nullable=False)
+    theme = Column(String(16), default="light", nullable=False)
+    email_notifications = Column(Boolean, default=True, nullable=False)
+    job_alerts = Column(Boolean, default=True, nullable=False)
+    application_updates = Column(Boolean, default=True, nullable=False)
+    profile_visible = Column(Boolean, default=True, nullable=False)
+    allow_recruiter_contact = Column(Boolean, default=True, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    user = relationship("User", back_populates="preferences")
 
 
 class CandidateProfile(Base):
@@ -55,7 +73,7 @@ class PrivateJob(Base):
     title = Column(String(200), nullable=False)
     company = Column(String(100), nullable=False)
     company_name = Column(String(160), nullable=False)
-    company_color = Column(String(32), default="#5b3df5", nullable=False)
+    company_color = Column(String(32), default="#172C49", nullable=False)
     level = Column(Integer, default=1, nullable=False)
     min_exp = Column(Float, default=0.0, nullable=False)
     degrees_json = Column(Text, default="[]", nullable=False)
@@ -134,3 +152,55 @@ class ChatMessage(Base):
     created_at = Column(DateTime(timezone=True), default=utcnow)
 
     user = relationship("User", back_populates="chat_messages")
+
+
+class CatalogDegree(Base):
+    __tablename__ = "catalog_degrees"
+
+    id = Column(String(64), primary_key=True, index=True)
+    name = Column(String(200), nullable=False)
+    level = Column(Float, default=3.0, nullable=False)
+    group_name = Column(String(100), default="General", nullable=False)
+    category_bucket = Column(String(48), default="ug", nullable=False)
+    active = Column(Boolean, default=True, nullable=False)
+
+
+class CatalogSkill(Base):
+    __tablename__ = "catalog_skills"
+
+    id = Column(String(80), primary_key=True, index=True)
+    synonyms_json = Column(Text, default="[]", nullable=False)
+    category = Column(String(80), default="Core", nullable=False)
+    active = Column(Boolean, default=True, nullable=False)
+
+
+class EligibilityRule(Base):
+    __tablename__ = "eligibility_rules"
+
+    rule_key = Column(String(64), primary_key=True, index=True)
+    name = Column(String(160), nullable=False)
+    description = Column(Text, default="", nullable=False)
+    value_json = Column(Text, default="{}", nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class DataSource(Base):
+    __tablename__ = "data_sources"
+
+    id = Column(String(64), primary_key=True, index=True)
+    name = Column(String(180), nullable=False)
+    sector = Column(String(64), default="Government", nullable=False)
+    url = Column(String(300), default="", nullable=False)
+    sync_mode = Column(String(64), default="Admin Curated", nullable=False)
+    status = Column(String(32), default="Active", nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+def ensure_sqlite_columns(engine) -> None:
+    """Safely add new columns to existing SQLite databases without losing existing records."""
+    if not str(engine.url).startswith("sqlite"):
+        return
+    with engine.begin() as conn:
+        cols = {row[1] for row in conn.execute(text("PRAGMA table_info(users)")).fetchall()}
+        if cols and "is_active" not in cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1"))

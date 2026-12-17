@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import CandidateProfile, GovtJob, PrivateJob, User
+from ..models import CandidateProfile, CatalogDegree, CatalogSkill, GovtJob, PrivateJob, User
 from ..security import get_current_user, get_optional_user
-from ..serializers import govt_job_to_dict, private_job_to_dict, profile_to_dict
+from ..serializers import degree_to_dict, govt_job_to_dict, private_job_to_dict, profile_to_dict
 from ..services.catalog import get_bundle, get_degrees_map
+from ..services.directory import DIRECTORY_CATEGORIES, build_directory_entries
 from ..services.matcher import (
     batch_semantic_similarity,
     eval_govt,
@@ -18,18 +19,33 @@ from ..services.matcher import (
     profile_semantic_text,
 )
 
-router = APIRouter(prefix="/api", tags=["Jobs & Matching"])
+router = APIRouter(prefix="/api", tags=["Jobs, Directory & Matching"])
+
+
+def _active_degrees(db: Session) -> list[dict]:
+    rows = db.query(CatalogDegree).filter(CatalogDegree.active.is_(True)).all()
+    if rows:
+        return [degree_to_dict(d) for d in rows]
+    return get_bundle()["DEGREES"]
+
+
+def _active_skills(db: Session) -> list[str]:
+    rows = db.query(CatalogSkill).filter(CatalogSkill.active.is_(True)).all()
+    if rows:
+        return [s.id for s in rows]
+    return list(get_bundle()["SKILLS"].keys())
 
 
 @router.get("/catalog")
-def get_catalog():
+def get_catalog(db: Session = Depends(get_db)):
     bundle = get_bundle()
     return {
         "levels": bundle["LEVELS"],
-        "degrees": bundle["DEGREES"],
-        "skills": list(bundle["SKILLS"].keys()),
+        "degrees": _active_degrees(db),
+        "skills": _active_skills(db),
         "companies": bundle["COMPANIES"],
         "roles": bundle["ROLES"],
+        "categories": DIRECTORY_CATEGORIES,
     }
 
 
@@ -49,16 +65,17 @@ def list_companies(db: Session = Depends(get_db)):
 
 
 @router.get("/degrees")
-def list_degrees():
-    return {"degrees": get_bundle()["DEGREES"]}
+def list_degrees(db: Session = Depends(get_db)):
+    return {"degrees": _active_degrees(db)}
 
 
 @router.get("/degrees/{degree_id}/jobs")
 def degree_to_jobs(degree_id: str, db: Session = Depends(get_db)):
     deg_map = get_degrees_map()
-    if degree_id not in deg_map:
+    db_deg = db.query(CatalogDegree).filter(CatalogDegree.id == degree_id).first()
+    if degree_id not in deg_map and not db_deg:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Degree not found")
-    deg = deg_map[degree_id]
+    deg = degree_to_dict(db_deg) if db_deg else deg_map[degree_id]
     roles = [r for r in get_bundle()["ROLES"] if degree_id in r["d"]]
     govt_rows = [govt_job_to_dict(g) for g in db.query(GovtJob).all()]
 
@@ -81,6 +98,38 @@ def degree_to_jobs(degree_id: str, db: Session = Depends(get_db)):
         "roles": roles,
         "govtEligible": eligible_gov,
         "govtConditional": cond_gov,
+    }
+
+
+@router.get("/directory")
+def career_directory(
+    category: str = Query(default="all"),
+    degree_id: str = Query(default=""),
+    sector: str = Query(default="all"),
+    q: str = Query(default=""),
+    user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    priv_jobs = [private_job_to_dict(j) for j in db.query(PrivateJob).all()]
+    govt_jobs = [govt_job_to_dict(g) for g in db.query(GovtJob).all()]
+    prof_row = db.query(CandidateProfile).filter(CandidateProfile.user_id == user.id).first() if user else None
+    profile = profile_to_dict(prof_row) if prof_row else None
+
+    items = build_directory_entries(
+        private_jobs=priv_jobs,
+        govt_jobs=govt_jobs,
+        profile=profile,
+        category_bucket=category,
+        degree_id=degree_id,
+        sector=sector,
+        query=q,
+    )
+    return {
+        "categories": DIRECTORY_CATEGORIES,
+        "degrees": _active_degrees(db),
+        "items": items,
+        "total": len(items),
+        "hasProfile": profile is not None,
     }
 
 

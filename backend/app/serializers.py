@@ -1,10 +1,39 @@
 import json
-from .models import Application, CandidateProfile, GovtJob, PrivateJob, User
+from .models import (
+    Application,
+    CandidateProfile,
+    CatalogDegree,
+    CatalogSkill,
+    DataSource,
+    EligibilityRule,
+    GovtJob,
+    PrivateJob,
+    User,
+    UserPreference,
+)
 from .services.nlp_parser import cand_level
 
 
 def user_to_dict(u: User) -> dict:
-    return {"id": u.id, "name": u.name, "email": u.email, "role": u.role}
+    return {
+        "id": u.id,
+        "name": u.name,
+        "email": u.email,
+        "role": u.role,
+        "is_active": bool(getattr(u, "is_active", True)),
+        "created_at": u.created_at.isoformat() if u.created_at else None,
+    }
+
+
+def preferences_to_dict(pref: UserPreference) -> dict:
+    return {
+        "theme": pref.theme,
+        "email_notifications": pref.email_notifications,
+        "job_alerts": pref.job_alerts,
+        "application_updates": pref.application_updates,
+        "profile_visible": pref.profile_visible,
+        "allow_recruiter_contact": pref.allow_recruiter_contact,
+    }
 
 
 def profile_to_dict(p: CandidateProfile) -> dict:
@@ -86,4 +115,44 @@ def application_to_dict(a: Application) -> dict:
         "score": a.score,
         "date": a.applied_date,
         "status": a.status,
+    }
+
+
+def degree_to_dict(d: CatalogDegree) -> dict:
+    return {
+        "id": d.id,
+        "name": d.name,
+        "level": d.level,
+        "group": d.group_name,
+        "categoryBucket": d.category_bucket,
+        "active": d.active,
+    }
+
+
+def skill_to_dict(s: CatalogSkill) -> dict:
+    return {
+        "id": s.id,
+        "synonyms": json.loads(s.synonyms_json or "[]"),
+        "category": s.category,
+        "active": s.active,
+    }
+
+
+def rule_to_dict(r: EligibilityRule) -> dict:
+    return {
+        "ruleKey": r.rule_key,
+        "name": r.name,
+        "description": r.description,
+        "value": json.loads(r.value_json or "{}"),
+    }
+
+
+def source_to_dict(s: DataSource) -> dict:
+    return {
+        "id": s.id,
+        "name": s.name,
+        "sector": s.sector,
+        "url": s.url,
+        "syncMode": s.sync_mode,
+        "status": s.status,
     }

@@ -28,6 +28,8 @@ def run_all_tests():
         assert health["status"] == "ok"
         assert client.get("/").status_code == 200
         assert client.get("/app.js").status_code == 200
+        assert client.get("/views.js").status_code == 200
+        assert client.get("/styles.css").status_code == 200
 
         # 2. Auth: register, login, demo-login, RBAC
         reg = client.post(
@@ -216,6 +218,56 @@ def run_all_tests():
 
         # Clean up application
         assert client.delete(f"/api/applications/{app_id}", headers=cand_hdr).status_code == 200
+
+        # 11. CareerAtlas New Features: Career Directory, Settings, Password Reset, Recruiter Edit/Compare, Admin Extensions
+        # Career Directory checks (SSLC, B.Com, B.Tech CSE, B.Sc Nursing)
+        dir_sslc = client.get("/api/directory?category=sslc")
+        assert dir_sslc.status_code == 200 and dir_sslc.json()["total"] > 0
+        dir_bcom = client.get("/api/directory?degree_id=bcom")
+        assert dir_bcom.status_code == 200 and any("Accountant" in it["designation"] for it in dir_bcom.json()["items"])
+        dir_cse = client.get("/api/directory?degree_id=btech_cse", headers=cand_hdr)
+        assert dir_cse.status_code == 200
+        statuses = {it["eligibilityStatus"] for it in dir_cse.json()["items"]}
+        assert statuses.issubset({"DIRECT", "CONDITIONAL", "VERIFY", "NOT ELIGIBLE"})
+
+        # Settings & Theme persistence
+        s_get = client.get("/api/settings", headers=cand_hdr)
+        assert s_get.status_code == 200 and s_get.json()["settings"]["theme"] == "light"
+        s_put = client.put("/api/settings", headers=cand_hdr, json={"theme": "dark", "job_alerts": False})
+        assert s_put.status_code == 200 and s_put.json()["settings"]["theme"] == "dark"
+
+        # Account update & Password change & Forgot/Reset password
+        acc = client.put("/api/auth/account", headers=cand_hdr, json={"name": "Updated Candidate"})
+        assert acc.status_code == 200 and acc.json()["user"]["name"] == "Updated Candidate"
+        chp = client.post("/api/auth/change-password", headers=cand_hdr, json={"current_password": "Password123", "new_password": "NewPassword123"})
+        assert chp.status_code == 200
+        fp = client.post("/api/auth/forgot-password", json={"email": "testcand@example.com"})
+        assert fp.status_code == 200 and "verificationCode" in fp.json()
+        rp = client.post("/api/auth/reset-password", json={"email": "testcand@example.com", "reset_code": fp.json()["verificationCode"], "new_password": "ResetPass456"})
+        assert rp.status_code == 200
+        assert client.post("/api/auth/login", json={"email": "testcand@example.com", "password": "ResetPass456"}).status_code == 200
+
+        # Recruiter edit job & compare candidates
+        ed_job = client.post("/api/jobs/private", headers=rec_hdr, json={"title": "Temp Role", "companyName": "AtlasCorp", "skills": ["python", "sql"], "degrees": ["btech_cse"]})
+        assert ed_job.status_code == 201
+        ed_id = ed_job.json()["job"]["id"]
+        assert client.put(f"/api/jobs/private/{ed_id}", headers=rec_hdr, json={"title": "Updated Temp Role"}).status_code == 200
+        cand_list = client.get(f"/api/recruiter/jobs/{ed_id}/candidates", headers=rec_hdr).json()["candidates"]
+        cmp_res = client.post(f"/api/recruiter/jobs/{ed_id}/compare", headers=rec_hdr, json={"profileIds": [cand_list[0]["profile"]["id"], cand_list[1]["profile"]["id"]]})
+        assert cmp_res.status_code == 200 and len(cmp_res.json()["candidates"]) == 2
+        assert client.delete(f"/api/jobs/private/{ed_id}", headers=rec_hdr).status_code == 200
+
+        # Admin users, degrees, skills, rules, sources
+        assert client.get("/api/admin/users", headers=adm_hdr).status_code == 200
+        assert client.get("/api/admin/jobs/private", headers=adm_hdr).status_code == 200
+        assert client.post("/api/admin/degrees", headers=adm_hdr, json={"id": "bsc_test", "name": "B.Sc Test", "level": 3, "categoryBucket": "ug"}).status_code == 201
+        assert client.delete("/api/admin/degrees/bsc_test", headers=adm_hdr).status_code == 200
+        assert client.post("/api/admin/skills", headers=adm_hdr, json={"id": "testskill", "synonyms": ["testskill"], "category": "Technical"}).status_code == 201
+        assert client.delete("/api/admin/skills/testskill", headers=adm_hdr).status_code == 200
+        assert client.get("/api/admin/rules", headers=adm_hdr).status_code == 200
+        src_c = client.post("/api/admin/sources", headers=adm_hdr, json={"name": "Test Portal", "sector": "Government", "url": "https://example.gov"})
+        assert src_c.status_code == 201
+        assert client.delete(f"/api/admin/sources/{src_c.json()['source']['id']}", headers=adm_hdr).status_code == 200
 
     engine.dispose()
     if TEST_DB.exists():

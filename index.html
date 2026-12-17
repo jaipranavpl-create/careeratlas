@@ -1,39 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TalentLens AI — Smart Resume Screening & Job Matching</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareerAtlas — Every Qualification. Every Opportunity. One Career Direction.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <!-- Resume file readers (PDF / DOCX). Pasting text works without them. -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
 <body>
-  <nav class="nav">
-    <div class="container">
-      <a class="logo" href="#/home"><span class="logo-mark">◎</span>TalentLens<span class="grad">AI</span></a>
-      <div class="nav-links" id="navLinks"></div>
-      <div class="row" style="gap:8px;flex-wrap:nowrap">
-        <div id="authBox"></div>
-        <div class="role-switch" id="roleSwitch" title="Demo login: switch user role">
-          <button data-role="candidate">Candidate</button>
-          <button data-role="recruiter">Recruiter</button>
-          <button data-role="admin">Admin</button>
-        </div>
-      </div>
-    </div>
-  </nav>
-  <main id="app"></main>
-  <div class="modal-backdrop" id="authModal" style="display:none" onclick="if(event.target===this)closeAuthModal()"></div>
-  <footer>
-    <div class="container row" style="justify-content:space-between">
-      <span>TalentLens AI — Final Year Project demo: Smart Resume Screening & Job Matching Platform</span>
-      <span>Openings, salaries & vacancy counts are sample data. Always verify government eligibility with the official notification.</span>
-    </div>
-  </footer>
-  <div class="toast" id="toast"></div>
+  <header class="topbar" id="topbar"></header>
+  <div id="root"></div>
+  <div class="modal-backdrop" id="modalRoot" style="display:none"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="views.js"></script>
 </body>
 </html>

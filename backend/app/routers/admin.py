@@ -5,11 +5,37 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Application, CandidateProfile, GovtJob, PrivateJob, User
-from ..schemas import GovtJobCreateRequest, GovtJobUpdateRequest
+from ..models import (
+    Application,
+    CandidateProfile,
+    CatalogDegree,
+    CatalogSkill,
+    DataSource,
+    EligibilityRule,
+    GovtJob,
+    PrivateJob,
+    User,
+)
+from ..schemas import (
+    AdminUserUpdateRequest,
+    CatalogDegreeCreateRequest,
+    CatalogSkillCreateRequest,
+    DataSourceCreateRequest,
+    EligibilityRuleUpdateRequest,
+    GovtJobCreateRequest,
+    GovtJobUpdateRequest,
+)
 from ..security import require_role
 from ..seed_data import seed_govt_jobs
-from ..serializers import govt_job_to_dict
+from ..serializers import (
+    degree_to_dict,
+    govt_job_to_dict,
+    private_job_to_dict,
+    rule_to_dict,
+    skill_to_dict,
+    source_to_dict,
+    user_to_dict,
+)
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
 
@@ -26,9 +52,54 @@ def admin_stats(
         "customJobs": db.query(PrivateJob).filter(PrivateJob.custom.is_(True)).count(),
         "applications": db.query(Application).count(),
         "users": db.query(User).count(),
+        "degrees": db.query(CatalogDegree).count(),
+        "skills": db.query(CatalogSkill).count(),
+        "sources": db.query(DataSource).count(),
     }
 
 
+# ---- User Management
+@router.get("/users")
+def list_users(
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    rows = db.query(User).order_by(User.id.asc()).all()
+    return {"users": [user_to_dict(u) for u in rows]}
+
+
+@router.patch("/users/{user_id}")
+def update_user(
+    user_id: int,
+    payload: AdminUserUpdateRequest,
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    target = db.query(User).filter(User.id == user_id).first()
+    if not target:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    if target.id == user.id and payload.is_active is False:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot deactivate your own admin account")
+    if payload.role is not None:
+        target.role = payload.role
+    if payload.is_active is not None:
+        target.is_active = payload.is_active
+    db.commit()
+    db.refresh(target)
+    return {"user": user_to_dict(target)}
+
+
+# ---- Private Job Management
+@router.get("/jobs/private")
+def list_admin_private_jobs(
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    rows = db.query(PrivateJob).order_by(PrivateJob.custom.desc(), PrivateJob.posted_days.asc()).all()
+    return {"jobs": [private_job_to_dict(j) for j in rows]}
+
+
+# ---- Government Recruitment Management
 @router.post("/govt", status_code=status.HTTP_201_CREATED)
 def create_govt_job(
     payload: GovtJobCreateRequest,
@@ -125,3 +196,166 @@ def reset_govt_jobs(
     db.commit()
     rows = [govt_job_to_dict(g) for g in db.query(GovtJob).all()]
     return {"reset": True, "count": len(rows), "jobs": rows}
+
+
+# ---- Degree & Qualification Management
+@router.get("/degrees")
+def list_admin_degrees(
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    rows = db.query(CatalogDegree).order_by(CatalogDegree.level.asc(), CatalogDegree.name.asc()).all()
+    return {"degrees": [degree_to_dict(d) for d in rows]}
+
+
+@router.post("/degrees", status_code=status.HTTP_201_CREATED)
+def create_admin_degree(
+    payload: CatalogDegreeCreateRequest,
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    did = payload.id.strip().lower()
+    if db.query(CatalogDegree).filter(CatalogDegree.id == did).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Degree ID already exists")
+    row = CatalogDegree(
+        id=did,
+        name=payload.name.strip(),
+        level=float(payload.level),
+        group_name=payload.group.strip(),
+        category_bucket=payload.categoryBucket.strip(),
+        active=True,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return {"degree": degree_to_dict(row)}
+
+
+@router.delete("/degrees/{degree_id}")
+def delete_admin_degree(
+    degree_id: str,
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    row = db.query(CatalogDegree).filter(CatalogDegree.id == degree_id).first()
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Degree not found")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True, "id": degree_id}
+
+
+# ---- Skill Catalogue Management
+@router.get("/skills")
+def list_admin_skills(
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    rows = db.query(CatalogSkill).order_by(CatalogSkill.id.asc()).all()
+    return {"skills": [skill_to_dict(s) for s in rows]}
+
+
+@router.post("/skills", status_code=status.HTTP_201_CREATED)
+def create_admin_skill(
+    payload: CatalogSkillCreateRequest,
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    sid = payload.id.strip().lower()
+    if db.query(CatalogSkill).filter(CatalogSkill.id == sid).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Skill already exists")
+    syns = [s.strip().lower() for s in payload.synonyms if s.strip()] or [sid]
+    row = CatalogSkill(id=sid, synonyms_json=json.dumps(syns), category=payload.category.strip() or "Technical", active=True)
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return {"skill": skill_to_dict(row)}
+
+
+@router.delete("/skills/{skill_id}")
+def delete_admin_skill(
+    skill_id: str,
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    row = db.query(CatalogSkill).filter(CatalogSkill.id == skill_id).first()
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skill not found")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True, "id": skill_id}
+
+
+# ---- Eligibility Rules
+@router.get("/rules")
+def list_rules(
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    rows = db.query(EligibilityRule).all()
+    return {"rules": [rule_to_dict(r) for r in rows]}
+
+
+@router.put("/rules/{rule_key}")
+def update_rule(
+    rule_key: str,
+    payload: EligibilityRuleUpdateRequest,
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    row = db.query(EligibilityRule).filter(EligibilityRule.rule_key == rule_key).first()
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rule not found")
+    if payload.name is not None:
+        row.name = payload.name.strip()
+    if payload.description is not None:
+        row.description = payload.description.strip()
+    if payload.value is not None:
+        row.value_json = json.dumps(payload.value)
+    db.commit()
+    db.refresh(row)
+    return {"rule": rule_to_dict(row)}
+
+
+# ---- Data Source Management
+@router.get("/sources")
+def list_sources(
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    rows = db.query(DataSource).order_by(DataSource.name.asc()).all()
+    return {"sources": [source_to_dict(s) for s in rows]}
+
+
+@router.post("/sources", status_code=status.HTTP_201_CREATED)
+def create_source(
+    payload: DataSourceCreateRequest,
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    row = DataSource(
+        id="src_" + uuid.uuid4().hex[:8],
+        name=payload.name.strip(),
+        sector=payload.sector.strip(),
+        url=payload.url.strip(),
+        sync_mode=payload.syncMode.strip(),
+        status=payload.status.strip(),
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return {"source": source_to_dict(row)}
+
+
+@router.delete("/sources/{source_id}")
+def delete_source(
+    source_id: str,
+    user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    row = db.query(DataSource).filter(DataSource.id == source_id).first()
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True, "id": source_id}

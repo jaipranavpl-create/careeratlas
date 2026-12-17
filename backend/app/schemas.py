@@ -18,11 +18,41 @@ class DemoLoginRequest(BaseModel):
     role: str = Field(pattern="^(candidate|recruiter|admin)$")
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=180)
+
+
+class ResetPasswordRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=180)
+    reset_code: str = Field(min_length=4, max_length=64)
+    new_password: str = Field(min_length=6, max_length=128)
+
+
+class AccountUpdateRequest(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    email: Optional[str] = Field(default=None, min_length=3, max_length=180)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=6, max_length=128)
+
+
+class UserSettingsUpdateRequest(BaseModel):
+    theme: Optional[str] = Field(default=None, pattern="^(light|dark)$")
+    email_notifications: Optional[bool] = None
+    job_alerts: Optional[bool] = None
+    application_updates: Optional[bool] = None
+    profile_visible: Optional[bool] = None
+    allow_recruiter_contact: Optional[bool] = None
+
+
 class UserOut(BaseModel):
     id: int
     name: str
     email: str
     role: str
+    is_active: bool = True
 
 
 class AuthResponse(BaseModel):
@@ -61,6 +91,21 @@ class PrivateJobCreateRequest(BaseModel):
     desc: str = ""
     openings: int = Field(default=1, ge=1)
     type: str = "Full-time"
+
+
+class PrivateJobUpdateRequest(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=2, max_length=200)
+    companyName: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    dept: Optional[str] = None
+    location: Optional[str] = None
+    level: Optional[int] = Field(default=None, ge=0, le=6)
+    minExp: Optional[float] = Field(default=None, ge=0)
+    salary: Optional[List[float]] = Field(default=None, min_length=2, max_length=2)
+    skills: Optional[List[str]] = None
+    degrees: Optional[List[str]] = None
+    desc: Optional[str] = None
+    openings: Optional[int] = Field(default=None, ge=1)
+    type: Optional[str] = None
 
 
 class GovtQualSchema(BaseModel):
@@ -114,6 +159,43 @@ class ApplicationStatusUpdateRequest(BaseModel):
 
 class RecruiterStatusUpdateRequest(BaseModel):
     status: str = Field(pattern="^(New|Shortlisted|Interview|Offer|Rejected)$")
+
+
+class CandidateCompareRequest(BaseModel):
+    profileIds: List[int] = Field(min_length=2, max_length=4)
+
+
+class AdminUserUpdateRequest(BaseModel):
+    role: Optional[str] = Field(default=None, pattern="^(candidate|recruiter|admin)$")
+    is_active: Optional[bool] = None
+
+
+class CatalogDegreeCreateRequest(BaseModel):
+    id: str = Field(min_length=2, max_length=64)
+    name: str = Field(min_length=2, max_length=200)
+    level: float = Field(default=3.0, ge=1.0, le=5.0)
+    group: str = "General"
+    categoryBucket: str = "ug"
+
+
+class CatalogSkillCreateRequest(BaseModel):
+    id: str = Field(min_length=1, max_length=80)
+    synonyms: List[str] = Field(default_factory=list)
+    category: str = "Technical"
+
+
+class EligibilityRuleUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    value: Any = None
+
+
+class DataSourceCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=180)
+    sector: str = "Government"
+    url: str = ""
+    syncMode: str = "Admin Curated"
+    status: str = "Active"
 
 
 class ChatRequest(BaseModel):

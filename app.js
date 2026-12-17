@@ -1,12 +1,14 @@
 // ============================================================================
-// CareerAtlas — Enterprise Career Intelligence & Recruitment Platform
-// Core runtime: State, Theme, FastAPI Client, Icons, Navigation, Landing, Auth
+// CareerAtlas — Career Intelligence Platform
+// Core runtime: state, theme, FastAPI client, icons, routing, floating dock,
+// animation system, landing page and authentication.
 // ============================================================================
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cap = s => String(s || "").replace(/\b\w/g, c => c.toUpperCase());
+const jsq = s => String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
 
 const API_BASE = window.CAREERATLAS_API_BASE || (location.protocol === "file:" ? "http://127.0.0.1:8000" : "");
 const TOKEN_KEY = "careeratlas-token-v1";
@@ -39,7 +41,6 @@ function saveState() {
 }
 
 const UI = {
-  sidebarCollapsed: false,
   mobileMenu: false,
   matchTab: "private",
   matchFilter: { q: "", dept: "", level: "", min: 25 },
@@ -65,11 +66,13 @@ const UI = {
 
 const API_STATE = {
   online: false,
+  booted: false,
   health: null,
   privateJobs: null,
   degrees: null,
   directory: null,
   directoryKey: "",
+  directoryError: "",
   matches: null,
   matchesKey: "",
   ats: null,
@@ -97,19 +100,24 @@ DEG["12th_any"] = { id: "12th_any", name: "12th pass", level: 2 };
 
 const allPrivate = () => (API_STATE.privateJobs && API_STATE.privateJobs.length ? API_STATE.privateJobs : PRIVATE_JOBS);
 const allDegrees = () => (API_STATE.degrees && API_STATE.degrees.length ? API_STATE.degrees : DEGREES);
-const companyInfo = j => COMPANIES[j.company] || { name: j.companyName || "Employer", color: j.companyColor || "#172C49", hq: j.location, sector: j.dept };
+const companyInfo = j => COMPANIES[j.company] || { name: j.companyName || "Employer", color: j.companyColor || "#19382B", hq: j.location, sector: j.dept };
 const initials = n => (n || "CA").replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "CA";
-const lpa = s => (!s || s.length < 2) ? "Competitive" : (s[1] >= 100 ? `₹${(s[0] / 100).toFixed(1)}–${(s[1] / 100).toFixed(1)} Cr` : `₹${s[0]}–${s[1]} LPA`);
+const lpa = s => (!s || s.length < 2 || (!s[0] && !s[1])) ? "Not disclosed" : (s[1] >= 100 ? `₹${(s[0] / 100).toFixed(1)}–${(s[1] / 100).toFixed(1)} Cr` : `₹${s[0]}–${s[1]} LPA`);
+const fmtNum = n => Number(n || 0).toLocaleString("en-IN");
 
 // ------------------------------------------------------------- THEME & ICONS -
 function applyTheme(theme) {
   const t = theme === "dark" ? "dark" : "light";
   document.documentElement.setAttribute("data-theme", t);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", t === "dark" ? "#0D1511" : "#F7F7F0");
   localStorage.setItem(THEME_KEY, t);
   S.settings.theme = t;
   saveState();
 }
 applyTheme(S.settings.theme);
+
+const REDUCED_MOTION = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
 
 function icon(name, cls = "") {
   return `<i data-lucide="${name}" class="icon ${cls}" aria-hidden="true"></i>`;
@@ -120,13 +128,15 @@ function refreshIcons() {
   }
 }
 
-function toast(msg) {
+function toast(msg, kind = "") {
   const el = $("#toast");
   if (!el) return;
+  const isErr = kind === "error" || /fail|could not|invalid|error|required|please/i.test(String(msg));
   el.textContent = msg;
+  el.classList.toggle("error", isErr);
   el.classList.add("show");
   clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove("show"), 2800);
+  el._t = setTimeout(() => el.classList.remove("show"), 3000);
 }
 
 // ------------------------------------------------------------- API CLIENT ----
@@ -146,7 +156,7 @@ async function apiFetch(path, opts = {}) {
     let msg = `Request failed (${resp.status})`;
     try {
       const err = await resp.json();
-      msg = err.detail || msg;
+      msg = typeof err.detail === "string" ? err.detail : (Array.isArray(err.detail) ? err.detail.map(d => d.msg).join("; ") : msg);
     } catch {}
     const err = new Error(msg);
     err.status = resp.status;
@@ -191,6 +201,8 @@ async function syncAuthenticatedUser() {
       setToken("");
       S.user = null;
     }
+  } else {
+    S.user = null;
   }
   await refreshPublicCatalog();
   if (getToken() && S.user) {
@@ -218,11 +230,11 @@ async function initApp() {
     API_STATE.online = true;
     API_STATE.health = health;
     await syncAuthenticatedUser();
-    render();
   } catch {
     API_STATE.online = false;
-    render();
   }
+  API_STATE.booted = true;
+  render();
 }
 
 // ------------------------------------------------------------- HELPERS -------
@@ -250,91 +262,383 @@ function profileCompletion(p) {
 function eligBadge(status) {
   const s = String(status || "VERIFY").toUpperCase();
   const cls = s === "DIRECT" ? "direct" : s === "CONDITIONAL" ? "conditional" : s === "NOT ELIGIBLE" ? "not-eligible" : "verify";
-  return `<span class="badge ${cls}">${esc(s)}</span>`;
+  const label = s === "DIRECT" ? "Eligible" : s === "CONDITIONAL" ? "Conditional" : s === "NOT ELIGIBLE" ? "Not eligible" : "Verify";
+  return `<span class="badge ${cls}" title="Eligibility: ${esc(s)}"><span class="dot"></span>${esc(label)}</span>`;
 }
 
 function scoreColor(s) {
-  return s >= 75 ? "var(--success)" : s >= 50 ? "var(--teal)" : "var(--warning)";
+  return s >= 75 ? "var(--success)" : s >= 50 ? "var(--olive)" : "var(--warning)";
+}
+function scoreClass(s) { return s >= 75 ? "good" : s >= 50 ? "mid" : "low"; }
+function scoreRing(score, size = 60) {
+  const v = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
+  return `<div class="score-ring ${scoreClass(v)}" style="--p:${v};--size:${size}px" role="img" aria-label="Match score ${v} percent">${v}%</div>`;
 }
 
 function chipsFor(detail) {
   return `<div class="chips">${detail.map(d => `<span class="chip ${d.st}" title="${d.st === "partial" ? "Related: " + esc(d.via) : d.st === "have" ? "Matched" : "Missing"}">${d.st === "have" ? "✓" : d.st === "partial" ? "≈" : "✕"} ${esc(d.s)}</span>`).join("")}</div>`;
 }
 
+// Provenance of a job record. The catalogue ships as sample data (see data.js);
+// recruiter-posted jobs are real platform postings but not independently verified;
+// government records are reference summaries that must be checked officially.
+function recordStatus(kind, job) {
+  if (job && job.deadline) {
+    const d = new Date(job.deadline);
+    if (!isNaN(d) && d < new Date()) return { cls: "expired", label: "Expired", tip: "Application deadline has passed" };
+  }
+  if (job && job.verified === true) return { cls: "verified", label: "Verified active", tip: "Verified against an official source" };
+  if (kind === "govt") return { cls: "reference", label: "Reference · verify officially", tip: "Summary of a typical notification. Confirm dates and eligibility on the official portal." };
+  if (job && job.custom) return { cls: "unverified", label: "Recruiter posted · unverified", tip: "Posted by a recruiter on this platform; not independently verified" };
+  return { cls: "sample", label: "Sample record", tip: "Demonstration data — not a live vacancy" };
+}
+function recordTag(kind, job) {
+  const r = recordStatus(kind, job);
+  return `<span class="record-tag ${r.cls}" title="${esc(r.tip)}">${icon(r.cls === "verified" ? "badge-check" : r.cls === "expired" ? "calendar-x" : r.cls === "reference" ? "landmark" : r.cls === "sample" ? "flask-conical" : "circle-dashed")} ${esc(r.label)}</span>`;
+}
+
+// Mirrors backend services/directory.py::_govt_official_source
+function govtOfficialSource(org) {
+  const low = String(org || "").toLowerCase();
+  if (low.includes("upsc")) return "UPSC Official Notification (upsc.gov.in)";
+  if (low.includes("ssc")) return "SSC Official Portal (ssc.gov.in)";
+  if (low.includes("ibps")) return "IBPS Official Portal (ibps.in)";
+  if (low.includes("sbi")) return "SBI Careers (sbi.co.in/careers)";
+  if (low.includes("reserve bank") || low.includes("rbi")) return "RBI Opportunities (rbi.org.in)";
+  if (low.includes("railway") || low.includes("rrb")) return "Railway Recruitment Boards (indianrailways.gov.in)";
+  if (low.includes("isro")) return "ISRO Careers (isro.gov.in)";
+  if (low.includes("drdo")) return "DRDO RAC (rac.gov.in)";
+  return `${org} Official Recruitment Notification`;
+}
+
+function skeleton(kind = "list", n = 3) {
+  if (kind === "tiles") {
+    return `<div class="grid g4" aria-hidden="true">${Array.from({ length: n }).map(() => `<div class="skel-card"><div class="skel line" style="width:50%"></div><div class="skel title" style="height:34px;width:40%"></div><div class="skel line" style="width:70%"></div></div>`).join("")}</div>`;
+  }
+  return `<div class="skeleton-wrap" aria-hidden="true">${Array.from({ length: n }).map(() => `
+    <div class="skel-card" style="grid-template-columns:auto 1fr;align-items:start;column-gap:16px">
+      <div class="skel circle"></div>
+      <div style="display:grid;gap:10px"><div class="skel title"></div><div class="skel line" style="width:70%"></div><div class="skel line" style="width:90%"></div></div>
+    </div>`).join("")}</div>`;
+}
+function loadingBlock(text = "Loading…", kind = "list", n = 3) {
+  return `<div role="status" aria-live="polite"><span class="sr-only">${esc(text)}</span><p class="small muted" style="margin:0 0 12px">${esc(text)}</p>${skeleton(kind, n)}</div>`;
+}
+function offlineBlock(what = "this page") {
+  return `<div class="card empty-state error-state">
+    <div class="empty-icon">${icon("cloud-off", "icon-lg")}</div>
+    <h3>Can't reach the CareerAtlas server</h3>
+    <p class="small" style="max-width:420px;margin:0 auto 18px">${esc(what)} needs the backend API. Start it with <code>uvicorn app.main:app --port 8000</code> and retry.</p>
+    <button class="btn" onclick="location.reload()">${icon("refresh-cw")} Retry</button>
+  </div>`;
+}
+function emptyBlock(title, text, iconName = "inbox", actions = "") {
+  return `<div class="card empty-state">
+    <div class="empty-icon">${icon(iconName, "icon-lg")}</div>
+    <h3>${title}</h3>
+    ${text ? `<p class="small" style="max-width:440px;margin:0 auto 18px">${text}</p>` : ""}
+    ${actions ? `<div class="row" style="justify-content:center">${actions}</div>` : ""}
+  </div>`;
+}
+
+// ------------------------------------------------------------- ROUTING -------
 function go(route) {
   UI.mobileMenu = false;
   location.hash = "#/" + route;
 }
 
+function routeParts() {
+  const parts = (location.hash.replace(/^#\/?/, "") || "home").split("?")[0].split("/").filter(Boolean);
+  return { route: parts[0] || "home", sub: parts[1] || "" };
+}
 function currentRoute() {
-  return (location.hash.replace("#/", "") || "home").split("?")[0];
+  return routeParts().route;
 }
 
+const RECRUITER_TABS = ["overview", "openings", "ranking", "compare", "pipeline"];
+const ADMIN_TABS = ["stats", "users", "private", "govt", "degrees", "skills", "rules", "sources"];
+
+// Sync tab state from the URL (deep links such as #/admin/users)
+function syncTabsFromHash() {
+  const { route, sub } = routeParts();
+  if (route === "recruiter" && RECRUITER_TABS.includes(sub)) UI.recTab = sub;
+  if (route === "admin" && ADMIN_TABS.includes(sub)) UI.adminTab = sub;
+}
+// Keep the URL in step with in-page tab changes without triggering navigation
+function syncHashFromTabs() {
+  const { route, sub } = routeParts();
+  let want = "";
+  if (route === "recruiter" && sub !== UI.recTab) want = "#/recruiter/" + UI.recTab;
+  if (route === "admin" && sub !== UI.adminTab) want = "#/admin/" + UI.adminTab;
+  if (want && history.replaceState) history.replaceState(null, "", want);
+}
+function locationKey() {
+  const r = currentRoute();
+  if (r === "recruiter") return "recruiter/" + UI.recTab;
+  if (r === "admin") return "admin/" + UI.adminTab;
+  return r;
+}
+function homeRouteFor(role) {
+  return role === "recruiter" ? "recruiter/overview" : role === "admin" ? "admin/stats" : "overview";
+}
+
+// Role-aware navigation model: [href, short label, icon, full name, matching location keys]
+const NAV = {
+  guest: [
+    ["home", "Home", "house", "Home", ["home"]],
+    ["directory", "Explore", "compass", "Explore careers", ["directory"]],
+    ["degrees", "Degrees", "graduation-cap", "Degrees to jobs", ["degrees"]],
+    ["private", "Private", "building-2", "Private-sector jobs", ["private"]],
+    ["government", "Government", "landmark", "Government jobs", ["government"]],
+  ],
+  candidate: [
+    ["overview", "Home", "house", "Candidate dashboard", ["overview", "home"]],
+    ["directory", "Explore", "compass", "Explore careers", ["directory", "degrees", "private", "government"]],
+    ["matches", "My Jobs", "briefcase", "Matches, applications & roadmap", ["matches", "tracker", "skills", "roadmap", "assistant"]],
+    ["analyze", "Resume", "file-text", "Resume analysis & ATS", ["analyze"]],
+    ["profile", "Profile", "user-round", "Profile & account", ["profile", "settings"]],
+  ],
+  recruiter: [
+    ["recruiter/overview", "Dashboard", "layout-dashboard", "Recruitment dashboard", ["recruiter/overview", "home"]],
+    ["recruiter/openings", "My Jobs", "briefcase", "Job openings", ["recruiter/openings", "post"]],
+    ["recruiter/ranking", "Candidates", "users", "Candidate ranking & comparison", ["recruiter/ranking", "recruiter/compare"]],
+    ["recruiter/pipeline", "Applications", "kanban", "Application pipeline", ["recruiter/pipeline"]],
+    ["settings", "Profile", "user-round", "Profile & account settings", ["settings"]],
+  ],
+  admin: [
+    ["admin/stats", "Dashboard", "layout-dashboard", "Platform dashboard", ["admin/stats", "home"]],
+    ["admin/users", "Users", "users", "User management", ["admin/users"]],
+    ["admin/private", "Jobs", "briefcase", "Job management", ["admin/private", "admin/degrees", "admin/skills"]],
+    ["admin/govt", "Government", "landmark", "Government recruitment", ["admin/govt", "admin/rules", "admin/sources"]],
+    ["settings", "Settings", "settings", "Account settings", ["settings"]],
+  ],
+};
+
+// Section sub-navigation: [href, label, location key]
+const SUBNAV = {
+  explore: [["directory", "Career directory", "directory"], ["degrees", "Degrees to jobs", "degrees"], ["private", "Private jobs", "private"], ["government", "Government jobs", "government"]],
+  myjobs: [["matches", "Matches", "matches"], ["tracker", "Applications", "tracker"], ["skills", "Skill gaps", "skills"], ["roadmap", "Roadmap", "roadmap"], ["assistant", "AI assistant", "assistant"]],
+  profile: [["profile", "Profile", "profile"], ["settings", "Account settings", "settings"]],
+  recJobs: [["recruiter/openings", "Openings", "recruiter/openings"], ["post", "Create posting", "post"]],
+  recCands: [["recruiter/ranking", "Ranking", "recruiter/ranking"], ["recruiter/compare", "Compare", "recruiter/compare"]],
+  admJobs: [["admin/private", "Private jobs", "admin/private"], ["admin/degrees", "Degrees", "admin/degrees"], ["admin/skills", "Skill catalogue", "admin/skills"]],
+  admGovt: [["admin/govt", "Notifications", "admin/govt"], ["admin/rules", "Eligibility rules", "admin/rules"], ["admin/sources", "Data sources", "admin/sources"]],
+};
+
+function navRole() {
+  return S.user ? (NAV[S.role] ? S.role : "candidate") : "guest";
+}
+
+function subnavFor(key) {
+  const role = navRole();
+  let group = null;
+  if (role === "candidate") {
+    if (["directory", "degrees", "private", "government"].includes(key)) group = "explore";
+    else if (["matches", "tracker", "skills", "roadmap", "assistant"].includes(key)) group = "myjobs";
+    else if (["profile", "settings"].includes(key)) group = "profile";
+  } else if (role === "recruiter") {
+    if (["recruiter/openings", "post"].includes(key)) group = "recJobs";
+    else if (["recruiter/ranking", "recruiter/compare"].includes(key)) group = "recCands";
+  } else if (role === "admin") {
+    if (["admin/private", "admin/degrees", "admin/skills"].includes(key)) group = "admJobs";
+    else if (["admin/govt", "admin/rules", "admin/sources"].includes(key)) group = "admGovt";
+  }
+  if (!group) return "";
+  return `<nav class="subnav" aria-label="Section navigation">${SUBNAV[group].map(([href, label, k]) =>
+    `<a href="#/${href}" class="${k === key ? "on" : ""}" ${k === key ? 'aria-current="page"' : ""}>${esc(label)}</a>`).join("")}</nav>`;
+}
+
+// ------------------------------------------------------------- DOCK ----------
+function renderDock() {
+  const dock = $("#dock");
+  if (!dock) return;
+  const role = navRole();
+  const items = NAV[role];
+  const key = locationKey();
+  const sig = role + "|" + items.map(i => i[0]).join(",") + "|" + S.apps.length;
+  if (dock.dataset.sig !== sig) {
+    dock.dataset.sig = sig;
+    dock.innerHTML = `<span class="dock-indicator" aria-hidden="true"></span>` + items.map(([href, label, ic, full]) => `
+      <a class="dock-item" href="#/${href}" data-key="${href}" data-tip="${esc(full)}" aria-label="${esc(full)}">
+        ${icon(ic)}<span class="dock-label">${esc(label)}</span>
+        ${role === "candidate" && href === "matches" && S.apps.length ? `<span class="dock-badge" aria-label="${S.apps.length} applications">${S.apps.length}</span>` : ""}
+      </a>`).join("");
+    dock.hidden = false;
+    refreshIcons();
+  }
+  let activeEl = null;
+  $$("#dock .dock-item").forEach(el => {
+    const item = items.find(i => i[0] === el.dataset.key);
+    const on = !!item && item[4].includes(key);
+    el.classList.toggle("active", on);
+    if (on) { el.setAttribute("aria-current", "page"); activeEl = el; }
+    else el.removeAttribute("aria-current");
+  });
+  positionDockIndicator(activeEl);
+}
+function positionDockIndicator(activeEl) {
+  const ind = $("#dock .dock-indicator");
+  if (!ind) return;
+  activeEl = activeEl || $("#dock .dock-item.active");
+  if (!activeEl) { ind.style.opacity = "0"; return; }
+  ind.style.opacity = "1";
+  ind.style.width = activeEl.offsetWidth + "px";
+  ind.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+}
+window.addEventListener("resize", () => positionDockIndicator());
+
+// ------------------------------------------------------------- MOTION --------
+let REVEAL_OBSERVER = null;
+function runMotion(isEnter) {
+  const reduce = REDUCED_MOTION.matches;
+  // Scroll reveal
+  const reveals = $$(".reveal:not(.in)");
+  if (reduce || !isEnter || !("IntersectionObserver" in window)) {
+    reveals.forEach(el => el.classList.add("in"));
+  } else {
+    if (REVEAL_OBSERVER) REVEAL_OBSERVER.disconnect();
+    REVEAL_OBSERVER = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); REVEAL_OBSERVER.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    reveals.forEach(el => REVEAL_OBSERVER.observe(el));
+  }
+  // Counters — only for genuine values rendered with data-count
+  if (isEnter && !reduce) {
+    $$("[data-count]").forEach(el => {
+      const target = Number(el.dataset.count);
+      if (!isFinite(target) || target <= 0) return;
+      const suffix = el.dataset.suffix || "";
+      const start = performance.now(), dur = 1100;
+      const step = now => {
+        const t = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmtNum(Math.round(target * eased)) + suffix;
+        if (t < 1) requestAnimationFrame(step);
+      };
+      el.textContent = "0" + suffix;
+      requestAnimationFrame(step);
+    });
+  }
+}
+
+// Gentle pointer parallax on the hero composition (fine pointers only)
+function bindParallax() {
+  const stage = $("#heroStage");
+  if (!stage || REDUCED_MOTION.matches || !window.matchMedia("(pointer: fine)").matches) return;
+  const layers = $$("#heroStage [data-depth]");
+  let raf = 0;
+  stage.onmousemove = e => {
+    const r = stage.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => layers.forEach(l => {
+      const d = Number(l.dataset.depth) || 0;
+      l.style.transform = `translate3d(${(-x * d * 26).toFixed(1)}px, ${(-y * d * 20).toFixed(1)}px, 0)`;
+    }));
+  };
+  stage.onmouseleave = () => layers.forEach(l => { l.style.transform = ""; });
+}
+
+window.addEventListener("scroll", () => {
+  const tb = $("#topbar");
+  if (tb) tb.classList.toggle("scrolled", window.scrollY > 8);
+}, { passive: true });
+
 // ------------------------------------------------------------- MODALS / AUTH -
-function openModal(html, wide = false) {
+let MODAL_RETURN_FOCUS = null;
+function openModal(html, wide = false, label = "Dialog") {
   const root = $("#modalRoot");
   if (!root) return;
+  if (root.style.display !== "grid") MODAL_RETURN_FOCUS = document.activeElement;
+  root.classList.remove("closing");
   root.style.display = "grid";
-  root.innerHTML = `<div class="modal-box ${wide ? "wide" : ""}">${html}</div>`;
+  root.innerHTML = `<div class="modal-box ${wide ? "wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</div>`;
   root.onclick = e => { if (e.target === root) closeModal(); };
   refreshIcons();
+  const first = root.querySelector("input, select, textarea, button:not([aria-label='Close dialog'])");
+  if (first) setTimeout(() => first.focus(), 30);
 }
 
 function closeModal() {
   const root = $("#modalRoot");
-  if (!root) return;
-  root.style.display = "none";
-  root.innerHTML = "";
+  if (!root || root.style.display === "none") return;
+  const finish = () => {
+    root.style.display = "none";
+    root.innerHTML = "";
+    root.classList.remove("closing");
+    if (MODAL_RETURN_FOCUS && document.body.contains(MODAL_RETURN_FOCUS)) MODAL_RETURN_FOCUS.focus();
+  };
+  if (REDUCED_MOTION.matches) return finish();
+  root.classList.add("closing");
+  setTimeout(finish, 190);
 }
+
+document.addEventListener("keydown", e => {
+  const root = $("#modalRoot");
+  if (e.key === "Escape") {
+    if (root && root.style.display === "grid") closeModal();
+    const pop = $("#accountMenu");
+    if (pop && !pop.hidden) toggleAccountMenu(false);
+  }
+  // Keep keyboard focus inside an open dialog
+  if (e.key === "Tab" && root && root.style.display === "grid") {
+    const f = [...root.querySelectorAll("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")].filter(el => !el.disabled && el.offsetParent !== null);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+});
 
 function openAuthModal(mode = "login") {
   UI.authMode = mode;
   const isReg = mode === "register";
   const isForgot = mode === "forgot";
   openModal(`
-    <div class="row" style="justify-content:space-between;margin-bottom:14px">
-      <div class="brand">${icon("compass", "brand-accent")} <span>Career<span class="brand-accent">Atlas</span></span></div>
-      <button class="btn ghost icon-only" onclick="closeModal()" aria-label="Close modal">${icon("x")}</button>
+    <div class="row" style="justify-content:space-between;margin-bottom:22px">
+      <span class="brand"><span class="brand-mark">${icon("compass")}</span><span>CareerAtlas</span></span>
+      <button class="btn ghost sm icon-only" onclick="closeModal()" aria-label="Close dialog">${icon("x")}</button>
     </div>
-    <div class="tabs" style="width:100%;display:flex">
-      <button style="flex:1;justify-content:center" class="${mode === "login" ? "on" : ""}" onclick="openAuthModal('login')">Sign In</button>
-      <button style="flex:1;justify-content:center" class="${mode === "register" ? "on" : ""}" onclick="openAuthModal('register')">Register</button>
-      <button style="flex:1;justify-content:center" class="${mode === "forgot" ? "on" : ""}" onclick="openAuthModal('forgot')">Reset</button>
+    <div class="tabs auth-tabs" role="tablist" aria-label="Account options">
+      <button role="tab" aria-selected="${mode === "login"}" class="${mode === "login" ? "on" : ""}" onclick="openAuthModal('login')">Sign in</button>
+      <button role="tab" aria-selected="${isReg}" class="${isReg ? "on" : ""}" onclick="openAuthModal('register')">Create account</button>
+      <button role="tab" aria-selected="${isForgot}" class="${isForgot ? "on" : ""}" onclick="openAuthModal('forgot')">Reset</button>
     </div>
     ${isForgot ? `
-      <h3 style="margin-bottom:6px">Reset your password</h3>
-      <p class="small muted" style="margin-top:0">Enter your registered email to request a verification code and set a new password.</p>
-      <div class="field"><label>Registered Email</label><input id="fp_email" type="email" value="${esc(UI.resetEmail)}" placeholder="name@company.com"></div>
-      <button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="requestResetCode()">${icon("mail")} Request Verification Code</button>
-      ${UI.resetCodeHint ? `<div class="notice" style="margin-bottom:12px">Verification code issued: <b>${esc(UI.resetCodeHint)}</b></div>` : ""}
-      <div class="field"><label>Verification Code</label><input id="fp_code" placeholder="6-digit code"></div>
-      <div class="field"><label>New Password</label><input id="fp_newpass" type="password" placeholder="Minimum 6 characters"></div>
-      <button class="btn" style="width:100%" onclick="submitResetPassword()">Update Password</button>
+      <h2>Reset your password</h2>
+      <p class="small muted" style="margin-top:0">Request a verification code for your registered email, then choose a new password.</p>
+      <div class="field"><label for="fp_email">Registered email</label><input id="fp_email" type="email" autocomplete="email" value="${esc(UI.resetEmail)}" placeholder="name@company.com"></div>
+      <button class="btn ghost" style="width:100%;margin-bottom:14px" onclick="requestResetCode()">${icon("mail")} Request verification code</button>
+      ${UI.resetCodeHint ? `<div class="notice info" style="margin-bottom:14px">${icon("info")}<span>Development mode — verification code: <b>${esc(UI.resetCodeHint)}</b></span></div>` : ""}
+      <div class="field"><label for="fp_code">Verification code</label><input id="fp_code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code"></div>
+      <div class="field"><label for="fp_newpass">New password</label><input id="fp_newpass" type="password" autocomplete="new-password" placeholder="Minimum 6 characters"></div>
+      <button class="btn" style="width:100%" onclick="submitResetPassword()">Update password</button>
     ` : `
-      <h3 style="margin-bottom:4px">${isReg ? "Create your CareerAtlas account" : "Sign in to CareerAtlas"}</h3>
-      <p class="small muted" style="margin-top:0">${isReg ? "Select your role to access tailored intelligence tools." : "Access your saved resume, matches, and applications."}</p>
-      ${isReg ? `<div class="field"><label>Full Name</label><input id="au_name" placeholder="e.g. Priya Sharma"></div>` : ""}
-      <div class="field"><label>Work or Personal Email</label><input id="au_email" type="email" placeholder="you@example.com"></div>
-      <div class="field"><label>Password</label><input id="au_pass" type="password" placeholder="Minimum 6 characters" onkeydown="if(event.key==='Enter')submitAuth()"></div>
+      <h2>${isReg ? "Build your <em class='accent-word'>career</em> profile" : "Welcome <em class='accent-word'>back</em>"}</h2>
+      <p class="small muted" style="margin-top:0;margin-bottom:20px">${isReg ? "Choose your role to unlock tailored matching, eligibility and screening tools." : "Sign in to your saved resume, matches and applications."}</p>
+      ${isReg ? `<div class="field"><label for="au_name">Full name</label><input id="au_name" autocomplete="name" placeholder="e.g. Priya Sharma"></div>` : ""}
+      <div class="field"><label for="au_email">Email</label><input id="au_email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+      <div class="field"><label for="au_pass">Password</label><input id="au_pass" type="password" autocomplete="${isReg ? "new-password" : "current-password"}" placeholder="Minimum 6 characters" onkeydown="if(event.key==='Enter')submitAuth()"></div>
       ${isReg ? `
-        <div class="field"><label>Account Role</label>
+        <div class="field"><label for="au_role">I am a</label>
           <select id="au_role">
-            <option value="candidate">Candidate — Job matching, skill gaps & roadmap</option>
-            <option value="recruiter">Recruiter — Job postings & candidate ranking</option>
+            <option value="candidate">Candidate — job matching, skill gaps & roadmap</option>
+            <option value="recruiter">Recruiter — job postings & candidate ranking</option>
           </select>
         </div>` : ""}
-      <button class="btn" style="width:100%;margin-top:4px" onclick="submitAuth()">${isReg ? "Create Account" : "Sign In"}</button>
-      ${!isReg ? `<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn ghost sm" onclick="openAuthModal('forgot')">Forgot password?</button></div>` : ""}
-      <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
-        <div class="tiny muted" style="margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Instant Workspace Evaluation</div>
-        <div class="row">
-          <button class="btn soft sm" style="flex:1" onclick="demoLogin('candidate')">Candidate Demo</button>
-          <button class="btn soft sm" style="flex:1" onclick="demoLogin('recruiter')">Recruiter Demo</button>
-          <button class="btn soft sm" style="flex:1" onclick="demoLogin('admin')">Admin Demo</button>
+      <button class="btn lg" style="width:100%;margin-top:4px" onclick="submitAuth()">${isReg ? "Create account" : "Sign in"} ${icon("arrow-right", "icon-arrow")}</button>
+      ${!isReg ? `<div style="margin-top:10px;text-align:right"><button class="btn text sm" onclick="openAuthModal('forgot')">Forgot password?</button></div>` : ""}
+      <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:18px">
+        <div class="eyebrow-text" style="margin-bottom:10px">Or explore a demo workspace</div>
+        <div class="row" style="gap:8px">
+          <button class="btn soft sm" style="flex:1" onclick="demoLogin('candidate')">Candidate</button>
+          <button class="btn soft sm" style="flex:1" onclick="demoLogin('recruiter')">Recruiter</button>
+          <button class="btn soft sm" style="flex:1" onclick="demoLogin('admin')">Admin</button>
         </div>
+        <p class="tiny muted" style="margin:10px 0 0">Demo workspaces are shared sample accounts — don't store personal data in them.</p>
       </div>
     `}
-  `);
+  `, false, isForgot ? "Reset password" : isReg ? "Create account" : "Sign in");
 }
 
 async function submitAuth() {
@@ -359,7 +663,7 @@ async function submitAuth() {
     await syncAuthenticatedUser();
     closeModal();
     toast(`Welcome, ${auth.user.name}`);
-    go(S.role === "candidate" ? "overview" : S.role === "recruiter" ? "recruiter" : "admin");
+    go(homeRouteFor(S.role));
     render();
   } catch (e) {
     toast(e.message || "Authentication failed.");
@@ -373,20 +677,24 @@ async function demoLogin(role, targetRoute) {
     S.user = auth.user;
     S.role = auth.user.role;
     S.chat = [];
+    API_STATE.recJobs = null;
+    ["adminStats", "adminUsers", "adminPrivJobs", "adminDegrees", "adminSkills", "adminRules", "adminSources"].forEach(k => { API_STATE[k] = null; });
     invalidateCaches();
     await syncAuthenticatedUser();
     closeModal();
-    toast(`Signed into ${cap(role)} workspace`);
-    go(targetRoute || (role === "candidate" ? "overview" : role === "recruiter" ? "recruiter" : "admin"));
+    toast(`Signed into the ${cap(role)} demo workspace`);
+    if (targetRoute === "recruiter") targetRoute = "recruiter/" + UI.recTab;
+    if (targetRoute === "admin") targetRoute = "admin/" + UI.adminTab;
+    go(targetRoute || homeRouteFor(role));
     render();
   } catch (e) {
-    toast(e.message || "Could not switch workspace.");
+    toast(e.status ? (e.message || "Could not switch workspace.") : "Server unreachable — start the backend to use demo workspaces.");
   }
 }
 
 async function requestResetCode() {
   const email = ($("#fp_email")?.value || "").trim();
-  if (!email) return toast("Enter your email first.");
+  if (!email) return toast("Please enter your email first.");
   UI.resetEmail = email;
   try {
     const res = await apiFetch("/api/auth/forgot-password", { method: "POST", json: { email } });
@@ -403,7 +711,7 @@ async function submitResetPassword() {
   const reset_code = ($("#fp_code")?.value || "").trim();
   const new_password = $("#fp_newpass")?.value || "";
   if (!email || !reset_code || new_password.length < 6) {
-    return toast("Enter email, verification code, and a 6+ character password.");
+    return toast("Please enter email, verification code and a 6+ character password.");
   }
   try {
     await apiFetch("/api/auth/reset-password", { method: "POST", json: { email, reset_code, new_password } });
@@ -421,6 +729,8 @@ function logoutUser() {
   S.profile = null;
   S.apps = [];
   S.chat = [];
+  S.text = "";
+  API_STATE.recJobs = null;
   invalidateCaches();
   saveState();
   toast("Signed out");
@@ -429,51 +739,66 @@ function logoutUser() {
 }
 
 // ------------------------------------------------------------- TOPBAR --------
-function renderTopbar() {
-  const r = currentRoute();
-  const isWorkspace = r !== "home" && !!(S.user || ["overview","profile","analyze","matches","skills","roadmap","tracker","assistant","settings","recruiter","post","admin"].includes(r));
-  const navItems = [
-    ["home", "Home"],
-    ["directory", "Explore Careers"],
-    ["degrees", "Degrees to Jobs"],
-    ["private", "Private Jobs"],
-    ["government", "Government Jobs"],
-  ];
+function toggleAccountMenu(force) {
+  const pop = $("#accountMenu");
+  const btn = $("#accountBtn");
+  if (!pop || !btn) return;
+  const open = typeof force === "boolean" ? force : pop.hidden;
+  pop.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  if (open) {
+    const first = pop.querySelector(".menu-item");
+    if (first) first.focus();
+  }
+}
+document.addEventListener("click", e => {
+  const pop = $("#accountMenu");
+  if (pop && !pop.hidden && !e.target.closest(".menu-wrap")) toggleAccountMenu(false);
+});
 
-  const userHtml = S.user
+function renderTopbar() {
+  const roleLabel = { candidate: "Candidate workspace", recruiter: "Recruiter workspace", admin: "Admin console" }[S.role] || "Workspace";
+  const themeBtn = `<button class="btn ghost icon-only" onclick="toggleThemeQuick()" aria-label="Switch to ${S.settings.theme === "dark" ? "light" : "dark"} theme" title="Switch to ${S.settings.theme === "dark" ? "light" : "dark"} theme">${icon(S.settings.theme === "dark" ? "sun" : "moon")}</button>`;
+
+  const right = S.user
     ? `
-      <button class="btn ghost sm" onclick="go('${S.role === "candidate" ? "overview" : S.role === "recruiter" ? "recruiter" : "admin"}')">
-        ${icon("layout-dashboard")} <span>Dashboard</span>
-      </button>
-      <button class="btn ghost sm" onclick="go('settings')" title="Account & Settings">
-        ${icon("user")} <span>${esc(S.user.name.split(" ")[0])} (${cap(S.role)})</span>
-      </button>
-    `
+      <span class="context-label">${esc(roleLabel)}</span>
+      ${themeBtn}
+      <div class="menu-wrap">
+        <button class="menu-btn" id="accountBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu" onclick="toggleAccountMenu()">
+          <span class="avatar">${esc(initials(S.user.name))}</span>
+          <span class="small hide-sm" style="font-weight:550">${esc(S.user.name.split(" ")[0])}</span>
+          ${icon("chevron-down")}
+        </button>
+        <div class="menu-pop" id="accountMenu" role="menu" hidden>
+          <div class="menu-head">
+            <div style="font-weight:650">${esc(S.user.name)}</div>
+            <div class="tiny muted">${esc(S.user.email)} · ${esc(cap(S.role))}</div>
+          </div>
+          <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);go('${homeRouteFor(S.role)}')">${icon("layout-dashboard")} Dashboard</button>
+          <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);go('settings')">${icon("settings")} Account settings</button>
+          <a class="menu-item" role="menuitem" href="/docs" target="_blank" rel="noopener">${icon("book-open")} API documentation</a>
+          <div class="menu-sep"></div>
+          <div class="eyebrow-text" style="padding:4px 10px 6px">Switch demo workspace</div>
+          <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);demoLogin('candidate')">${icon("user-round")} Candidate</button>
+          <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);demoLogin('recruiter')">${icon("briefcase")} Recruiter</button>
+          <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);demoLogin('admin')">${icon("shield")} Admin</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);logoutUser()">${icon("log-out")} Sign out</button>
+        </div>
+      </div>`
     : `
-      <button class="btn ghost sm" onclick="demoLogin('recruiter','recruiter')">For Recruiters</button>
-      <button class="btn ghost sm" onclick="openAuthModal('login')">Sign In</button>
-      <button class="btn sm" onclick="openAuthModal('register')">Get Started</button>
-    `;
+      ${themeBtn}
+      <button class="btn ghost sm" onclick="openAuthModal('login')">Sign in</button>
+      <button class="btn sm hide-sm" onclick="openAuthModal('register')">Get started</button>`;
 
   $("#topbar").innerHTML = `
     <div class="topbar-inner">
-      <div class="row" style="gap:10px;flex-wrap:nowrap">
-        ${isWorkspace ? `<button class="btn ghost icon-only mobile-toggle" onclick="UI.mobileMenu=!UI.mobileMenu;render()" aria-label="Toggle navigation">${icon("menu")}</button>` : ""}
-        <a class="brand" href="#/home">
-          <span class="brand-mark">${icon("compass")}</span>
-          <span>Career<span class="brand-accent">Atlas</span></span>
-        </a>
-      </div>
-      <nav class="nav-menu" aria-label="Primary navigation">
-        ${navItems.map(([k, l]) => `<a href="#/${k}" class="${r === k ? "active" : ""}">${l}</a>`).join("")}
-        ${!S.user ? `<a href="javascript:void(0)" onclick="demoLogin('recruiter','recruiter')">For Recruiters</a>` : ""}
-      </nav>
-      <div class="topbar-actions">
-        <button class="btn ghost icon-only" onclick="toggleThemeQuick()" title="Toggle ${S.settings.theme === "dark" ? "light" : "dark"} theme" aria-label="Toggle theme">
-          ${icon(S.settings.theme === "dark" ? "sun" : "moon")}
-        </button>
-        ${userHtml}
-      </div>
+      <a class="brand" href="#/home" aria-label="CareerAtlas home">
+        <span class="brand-mark">${icon("compass")}</span>
+        <span>CareerAtlas</span>
+      </a>
+      <div class="topbar-actions">${right}</div>
     </div>
   `;
 }
@@ -488,215 +813,298 @@ async function toggleThemeQuick() {
 }
 
 // ------------------------------------------------------------- LANDING PAGE --
+const QUAL_TIERS = [
+  { id: "sslc", name: "SSLC", sub: "Class 10", desc: "Defence, railway, postal and clerical entry routes", icon: "book-open" },
+  { id: "plus2", name: "Plus Two", sub: "Science · Commerce · Humanities", desc: "NDA, nursing, banking support and administrative tracks", icon: "atom" },
+  { id: "iti", name: "ITI", sub: "Technical trades", desc: "PSU technicians, railway ALP and skilled trades", icon: "wrench" },
+  { id: "diploma", name: "Diploma", sub: "Engineering · Pharmacy · Teaching", desc: "Junior engineer, pharmacist and teaching roles", icon: "award" },
+  { id: "ug", name: "Undergraduate", sub: "Bachelor's degrees", desc: "Engineering, IT, finance, UPSC, SSC and IBPS", icon: "graduation-cap" },
+  { id: "pg", name: "Postgraduate", sub: "Master's degrees", desc: "Specialist roles, RBI/SEBI Grade A and leadership", icon: "briefcase" },
+  { id: "phd", name: "PhD", sub: "Doctoral research", desc: "DRDO, CSIR, academic and R&D pathways", icon: "microscope" },
+];
+
+function openTier(id) {
+  UI.dir.category = id === "plus2" ? "plus2_sci" : id;
+  UI.dir.degreeId = "";
+  UI.dir.limit = 30;
+  go("directory");
+}
+
+function heroComposition() {
+  const p = S.user && S.role === "candidate" ? S.profile : null;
+  const R = p ? API_STATE.matches : null;
+  const real = !!p;
+  const tag = real ? `<span class="live-tag">Your data</span>` : `<span class="example-tag">Example</span>`;
+
+  const name = real ? (p.name || "Your profile") : "Example candidate";
+  const sub = real
+    ? `${esc(LEVELS[candLevel(p)] || "")} · ${fmtNum(p.years)} yrs experience`
+    : "Mid-level · 4 yrs experience";
+  const degree = real
+    ? esc((p.degrees || []).map(d => (DEG[d] || { name: d }).name).slice(0, 1).join("") || "Qualification not detected")
+    : "B.Tech Computer Science";
+  const skills = real ? (p.skills || []).slice(0, 6) : ["python", "sql", "fastapi", "react", "data analysis"];
+
+  let matchTitle = "Backend Developer", matchOrg = "Illustrative role", matchScore = 82, matchDetail = ["have:python", "have:sql", "partial:docker", "miss:kubernetes"];
+  if (real && R && R.fit && R.fit[0]) {
+    const top = R.fit[0];
+    matchTitle = top.job.title;
+    matchOrg = companyInfo(top.job).name + " · sample record";
+    matchScore = top.score;
+    matchDetail = top.sm.detail.slice(0, 4).map(d => d.st + ":" + d.s);
+  }
+  const showMatchReal = real && R && R.fit && R.fit[0];
+
+  const recRows = real && R
+    ? [["Private roles that fit", R.fit.length], ["Next-level roles", R.stretch.length], ["Eligible govt pathways", R.govOk.length]]
+    : [["Private roles that fit", 12], ["Next-level roles", 4], ["Eligible govt pathways", 7]];
+
+  return `
+    <div class="hero-stage stage-in ${real ? "is-real" : ""}" id="heroStage" aria-label="${real ? "Your CareerAtlas profile summary" : "Illustrative example of CareerAtlas results — not a real candidate"}">
+      <div class="stage-core" data-depth="0.25">
+        <div class="stage-caption">
+          <span>${real ? "Generated from your uploaded resume" : "Illustrative example — not a real candidate or live vacancy"}</span>
+          <span>${icon("sparkles")}</span>
+        </div>
+      </div>
+
+      <div class="parallax-layer" data-depth="0.9" style="position:absolute;inset:0;pointer-events:none">
+        <div class="float-card fc-profile" style="pointer-events:auto">
+          <div class="fc-head"><span class="fc-title">${icon("file-user")} Resume profile</span>${tag}</div>
+          <div class="person">
+            <span class="avatar">${esc(initials(name))}</span>
+            <div style="min-width:0">
+              <div style="font-weight:650;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</div>
+              <div class="tiny muted">${sub}</div>
+            </div>
+          </div>
+          <div class="tiny muted" style="margin-top:12px;display:flex;gap:6px;align-items:center">${icon("graduation-cap")} ${degree}</div>
+        </div>
+      </div>
+
+      <div class="parallax-layer" data-depth="0.5" style="position:absolute;inset:0;pointer-events:none">
+        <div class="float-card fc-skills" style="pointer-events:auto">
+          <div class="fc-head"><span class="fc-title">${icon("scan-text")} Extracted skills</span>${tag}</div>
+          <div class="chips">${skills.length ? skills.map(s => `<span class="chip have">✓ ${esc(s)}</span>`).join("") : `<span class="tiny muted">No skills detected yet</span>`}</div>
+        </div>
+      </div>
+
+      <div class="parallax-layer" data-depth="1.2" style="position:absolute;inset:0;pointer-events:none">
+        <div class="float-card fc-match" style="pointer-events:auto">
+          <div class="fc-head"><span class="fc-title">${icon("gauge")} Job compatibility</span>${showMatchReal ? tag : `<span class="example-tag">Example</span>`}</div>
+          <div class="row" style="flex-wrap:nowrap;gap:14px">
+            ${scoreRing(matchScore, 58)}
+            <div style="min-width:0">
+              <div style="font-weight:650;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(matchTitle)}</div>
+              <div class="tiny muted">${esc(matchOrg)}</div>
+            </div>
+          </div>
+          <div class="chips" style="margin-top:12px">${matchDetail.map(x => { const [st, s] = x.split(":"); return `<span class="chip ${st}">${st === "have" ? "✓" : st === "partial" ? "≈" : "✕"} ${esc(s)}</span>`; }).join("")}</div>
+        </div>
+      </div>
+
+      <div class="parallax-layer" data-depth="0.7" style="position:absolute;inset:0;pointer-events:none">
+        <div class="float-card fc-recs" style="pointer-events:auto">
+          <div class="fc-head"><span class="fc-title">${icon("route")} Recommendations</span>${real && R ? `<span class="live-tag" style="background:#19382B;color:#D5F36B">Your data</span>` : `<span class="example-tag" style="background:rgba(25,56,43,.08);border-color:rgba(25,56,43,.3);color:#19382B">Example</span>`}</div>
+          ${recRows.map(([l, n]) => `<div class="fc-rec-row"><span>${l}</span><b class="mono-num">${fmtNum(n)}</b></div>`).join("")}
+        </div>
+      </div>
+    </div>`;
+}
+
 function pHome() {
   const privCount = allPrivate().length;
   const govCount = S.govt.length;
   const degCount = allDegrees().length;
-  const qualBuckets = [
-    ["sslc", "SSLC (10th)", "Entry-level defence, railway, postal & clerical roles", "book-open"],
-    ["plus2_sci", "Plus Two Science", "Technical defence, NDA, nursing & science tracks", "atom"],
-    ["plus2_com", "Plus Two Commerce", "Banking support, accounting & clerical cadres", "calculator"],
-    ["plus2_hum", "Plus Two Humanities", "Administrative, support & public services", "landmark"],
-    ["iti", "ITI", "Technical trades, PSU technicians & railway ALP", "wrench"],
-    ["diploma", "Diploma", "Junior engineer (SSC/RRB JE), pharmacy & teaching", "award"],
-    ["ug", "Undergraduate Degrees", "Engineering, IT, finance, management, UPSC/SSC/IBPS", "graduation-cap"],
-    ["pg", "Postgraduate Degrees", "Specialist roles, RBI/SEBI Grade A, UGC NET & leadership", "briefcase"],
-    ["phd", "PhD & Research", "DRDO, CSIR, academic & R&D leadership pathways", "microscope"],
-  ];
-
+  const skillCount = Object.keys(SKILLS).length;
   const samplePriv = allPrivate().slice(0, 4);
   const sampleGov = S.govt.slice(0, 4);
+  const signedCandidate = S.user && S.role === "candidate";
+  if (signedCandidate && S.profile && typeof ensureMatches === "function") ensureMatches();
 
   return `
-    <section class="hero-section">
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
       <div class="container hero-grid">
-        <div>
-          <div class="eyebrow">${icon("shield-check")} Enterprise Career Intelligence Platform</div>
-          <h1 class="hero-title">Find the Career You're Qualified For.</h1>
-          <p class="hero-lead">Discover private-sector opportunities, government careers and the skills you need to reach your professional goals. Upload your resume and get intelligent career recommendations.</p>
+        <div class="hero-in">
+          <div class="brand-label"><span class="pip">${icon("sparkle")}</span>Career intelligence</div>
+          <h1 class="hero-title">Find work that <em>fits</em> your <em class="lime-mark">future.</em></h1>
+          <p class="hero-lead">CareerAtlas reads your resume, maps your qualifications and skills to private-sector roles and government pathways, and shows exactly what you'd need to reach the next step.</p>
           <div class="hero-cta">
-            <button class="btn" onclick="startResumeAnalysis()">${icon("file-text")} Analyse My Resume</button>
-            <button class="btn ghost" onclick="go('directory')">${icon("compass")} Explore Career Directory</button>
+            <button class="btn lg" onclick="buildMyProfile()">Build my profile ${icon("arrow-right", "icon-arrow")}</button>
+            <button class="btn ghost lg" onclick="go('directory')">${icon("compass")} Explore careers</button>
           </div>
-          <div class="row small muted" style="gap:16px">
-            <span>${icon("check-circle-2")} Every Qualification. Every Opportunity. One Career Direction.</span>
-          </div>
+          <div class="trust-line">${icon("shield-check")}<span>Passwords are hashed and sessions use signed tokens. Your resume stays in your account, and you can replace it any time.</span></div>
         </div>
-        <div class="preview-panel" aria-label="Career intelligence dashboard preview">
-          <div class="preview-head">
-            <span>${icon("bar-chart-3")} Qualification & Match Intelligence Preview</span>
-            <span class="badge direct">Live API</span>
-          </div>
+        ${heroComposition()}
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:24px">
+      <div class="container">
+        <div class="metric-strip reveal">
+          <div class="metric"><div class="n" data-count="${privCount}">${fmtNum(privCount)}</div><div class="l">Private-sector role records, entry level to C-suite</div></div>
+          <div class="metric"><div class="n" data-count="${govCount}">${fmtNum(govCount)}</div><div class="l">Government recruitment pathways with eligibility rules</div></div>
+          <div class="metric"><div class="n" data-count="${degCount}">${fmtNum(degCount)}</div><div class="l">Qualifications mapped, from SSLC to PhD</div></div>
+          <div class="metric"><div class="n" data-count="${skillCount}">${fmtNum(skillCount)}</div><div class="l">Skills in the extraction taxonomy</div></div>
+        </div>
+        <div class="metric-note">${icon("info")} Counts reflect records loaded in this CareerAtlas instance${API_STATE.online ? "" : " (offline catalogue)"}. Job records are sample data for demonstration — always confirm vacancies with the employer or official notification.</div>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow-text">Qualification explorer</span>
+          <h2 style="margin-top:12px">Start from what you've <em class="accent-word">studied.</em></h2>
+          <p>Every qualification level opens a map of eligible job categories, designations, required exams and official recruitment sources.</p>
+        </div>
+        <div class="tier-showcase">
+          ${QUAL_TIERS.map((t, i) => `
+            <button class="tier-card reveal reveal-d${i % 4}" onclick="openTier('${t.id}')" aria-label="Explore careers for ${esc(t.name)}">
+              <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="t-num">0${i + 1}</span><span class="t-arrow">${icon("arrow-up-right")}</span></div>
+              <div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></div>
+            </button>`).join("")}
+          <button class="tier-card feature reveal reveal-d3" onclick="openTier('all')" aria-label="Explore all qualifications">
+            <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="t-num">All</span><span class="t-arrow">${icon("arrow-up-right")}</span></div>
+            <div><h3>Full career directory</h3><p>Browse every pathway across private and government sectors.</p></div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head center reveal">
+          <span class="eyebrow-text">How it works</span>
+          <h2 style="margin-top:12px">From resume to <em class="accent-word">direction</em> in four steps.</h2>
+        </div>
+        <div class="steps">
           ${[
-            ["Software Development Engineer", "Private Sector · Technology", "86% Match", "direct", "DIRECT"],
-            ["IBPS Specialist Officer – IT", "Government · Public Sector Banking", "Eligible", "direct", "DIRECT"],
-            ["UPSC Engineering Services (IES)", "Government · Engineering", "Age & Marks Check", "conditional", "CONDITIONAL"],
-            ["Engineering Manager", "Private Sector · Leadership (10+ yrs)", "Experience Gap", "verify", "VERIFY"],
-          ].map(([title, sub, metric, cls, lbl]) => `
-            <div class="preview-row">
-              <div>
-                <div style="font-weight:600;font-size:13.5px">${title}</div>
-                <div class="tiny muted">${sub}</div>
-              </div>
-              <div class="row" style="gap:8px;flex-wrap:nowrap">
-                <span class="tiny muted mono-num">${metric}</span>
-                <span class="badge ${cls}">${lbl}</span>
-              </div>
-            </div>
-          `).join("")}
+            ["upload", "Upload your resume", "PDF, DOCX or plain text. Skills, education, experience, age and category are extracted automatically."],
+            ["cpu", "Semantic matching", "Cosine similarity plus deterministic seniority and qualification rules score every role transparently."],
+            ["scan-search", "See gaps & ATS issues", "Matched, related and missing skills, with formatting checks and one-click rewrite fixes."],
+            ["route", "Follow your roadmap", "Role-specific learning phases, exam preparation and an application tracker end to end."],
+          ].map(([ic, t, d], i) => `
+            <div class="step reveal reveal-d${i}">
+              <div class="s-ico">${icon(ic)}</div>
+              <span class="s-num">Step ${i + 1}</span>
+              <h3>${t}</h3>
+              <p>${d}</p>
+            </div>`).join("")}
         </div>
       </div>
     </section>
 
-    <section class="section-band">
-      <div class="container">
-        <div class="grid g4">
-          <div class="stat-tile"><div class="stat-label">Private Sector Openings ${icon("building-2")}</div><div class="stat-val">${privCount}+</div><div class="stat-sub">Entry level to C-suite roles</div></div>
-          <div class="stat-tile"><div class="stat-label">Government Recruitments ${icon("landmark")}</div><div class="stat-val">${govCount}</div><div class="stat-sub">UPSC, SSC, Banking, Railways & PSUs</div></div>
-          <div class="stat-tile"><div class="stat-label">Mapped Qualifications ${icon("graduation-cap")}</div><div class="stat-val">${degCount}</div><div class="stat-sub">SSLC to PhD specialisations</div></div>
-          <div class="stat-tile"><div class="stat-label">Tracked Skill Taxonomies ${icon("layers")}</div><div class="stat-val">${Object.keys(SKILLS).length}+</div><div class="stat-sub">NLP & semantic similarity</div></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section-band alt">
-      <div class="container">
-        <div class="section-head">
-          <h2>Popular Qualification Categories</h2>
-          <p>Explore verified private-sector roles and government recruitments mapped to your exact education level.</p>
-        </div>
-        <div class="grid g3">
-          ${qualBuckets.map(([id, name, desc, ic]) => `
-            <div class="qual-card" onclick="UI.dir.category='${id}';UI.dir.degreeId='';go('directory')">
-              <div class="row" style="justify-content:space-between">
-                <span class="badge teal">${icon(ic)}</span>
-                <span class="tiny muted">${icon("arrow-right")}</span>
-              </div>
-              <h3>${name}</h3>
-              <p class="small muted" style="margin:0">${desc}</p>
-            </div>
-          `).join("")}
-        </div>
-      </div>
-    </section>
-
-    <section class="section-band">
-      <div class="container grid g2" style="gap:24px">
-        <div class="card">
+    <section class="section alt">
+      <div class="container grid g2" style="gap:22px">
+        <div class="card reveal" style="padding:28px">
           <div class="card-header">
-            <div><h3 style="margin:0">Private-Sector Opportunities</h3><span class="tiny muted">Matched by skills, degree & seniority</span></div>
-            <button class="btn ghost sm" onclick="go('private')">View All</button>
+            <div><span class="eyebrow-text">Private sector</span><h3 style="font-size:22px;margin-top:6px">Role records by seniority</h3></div>
+            <button class="btn ghost sm" onclick="go('private')">View all ${icon("arrow-right", "icon-arrow")}</button>
           </div>
-          ${samplePriv.map(j => `
-            <div class="preview-row">
-              <div><div style="font-weight:600;font-size:13.5px">${esc(j.title)}</div><div class="tiny muted">${esc(companyInfo(j).name)} · ${esc(j.location)} · ${LEVELS[j.level]}</div></div>
-              <span class="tiny muted mono-num">${lpa(j.salary)}</span>
-            </div>
-          `).join("")}
+          <div class="preview-list">
+            ${samplePriv.map(j => `
+              <div class="preview-row">
+                <div style="min-width:0"><div class="pr-title">${esc(j.title)}</div><div class="tiny muted">${esc(companyInfo(j).name)} · ${esc(j.location)} · ${esc(LEVELS[j.level])}</div></div>
+                ${recordTag("private", j)}
+              </div>`).join("")}
+          </div>
         </div>
-        <div class="card">
+        <div class="card reveal reveal-d1" style="padding:28px">
           <div class="card-header">
-            <div><h3 style="margin:0">Government Recruitment Pathways</h3><span class="tiny muted">Checked against qualification & age rules</span></div>
-            <button class="btn ghost sm" onclick="go('government')">View All</button>
+            <div><span class="eyebrow-text">Government</span><h3 style="font-size:22px;margin-top:6px">Recruitment pathways</h3></div>
+            <button class="btn ghost sm" onclick="go('government')">View all ${icon("arrow-right", "icon-arrow")}</button>
           </div>
-          ${sampleGov.map(g => `
-            <div class="preview-row">
-              <div><div style="font-weight:600;font-size:13.5px">${esc(g.name)}</div><div class="tiny muted">${esc(g.org)} · ${esc(g.qual.text)}</div></div>
-              <span class="badge info">Age ${g.age[0]}–${g.age[1]}</span>
-            </div>
-          `).join("")}
+          <div class="preview-list">
+            ${sampleGov.map(g => `
+              <div class="preview-row">
+                <div style="min-width:0"><div class="pr-title">${esc(g.name)}</div><div class="tiny muted">${esc(g.org)} · Age ${g.age[0]}–${g.age[1]} · ${esc(g.qual.text)}</div></div>
+                ${recordTag("govt", g)}
+              </div>`).join("")}
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section-band alt">
+    <section class="section">
+      <div class="container audience">
+        <div class="audience-card light reveal">
+          <span class="eyebrow-text">For candidates</span>
+          <h3>Clarity across private and public careers.</h3>
+          <ul>
+            <li>${icon("check")} Seniority-aware matching — no intern roles for executives, no CEO roles for freshers</li>
+            <li>${icon("check")} Eligible, conditional, verify and not-eligible checks for every government post</li>
+            <li>${icon("check")} ATS scoring, automated phrasing fixes and personalised skill roadmaps</li>
+          </ul>
+          <button class="btn" onclick="buildMyProfile()">Build my profile ${icon("arrow-right", "icon-arrow")}</button>
+        </div>
+        <div class="audience-card dark reveal reveal-d1">
+          <span class="eyebrow-text">For recruiters</span>
+          <h3>Consistent, evidence-based screening.</h3>
+          <ul>
+            <li>${icon("check")} Candidates ranked automatically by skill-family and semantic match</li>
+            <li>${icon("check")} One-click shortlisting and side-by-side resume comparison</li>
+            <li>${icon("check")} Status changes sync straight to each candidate's tracker</li>
+          </ul>
+          <button class="btn lime" onclick="demoLogin('recruiter','recruiter')">Open recruiter workspace ${icon("arrow-right", "icon-arrow")}</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
       <div class="container">
-        <div class="section-head center">
-          <h2>How CareerAtlas Works</h2>
-          <p>Structured NLP extraction, semantic scoring, and transparent eligibility verification.</p>
-        </div>
-        <div class="grid g4">
-          ${[
-            ["01", "Upload Resume", "Import PDF, DOCX, or plain text. Personal details, education, and work timelines are parsed securely.", "upload"],
-            ["02", "Semantic & Rule Engine", "Combines NLP extraction, cosine similarity, and deterministic qualification/age eligibility rules.", "cpu"],
-            ["03", "Inspect Skill Gaps & ATS", "Review exact, related, and missing skills alongside ATS formatting checks and rewrite fixes.", "check-square"],
-            ["04", "Execute Your Roadmap", "Follow role-specific study plans, apply to openings, and track recruiter decisions end to end.", "trending-up"],
-          ].map(([num, title, desc, ic]) => `
-            <div class="card">
-              <div class="row" style="justify-content:space-between;margin-bottom:10px">
-                <span class="tiny muted" style="font-weight:700">${num}</span>
-                ${icon(ic, "brand-accent")}
-              </div>
-              <h3 style="font-size:16px">${title}</h3>
-              <p class="small muted" style="margin:0">${desc}</p>
-            </div>
-          `).join("")}
-        </div>
-      </div>
-    </section>
-
-    <section class="section-band">
-      <div class="container grid g2" style="gap:24px">
-        <div class="card">
-          <div class="eyebrow">${icon("user-check")} For Candidates</div>
-          <h3 style="font-size:20px">Clarity across private and public careers</h3>
-          <ul class="small muted" style="padding-left:18px;margin:10px 0 18px">
-            <li>Seniority-aware matching prevents mismatched executive or intern recommendations</li>
-            <li>Clear DIRECT, CONDITIONAL, VERIFY, and NOT ELIGIBLE qualification checks</li>
-            <li>ATS compatibility scoring, automated phrasing fixes, and 12-week skill roadmaps</li>
-          </ul>
-          <button class="btn" onclick="startResumeAnalysis()">Analyse My Resume</button>
-        </div>
-        <div class="card">
-          <div class="eyebrow">${icon("briefcase")} For Recruiters & Institutions</div>
-          <h3 style="font-size:20px">Consistent, evidence-based candidate screening</h3>
-          <ul class="small muted" style="padding-left:18px;margin:10px 0 18px">
-            <li>Automatic candidate ranking powered by semantic and skill-family matching</li>
-            <li>One-click top candidate shortlisting and side-by-side profile comparison</li>
-            <li>Real-time status synchronization with candidate application pipelines</li>
-          </ul>
-          <button class="btn navy" onclick="demoLogin('recruiter','recruiter')">Open Recruiter Workspace</button>
+        <div class="cta-band reveal">
+          <div style="position:relative;z-index:1">
+            <h2>Your next role is already <em class="accent-word" style="color:var(--lime)">on the map.</em></h2>
+            <p>Upload a resume and see your private and government matches in under a minute.</p>
+          </div>
+          <div class="row" style="position:relative;z-index:1">
+            <button class="btn lime lg" onclick="buildMyProfile()">Build my profile ${icon("arrow-right", "icon-arrow")}</button>
+          </div>
         </div>
       </div>
     </section>
 
     <footer class="site-footer">
       <div class="container">
-        <div class="grid g4">
+        <div class="footer-grid">
           <div>
-            <div class="brand" style="color:#FFFFFF;margin-bottom:10px">
-              <span class="brand-mark" style="background:var(--teal);color:#08121E">${icon("compass")}</span>
-              <span>CareerAtlas</span>
-            </div>
-            <p class="small" style="color:#94A3B8;margin:0">Every Qualification. Every Opportunity. One Career Direction.</p>
+            <span class="brand" style="margin-bottom:14px"><span class="brand-mark">${icon("compass")}</span><span>CareerAtlas</span></span>
+            <p class="small muted" style="max-width:300px;margin-top:14px">Every qualification. Every opportunity. One career direction.</p>
           </div>
           <div>
-            <h4>Platform</h4>
-            <a href="#/directory">Explore Career Directory</a>
-            <a href="#/degrees">Degrees to Jobs</a>
-            <a href="#/private">Private Sector Jobs</a>
-            <a href="#/government">Government Opportunities</a>
+            <h4>Explore</h4>
+            <a href="#/directory">Career directory</a>
+            <a href="#/degrees">Degrees to jobs</a>
+            <a href="#/private">Private-sector jobs</a>
+            <a href="#/government">Government jobs</a>
           </div>
           <div>
             <h4>Workspaces</h4>
-            <a href="javascript:void(0)" onclick="demoLogin('candidate','overview')">Candidate Dashboard</a>
-            <a href="javascript:void(0)" onclick="demoLogin('recruiter','recruiter')">Recruiter Dashboard</a>
-            <a href="javascript:void(0)" onclick="demoLogin('admin','admin')">Administrator Console</a>
+            <a href="javascript:void(0)" onclick="demoLogin('candidate','overview')">Candidate demo</a>
+            <a href="javascript:void(0)" onclick="demoLogin('recruiter','recruiter')">Recruiter demo</a>
+            <a href="javascript:void(0)" onclick="demoLogin('admin','admin')">Admin demo</a>
           </div>
           <div>
-            <h4>Governance & Docs</h4>
-            <a href="/docs" target="_blank" rel="noopener">REST API Documentation</a>
-            <a href="javascript:void(0)" onclick="openAuthModal('login')">Sign In / Account</a>
-            <span class="tiny" style="color:#94A3B8;display:block;margin-top:8px">Verify official government notifications on respective commission portals before applying.</span>
+            <h4>Resources</h4>
+            <a href="/docs" target="_blank" rel="noopener">REST API documentation</a>
+            <a href="javascript:void(0)" onclick="openAuthModal('login')">Sign in</a>
+            <p class="tiny muted" style="margin-top:10px">Verify government notifications on the official commission portals before applying.</p>
           </div>
         </div>
         <div class="footer-bottom">
-          <span>CareerAtlas — Enterprise Career Intelligence & Recruitment Platform</span>
-          <span>FastAPI · SQLAlchemy · NLP & Semantic Matching</span>
+          <span>© ${new Date().getFullYear()} CareerAtlas</span>
+          <span>${API_STATE.health ? `Engine: ${esc(API_STATE.health.nlpEngine)} · ${esc(API_STATE.health.semanticEngine)}` : "Career intelligence platform"}</span>
         </div>
       </div>
     </footer>
   `;
+}
+
+function buildMyProfile() {
+  if (S.user && S.role === "candidate") return go("analyze");
+  openAuthModal("register");
 }
 
 async function startResumeAnalysis() {

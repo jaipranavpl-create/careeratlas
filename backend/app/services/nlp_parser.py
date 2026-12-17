@@ -6,7 +6,9 @@ from typing import Optional
 from docx import Document
 from pypdf import PdfReader
 
+from ..config import ENABLE_SPACY, SPACY_MODEL
 from .catalog import get_degrees_map, get_skill_regexes
+from .resume_entities import extract_entities, split_sections
 
 _SPACY_NLP = None
 _SPACY_CHECKED = False
@@ -18,11 +20,13 @@ def get_spacy_nlp():
     if _SPACY_CHECKED:
         return _SPACY_NLP
     _SPACY_CHECKED = True
+    if not ENABLE_SPACY:
+        return None
     try:
         import spacy  # type: ignore
 
         try:
-            _SPACY_NLP = spacy.load("en_core_web_sm")
+            _SPACY_NLP = spacy.load(SPACY_MODEL)
         except Exception:
             _SPACY_NLP = spacy.blank("en")
     except Exception:
@@ -88,7 +92,7 @@ DEG_TESTS = [
     ("mcom", lambda s: bool(re.search(r"\bm\.?\s?com\b|master of commerce", s))),
     ("bcom", lambda s: bool(re.search(r"\bb\.?\s?com\b|bachelor of commerce", s))),
     ("mba", lambda s: bool(re.search(r"\bmba\b|\bpgdm\b|master of business administration", s))),
-    ("bba", lambda s: bool(re.search(r"\bbba\b|\bbms\b|bachelor of business", s))),
+    ("bba", lambda s: bool(re.search(r"\bbba\b|\bbms\b(?!\s+(college|institute|school))|bachelor of business", s))),
     ("ma", lambda s: bool(re.search(r"\bm\.a\.?(?=[\s,(]|$)|\bma\s+(in\s+)?(english|economics|history|psychology|political|sociology|hindi|public|education)|master of arts", s))),
     ("ba", lambda s: bool(re.search(r"\bb\.a\.?(?=[\s,(]|$)|\bba\s+(in\s+)?(english|economics|history|psychology|political|sociology|hindi|hons|llb|journalism)|bachelor of arts", s))),
     ("bjmc", lambda s: bool(re.search(r"bjmc|mass communication", s))),
@@ -238,6 +242,44 @@ def cand_level(years: float, exec_flag: bool = False) -> int:
     return lv
 
 
+_R_LANG_RE = re.compile(r"(?:^|[,|/:•;(]\s*|\band\s+)R(?=\s*(?:[,|/•;)]|$|\s+(?:programming|language|studio)\b))", re.MULTILINE)
+
+
+def extract_skills(raw: str, sections: dict[str, list[str]]) -> list[str]:
+    """Lexicon skill extraction with two precision fixes:
+    1. Lines naming a qualification are ignored (degree names such as "Electronics &
+       Communication Engineering" or "B.Sc Mathematics" are not skills).
+    2. A skill whose every match lies inside a longer matched skill is dropped
+       ("research" inside "market research", "legal research").
+    """
+    # Only lines that actually name a qualification are skipped; whole sections are not,
+    # because skill lists without a heading often follow the education block.
+    body = "\n".join(l for l in raw.split("\n") if not line_degrees(l.lower(), l.lower()))
+    low = body.lower()
+    spans: dict[str, list[tuple[int, int]]] = {}
+    for key, rx in get_skill_regexes():
+        found = []
+        for m in rx.finditer(low):
+            a, b = m.span()
+            if a < b and not low[a].isalnum() and low[a] not in "+#":
+                a += 1  # the pattern consumes one boundary character
+            found.append((a, b))
+        if found:
+            spans[key] = found
+    all_spans = [(k, a, b) for k, lst in spans.items() for a, b in lst]
+    skills = []
+    for key, lst in spans.items():
+        covered = all(
+            any(k2 != key and a2 <= a and b <= b2 and (b2 - a2) > (b - a) for k2, a2, b2 in all_spans)
+            for a, b in lst
+        )
+        if not covered:
+            skills.append(key)
+    if "r" not in skills and _R_LANG_RE.search(body):
+        skills.append("r")
+    return skills
+
+
 def parse_resume(text: str) -> dict:
     raw = text.replace("\r", "")
     lines = [l.strip() for l in raw.split("\n") if l.strip()]
@@ -253,8 +295,8 @@ def parse_resume(text: str) -> dict:
                 seen_set.add(d)
                 degrees_seen.append(d)
 
-    # Extract skills via compiled lexicon + spaCy noun chunks if available
-    skills = [key for key, rx in get_skill_regexes() if rx.search(low)]
+    sections = split_sections(lines)
+    skills = extract_skills(raw, sections)
 
     name = next(
         (l for l in lines if not re.search(r"[@\d:|]", l) and len(l) < 40 and len(l.split()) <= 4),
@@ -274,9 +316,20 @@ def parse_resume(text: str) -> dict:
     email_m = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", raw)
     phone_m = re.search(r"(\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}", raw)
     cat_m = re.search(r"(?:category|caste)\s*[:\-]?\s*(general|gen|obc|sc|st|ews)\b", low)
+    if not cat_m:
+        # bare token between separators in the header block, e.g. "DOB 05.11.1999 | OBC | mail"
+        head = "\n".join(lines[:8]).lower()
+        cat_m = re.search(r"(?:^|[|,;•·]|\s{2,})\s*(obc|sc|st|ews)(?:\s*\(?ncl\)?)?\s*(?=[|,;•·]|\s{2,}|$)", head, re.MULTILINE)
     cat_map = {"gen": "General", "general": "General", "obc": "OBC", "sc": "SC", "st": "ST", "ews": "EWS"}
 
-    years = detect_years(lines)
+    details = extract_entities(raw, lines, line_degrees, nlp)
+
+    # Experience: prefer the merged duration of dated employment entries; fall back to the
+    # legacy detector (explicit "N years of experience" statement or any date ranges).
+    legacy_years = detect_years(lines)
+    entry_years = round(details["experienceMonths"] / 12.0, 1)
+    years = entry_years if details["experience"] and entry_years > 0 else legacy_years
+    details["yearsSource"] = "employment-dates" if years == entry_years and details["experience"] else "stated-or-legacy"
     exec_flag = bool(re.search(r"\b(chief|ceo|coo|cfo|cto|managing director|vice president|general manager)\b", low))
     level = max([0.0] + [float(deg_map.get(d, {}).get("level", 0)) for d in degrees_seen])
 
@@ -295,4 +348,5 @@ def parse_resume(text: str) -> dict:
         "words": len(raw.split()),
         "seniority": cand_level(years, exec_flag),
         "nlpEngine": nlp_engine,
+        "details": details,
     }

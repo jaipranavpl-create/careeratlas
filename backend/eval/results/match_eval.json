@@ -1,0 +1,4116 @@
+{
+ "resumes": 48,
+ "jobs": 316,
+ "uniqueTitles": 84,
+ "avgRelevantPerResume": 3.98,
+ "sbertAvailable": true,
+ "results": {
+  "score": {
+   "rules-only (skills+degree+experience)": {
+    "dev": {
+     "P@1": 0.9444,
+     "R@1": 0.2816,
+     "Hit@1": 0.9444,
+     "P@3": 0.7037,
+     "R@3": 0.555,
+     "Hit@3": 1.0,
+     "P@5": 0.5667,
+     "R@5": 0.7058,
+     "Hit@5": 1.0,
+     "P@10": 0.3611,
+     "R@10": 0.8656,
+     "Hit@10": 1.0,
+     "MRR": 0.9722,
+     "nDCG@10": 0.8402,
+     "msPerResume": 6.9
+    },
+    "holdout": {
+     "P@1": 0.9167,
+     "R@1": 0.3014,
+     "Hit@1": 0.9167,
+     "P@3": 0.6944,
+     "R@3": 0.6583,
+     "Hit@3": 1.0,
+     "P@5": 0.55,
+     "R@5": 0.8694,
+     "Hit@5": 1.0,
+     "P@10": 0.325,
+     "R@10": 1.0,
+     "Hit@10": 1.0,
+     "MRR": 0.9583,
+     "nDCG@10": 0.904,
+     "msPerResume": 6.8
+    },
+    "all": {
+     "P@1": 0.9375,
+     "R@1": 0.2866,
+     "Hit@1": 0.9375,
+     "P@3": 0.7014,
+     "R@3": 0.5809,
+     "Hit@3": 1.0,
+     "P@5": 0.5625,
+     "R@5": 0.7467,
+     "Hit@5": 1.0,
+     "P@10": 0.3521,
+     "R@10": 0.8992,
+     "Hit@10": 1.0,
+     "MRR": 0.9688,
+     "nDCG@10": 0.8561,
+     "msPerResume": 6.9
+    }
+   },
+   "TF-IDF only": {
+    "dev": {
+     "P@1": 0.9722,
+     "R@1": 0.2763,
+     "Hit@1": 0.9722,
+     "P@3": 0.7593,
+     "R@3": 0.594,
+     "Hit@3": 1.0,
+     "P@5": 0.6056,
+     "R@5": 0.7551,
+     "Hit@5": 1.0,
+     "P@10": 0.3639,
+     "R@10": 0.8806,
+     "Hit@10": 1.0,
+     "MRR": 0.9815,
+     "nDCG@10": 0.8595,
+     "msPerResume": 15.9
+    },
+    "holdout": {
+     "P@1": 1.0,
+     "R@1": 0.3292,
+     "Hit@1": 1.0,
+     "P@3": 0.75,
+     "R@3": 0.7278,
+     "Hit@3": 1.0,
+     "P@5": 0.55,
+     "R@5": 0.8694,
+     "Hit@5": 1.0,
+     "P@10": 0.3083,
+     "R@10": 0.9444,
+     "Hit@10": 1.0,
+     "MRR": 1.0,
+     "nDCG@10": 0.9075,
+     "msPerResume": 15.6
+    },
+    "all": {
+     "P@1": 0.9792,
+     "R@1": 0.2895,
+     "Hit@1": 0.9792,
+     "P@3": 0.7569,
+     "R@3": 0.6274,
+     "Hit@3": 1.0,
+     "P@5": 0.5917,
+     "R@5": 0.7837,
+     "Hit@5": 1.0,
+     "P@10": 0.35,
+     "R@10": 0.8965,
+     "Hit@10": 1.0,
+     "MRR": 0.9861,
+     "nDCG@10": 0.8715,
+     "msPerResume": 15.6
+    }
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "dev": {
+     "P@1": 0.9722,
+     "R@1": 0.2856,
+     "Hit@1": 0.9722,
+     "P@3": 0.7222,
+     "R@3": 0.5667,
+     "Hit@3": 1.0,
+     "P@5": 0.5667,
+     "R@5": 0.7011,
+     "Hit@5": 1.0,
+     "P@10": 0.3694,
+     "R@10": 0.8807,
+     "Hit@10": 1.0,
+     "MRR": 0.9861,
+     "nDCG@10": 0.8569,
+     "msPerResume": 22.9
+    },
+    "holdout": {
+     "P@1": 0.9167,
+     "R@1": 0.3014,
+     "Hit@1": 0.9167,
+     "P@3": 0.6944,
+     "R@3": 0.6583,
+     "Hit@3": 1.0,
+     "P@5": 0.5667,
+     "R@5": 0.8861,
+     "Hit@5": 1.0,
+     "P@10": 0.325,
+     "R@10": 1.0,
+     "Hit@10": 1.0,
+     "MRR": 0.9583,
+     "nDCG@10": 0.9049,
+     "msPerResume": 22.2
+    },
+    "all": {
+     "P@1": 0.9583,
+     "R@1": 0.2895,
+     "Hit@1": 0.9583,
+     "P@3": 0.7153,
+     "R@3": 0.5896,
+     "Hit@3": 1.0,
+     "P@5": 0.5667,
+     "R@5": 0.7474,
+     "Hit@5": 1.0,
+     "P@10": 0.3583,
+     "R@10": 0.9105,
+     "Hit@10": 1.0,
+     "MRR": 0.9792,
+     "nDCG@10": 0.8689,
+     "msPerResume": 22.8
+    }
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "dev": {
+     "P@1": 1.0,
+     "R@1": 0.2902,
+     "Hit@1": 1.0,
+     "P@3": 0.7963,
+     "R@3": 0.6181,
+     "Hit@3": 1.0,
+     "P@5": 0.6,
+     "R@5": 0.7449,
+     "Hit@5": 1.0,
+     "P@10": 0.375,
+     "R@10": 0.8948,
+     "Hit@10": 1.0,
+     "MRR": 1.0,
+     "nDCG@10": 0.8812,
+     "msPerResume": 22.7
+    },
+    "holdout": {
+     "P@1": 1.0,
+     "R@1": 0.3292,
+     "Hit@1": 1.0,
+     "P@3": 0.7222,
+     "R@3": 0.675,
+     "Hit@3": 1.0,
+     "P@5": 0.6,
+     "R@5": 0.9347,
+     "Hit@5": 1.0,
+     "P@10": 0.3083,
+     "R@10": 0.9514,
+     "Hit@10": 1.0,
+     "MRR": 1.0,
+     "nDCG@10": 0.9185,
+     "msPerResume": 22.5
+    },
+    "all": {
+     "P@1": 1.0,
+     "R@1": 0.3,
+     "Hit@1": 1.0,
+     "P@3": 0.7778,
+     "R@3": 0.6323,
+     "Hit@3": 1.0,
+     "P@5": 0.6,
+     "R@5": 0.7924,
+     "Hit@5": 1.0,
+     "P@10": 0.3583,
+     "R@10": 0.9089,
+     "Hit@10": 1.0,
+     "MRR": 1.0,
+     "nDCG@10": 0.8905,
+     "msPerResume": 22.5
+    }
+   },
+   "SBERT only": {
+    "dev": {
+     "P@1": 0.8611,
+     "R@1": 0.2562,
+     "Hit@1": 0.8611,
+     "P@3": 0.7037,
+     "R@3": 0.5391,
+     "Hit@3": 0.9444,
+     "P@5": 0.5444,
+     "R@5": 0.6735,
+     "Hit@5": 0.9722,
+     "P@10": 0.3417,
+     "R@10": 0.8181,
+     "Hit@10": 0.9722,
+     "MRR": 0.9108,
+     "nDCG@10": 0.797,
+     "msPerResume": 145.6
+    },
+    "holdout": {
+     "P@1": 0.9167,
+     "R@1": 0.3014,
+     "Hit@1": 0.9167,
+     "P@3": 0.75,
+     "R@3": 0.6819,
+     "Hit@3": 1.0,
+     "P@5": 0.5333,
+     "R@5": 0.8208,
+     "Hit@5": 1.0,
+     "P@10": 0.275,
+     "R@10": 0.8375,
+     "Hit@10": 1.0,
+     "MRR": 0.9583,
+     "nDCG@10": 0.8316,
+     "msPerResume": 33.1
+    },
+    "all": {
+     "P@1": 0.875,
+     "R@1": 0.2675,
+     "Hit@1": 0.875,
+     "P@3": 0.7153,
+     "R@3": 0.5748,
+     "Hit@3": 0.9583,
+     "P@5": 0.5417,
+     "R@5": 0.7104,
+     "Hit@5": 0.9792,
+     "P@10": 0.325,
+     "R@10": 0.8229,
+     "Hit@10": 0.9792,
+     "MRR": 0.9226,
+     "nDCG@10": 0.8057,
+     "msPerResume": 3.5
+    }
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "dev": {
+     "P@1": 0.9722,
+     "R@1": 0.2856,
+     "Hit@1": 0.9722,
+     "P@3": 0.7222,
+     "R@3": 0.5667,
+     "Hit@3": 1.0,
+     "P@5": 0.5833,
+     "R@5": 0.7236,
+     "Hit@5": 1.0,
+     "P@10": 0.3722,
+     "R@10": 0.8847,
+     "Hit@10": 1.0,
+     "MRR": 0.9861,
+     "nDCG@10": 0.8633,
+     "msPerResume": 9.6
+    },
+    "holdout": {
+     "P@1": 0.9167,
+     "R@1": 0.3014,
+     "Hit@1": 0.9167,
+     "P@3": 0.7222,
+     "R@3": 0.675,
+     "Hit@3": 1.0,
+     "P@5": 0.5667,
+     "R@5": 0.8653,
+     "Hit@5": 1.0,
+     "P@10": 0.325,
+     "R@10": 1.0,
+     "Hit@10": 1.0,
+     "MRR": 0.9583,
+     "nDCG@10": 0.9067,
+     "msPerResume": 8.7
+    },
+    "all": {
+     "P@1": 0.9583,
+     "R@1": 0.2895,
+     "Hit@1": 0.9583,
+     "P@3": 0.7222,
+     "R@3": 0.5938,
+     "Hit@3": 1.0,
+     "P@5": 0.5792,
+     "R@5": 0.759,
+     "Hit@5": 1.0,
+     "P@10": 0.3604,
+     "R@10": 0.9135,
+     "Hit@10": 1.0,
+     "MRR": 0.9792,
+     "nDCG@10": 0.8741,
+     "msPerResume": 9.1
+    }
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "dev": {
+     "P@1": 1.0,
+     "R@1": 0.2902,
+     "Hit@1": 1.0,
+     "P@3": 0.8056,
+     "R@3": 0.6289,
+     "Hit@3": 1.0,
+     "P@5": 0.6111,
+     "R@5": 0.7692,
+     "Hit@5": 1.0,
+     "P@10": 0.3917,
+     "R@10": 0.936,
+     "Hit@10": 1.0,
+     "MRR": 1.0,
+     "nDCG@10": 0.9101,
+     "msPerResume": 14.2
+    },
+    "holdout": {
+     "P@1": 1.0,
+     "R@1": 0.3292,
+     "Hit@1": 1.0,
+     "P@3": 0.75,
+     "R@3": 0.7028,
+     "Hit@3": 1.0,
+     "P@5": 0.5833,
+     "R@5": 0.8889,
+     "Hit@5": 1.0,
+     "P@10": 0.325,
+     "R@10": 1.0,
+     "Hit@10": 1.0,
+     "MRR": 1.0,
+     "nDCG@10": 0.9233,
+     "msPerResume": 8.8
+    },
+    "all": {
+     "P@1": 1.0,
+     "R@1": 0.3,
+     "Hit@1": 1.0,
+     "P@3": 0.7917,
+     "R@3": 0.6474,
+     "Hit@3": 1.0,
+     "P@5": 0.6042,
+     "R@5": 0.7991,
+     "Hit@5": 1.0,
+     "P@10": 0.375,
+     "R@10": 0.952,
+     "Hit@10": 1.0,
+     "MRR": 1.0,
+     "nDCG@10": 0.9134,
+     "msPerResume": 9.1
+    }
+   }
+  },
+  "buckets": {
+   "rules-only (skills+degree+experience)": {
+    "dev": {
+     "P@1": 0.9167,
+     "R@1": 0.2724,
+     "Hit@1": 0.9167,
+     "P@3": 0.6852,
+     "R@3": 0.5435,
+     "Hit@3": 1.0,
+     "P@5": 0.5167,
+     "R@5": 0.6511,
+     "Hit@5": 1.0,
+     "P@10": 0.3222,
+     "R@10": 0.7632,
+     "Hit@10": 1.0,
+     "MRR": 0.9583,
+     "nDCG@10": 0.7796,
+     "msPerResume": 7.3
+    },
+    "holdout": {
+     "P@1": 0.9167,
+     "R@1": 0.2875,
+     "Hit@1": 0.9167,
+     "P@3": 0.6389,
+     "R@3": 0.575,
+     "Hit@3": 0.9167,
+     "P@5": 0.4833,
+     "R@5": 0.7167,
+     "Hit@5": 0.9167,
+     "P@10": 0.275,
+     "R@10": 0.8028,
+     "Hit@10": 0.9167,
+     "MRR": 0.9167,
+     "nDCG@10": 0.7925,
+     "msPerResume": 6.6
+    },
+    "all": {
+     "P@1": 0.9167,
+     "R@1": 0.2761,
+     "Hit@1": 0.9167,
+     "P@3": 0.6736,
+     "R@3": 0.5513,
+     "Hit@3": 0.9792,
+     "P@5": 0.5083,
+     "R@5": 0.6675,
+     "Hit@5": 0.9792,
+     "P@10": 0.3104,
+     "R@10": 0.7731,
+     "Hit@10": 0.9792,
+     "MRR": 0.9479,
+     "nDCG@10": 0.7829,
+     "msPerResume": 6.8
+    }
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "dev": {
+     "P@1": 0.9444,
+     "R@1": 0.2763,
+     "Hit@1": 0.9444,
+     "P@3": 0.6944,
+     "R@3": 0.5458,
+     "Hit@3": 1.0,
+     "P@5": 0.5111,
+     "R@5": 0.6451,
+     "Hit@5": 1.0,
+     "P@10": 0.3278,
+     "R@10": 0.7728,
+     "Hit@10": 1.0,
+     "MRR": 0.9722,
+     "nDCG@10": 0.7913,
+     "msPerResume": 22.7
+    },
+    "holdout": {
+     "P@1": 0.9167,
+     "R@1": 0.2875,
+     "Hit@1": 0.9167,
+     "P@3": 0.6389,
+     "R@3": 0.575,
+     "Hit@3": 0.9167,
+     "P@5": 0.4833,
+     "R@5": 0.7167,
+     "Hit@5": 0.9167,
+     "P@10": 0.275,
+     "R@10": 0.8028,
+     "Hit@10": 0.9167,
+     "MRR": 0.9167,
+     "nDCG@10": 0.7925,
+     "msPerResume": 22.7
+    },
+    "all": {
+     "P@1": 0.9375,
+     "R@1": 0.2791,
+     "Hit@1": 0.9375,
+     "P@3": 0.6806,
+     "R@3": 0.5531,
+     "Hit@3": 0.9792,
+     "P@5": 0.5042,
+     "R@5": 0.663,
+     "Hit@5": 0.9792,
+     "P@10": 0.3146,
+     "R@10": 0.7803,
+     "Hit@10": 0.9792,
+     "MRR": 0.9583,
+     "nDCG@10": 0.7916,
+     "msPerResume": 23.0
+    }
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "dev": {
+     "P@1": 0.9722,
+     "R@1": 0.281,
+     "Hit@1": 0.9722,
+     "P@3": 0.7222,
+     "R@3": 0.5676,
+     "Hit@3": 1.0,
+     "P@5": 0.5333,
+     "R@5": 0.6685,
+     "Hit@5": 1.0,
+     "P@10": 0.3278,
+     "R@10": 0.7743,
+     "Hit@10": 1.0,
+     "MRR": 0.9861,
+     "nDCG@10": 0.8007,
+     "msPerResume": 23.1
+    },
+    "holdout": {
+     "P@1": 0.9167,
+     "R@1": 0.2875,
+     "Hit@1": 0.9167,
+     "P@3": 0.6944,
+     "R@3": 0.6194,
+     "Hit@3": 0.9167,
+     "P@5": 0.5,
+     "R@5": 0.7375,
+     "Hit@5": 0.9167,
+     "P@10": 0.275,
+     "R@10": 0.8028,
+     "Hit@10": 0.9167,
+     "MRR": 0.9167,
+     "nDCG@10": 0.8071,
+     "msPerResume": 23.1
+    },
+    "all": {
+     "P@1": 0.9583,
+     "R@1": 0.2826,
+     "Hit@1": 0.9583,
+     "P@3": 0.7153,
+     "R@3": 0.5806,
+     "Hit@3": 0.9792,
+     "P@5": 0.525,
+     "R@5": 0.6858,
+     "Hit@5": 0.9792,
+     "P@10": 0.3146,
+     "R@10": 0.7814,
+     "Hit@10": 0.9792,
+     "MRR": 0.9688,
+     "nDCG@10": 0.8023,
+     "msPerResume": 22.8
+    }
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "dev": {
+     "P@1": 0.9444,
+     "R@1": 0.2763,
+     "Hit@1": 0.9444,
+     "P@3": 0.7037,
+     "R@3": 0.5528,
+     "Hit@3": 1.0,
+     "P@5": 0.5278,
+     "R@5": 0.663,
+     "Hit@5": 1.0,
+     "P@10": 0.3306,
+     "R@10": 0.7857,
+     "Hit@10": 1.0,
+     "MRR": 0.9722,
+     "nDCG@10": 0.7982,
+     "msPerResume": 9.2
+    },
+    "holdout": {
+     "P@1": 0.9167,
+     "R@1": 0.2875,
+     "Hit@1": 0.9167,
+     "P@3": 0.6667,
+     "R@3": 0.5917,
+     "Hit@3": 0.9167,
+     "P@5": 0.5,
+     "R@5": 0.7375,
+     "Hit@5": 0.9167,
+     "P@10": 0.275,
+     "R@10": 0.8028,
+     "Hit@10": 0.9167,
+     "MRR": 0.9167,
+     "nDCG@10": 0.7961,
+     "msPerResume": 8.8
+    },
+    "all": {
+     "P@1": 0.9375,
+     "R@1": 0.2791,
+     "Hit@1": 0.9375,
+     "P@3": 0.6944,
+     "R@3": 0.5625,
+     "Hit@3": 0.9792,
+     "P@5": 0.5208,
+     "R@5": 0.6816,
+     "Hit@5": 0.9792,
+     "P@10": 0.3167,
+     "R@10": 0.79,
+     "Hit@10": 0.9792,
+     "MRR": 0.9583,
+     "nDCG@10": 0.7977,
+     "msPerResume": 9.0
+    }
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "dev": {
+     "P@1": 0.9722,
+     "R@1": 0.281,
+     "Hit@1": 0.9722,
+     "P@3": 0.7222,
+     "R@3": 0.5706,
+     "Hit@3": 1.0,
+     "P@5": 0.5333,
+     "R@5": 0.669,
+     "Hit@5": 1.0,
+     "P@10": 0.3306,
+     "R@10": 0.7882,
+     "Hit@10": 1.0,
+     "MRR": 0.9861,
+     "nDCG@10": 0.8068,
+     "msPerResume": 9.2
+    },
+    "holdout": {
+     "P@1": 0.9167,
+     "R@1": 0.2875,
+     "Hit@1": 0.9167,
+     "P@3": 0.7222,
+     "R@3": 0.6472,
+     "Hit@3": 0.9167,
+     "P@5": 0.5,
+     "R@5": 0.7333,
+     "Hit@5": 0.9167,
+     "P@10": 0.275,
+     "R@10": 0.8028,
+     "Hit@10": 0.9167,
+     "MRR": 0.9167,
+     "nDCG@10": 0.8028,
+     "msPerResume": 8.7
+    },
+    "all": {
+     "P@1": 0.9583,
+     "R@1": 0.2826,
+     "Hit@1": 0.9583,
+     "P@3": 0.7222,
+     "R@3": 0.5897,
+     "Hit@3": 0.9792,
+     "P@5": 0.525,
+     "R@5": 0.6851,
+     "Hit@5": 0.9792,
+     "P@10": 0.3167,
+     "R@10": 0.7919,
+     "Hit@10": 0.9792,
+     "MRR": 0.9688,
+     "nDCG@10": 0.8058,
+     "msPerResume": 9.2
+    }
+   }
+  }
+ },
+ "embeddingCache": {
+  "coldMs": 3932.2,
+  "warmJobsCachedMs": 68.8,
+  "hits": 152112,
+  "diskHits": 0,
+  "misses": 682,
+  "memoryEntries": 86,
+  "diskCache": false
+ },
+ "perResume": {
+  "r01": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Software Engineer Intern",
+     "Associate Software Engineer",
+     "Frontend Developer",
+     "Software Development Engineer (SDE-1)",
+     "QA / Test Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Software Engineer Intern",
+     "Associate Software Engineer",
+     "Frontend Developer",
+     "Java Developer",
+     "Software Development Engineer (SDE-1)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Software Engineer Intern",
+     "Associate Software Engineer",
+     "Frontend Developer",
+     "Software Development Engineer (SDE-1)",
+     "QA / Test Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Software Engineer Intern",
+     "Associate Software Engineer",
+     "Frontend Developer",
+     "Software Development Engineer (SDE-1)",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Software Engineer Intern",
+     "Associate Software Engineer",
+     "QA / Test Engineer",
+     "Full Stack Developer",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Software Engineer Intern",
+     "Associate Software Engineer",
+     "Frontend Developer",
+     "Software Development Engineer (SDE-1)",
+     "QA / Test Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Software Engineer Intern",
+     "Associate Software Engineer",
+     "QA / Test Engineer",
+     "Frontend Developer",
+     "Full Stack Developer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r02": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Full Stack Developer",
+     "DevOps Engineer",
+     "Frontend Developer",
+     "Backend Developer",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Backend Developer",
+     "Full Stack Developer",
+     "Associate Software Engineer",
+     "DevOps Engineer",
+     "Frontend Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Full Stack Developer",
+     "Backend Developer",
+     "DevOps Engineer",
+     "Frontend Developer",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Backend Developer",
+     "Full Stack Developer",
+     "DevOps Engineer",
+     "Frontend Developer",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Backend Developer",
+     "Full Stack Developer",
+     "Frontend Developer",
+     "Cloud Engineer",
+     "Solutions / Cloud Architect"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Full Stack Developer",
+     "Backend Developer",
+     "DevOps Engineer",
+     "Frontend Developer",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Full Stack Developer",
+     "Backend Developer",
+     "Frontend Developer",
+     "DevOps Engineer",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r03": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "DevOps Engineer",
+     "Java Developer",
+     "Cloud Engineer",
+     "Senior Software Engineer",
+     "Software Development Engineer (SDE-1)"
+    ],
+    "MRR": 0.5
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Java Developer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Associate Software Engineer",
+     "Software Engineer Intern"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Java Developer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Cloud Engineer",
+     "Software Development Engineer (SDE-1)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Java Developer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Cloud Engineer",
+     "Tech Lead"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Java Developer",
+     "Senior Software Engineer",
+     "Tech Lead",
+     "Backend Developer",
+     "Project Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Java Developer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Cloud Engineer",
+     "Full Stack Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Java Developer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Full Stack Developer",
+     "Cloud Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r04": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Frontend Developer",
+     "UI/UX Designer",
+     "Full Stack Developer",
+     "Product Designer",
+     "Associate Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Frontend Developer",
+     "Full Stack Developer",
+     "UI/UX Designer",
+     "Mobile App Developer",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Frontend Developer",
+     "UI/UX Designer",
+     "Full Stack Developer",
+     "Associate Software Engineer",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Frontend Developer",
+     "Full Stack Developer",
+     "UI/UX Designer",
+     "Java Developer",
+     "Mobile App Developer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Frontend Developer",
+     "Full Stack Developer",
+     "Backend Developer",
+     "Java Developer",
+     "Product Designer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Frontend Developer",
+     "UI/UX Designer",
+     "Full Stack Developer",
+     "Java Developer",
+     "Mobile App Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Frontend Developer",
+     "Full Stack Developer",
+     "UI/UX Designer",
+     "Java Developer",
+     "Product Designer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r05": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Cybersecurity Analyst",
+     "Senior Software Engineer",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Solutions / Cloud Architect",
+     "Data Engineer",
+     "Senior Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Data Engineer",
+     "Cybersecurity Analyst",
+     "Senior Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Solutions / Cloud Architect",
+     "Data Engineer",
+     "Senior Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Solutions / Cloud Architect",
+     "Tech Lead",
+     "Senior Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Senior Software Engineer",
+     "Data Engineer",
+     "Cybersecurity Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Solutions / Cloud Architect",
+     "Senior Software Engineer",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r06": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "QA / Test Engineer",
+     "Software Engineer Intern",
+     "Java Developer",
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "QA / Test Engineer",
+     "Java Developer",
+     "Associate Software Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "QA / Test Engineer",
+     "Software Engineer Intern",
+     "Java Developer",
+     "Full Stack Developer",
+     "Graduate Engineer Trainee (Mechanical)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "QA / Test Engineer",
+     "Java Developer",
+     "Full Stack Developer",
+     "Software Engineer Intern",
+     "Associate Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "QA / Test Engineer",
+     "Java Developer",
+     "Tech Lead",
+     "Associate Software Engineer",
+     "Project Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "QA / Test Engineer",
+     "Software Engineer Intern",
+     "Java Developer",
+     "Associate Software Engineer",
+     "Full Stack Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "QA / Test Engineer",
+     "Java Developer",
+     "Tech Lead",
+     "Associate Software Engineer",
+     "Full Stack Developer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r07": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Mobile App Developer",
+     "Java Developer",
+     "Associate Software Engineer",
+     "Full Stack Developer",
+     "Software Engineer Intern"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Mobile App Developer",
+     "Java Developer",
+     "Associate Software Engineer",
+     "Full Stack Developer",
+     "Backend Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Mobile App Developer",
+     "Java Developer",
+     "Associate Software Engineer",
+     "Full Stack Developer",
+     "Software Engineer Intern"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Mobile App Developer",
+     "Java Developer",
+     "Full Stack Developer",
+     "Associate Software Engineer",
+     "Senior Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Mobile App Developer",
+     "Java Developer",
+     "Full Stack Developer",
+     "Backend Developer",
+     "Frontend Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Mobile App Developer",
+     "Java Developer",
+     "Associate Software Engineer",
+     "Full Stack Developer",
+     "Software Engineer Intern"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Mobile App Developer",
+     "Java Developer",
+     "Full Stack Developer",
+     "Associate Software Engineer",
+     "Senior Software Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r08": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Data Scientist",
+     "Business Intelligence Developer",
+     "NLP / Generative AI Engineer",
+     "Senior Data Scientist",
+     "Data Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Data Scientist",
+     "Senior Data Scientist",
+     "Machine Learning Engineer",
+     "Data Analyst",
+     "NLP / Generative AI Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Data Scientist",
+     "Business Intelligence Developer",
+     "Senior Data Scientist",
+     "NLP / Generative AI Engineer",
+     "Data Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Data Scientist",
+     "Senior Data Scientist",
+     "Machine Learning Engineer",
+     "Business Intelligence Developer",
+     "NLP / Generative AI Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Data Analyst",
+     "Data Scientist",
+     "Senior Data Scientist",
+     "Data Engineer",
+     "Business Intelligence Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Data Scientist",
+     "Business Intelligence Developer",
+     "Senior Data Scientist",
+     "NLP / Generative AI Engineer",
+     "Data Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Data Scientist",
+     "Senior Data Scientist",
+     "Business Intelligence Developer",
+     "Data Analyst",
+     "NLP / Generative AI Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r09": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Data Analyst",
+     "Management Trainee",
+     "Financial Analyst",
+     "Business Analyst",
+     "Business Intelligence Developer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Financial Analyst",
+     "Business Analyst",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Data Analyst",
+     "Management Trainee",
+     "Financial Analyst",
+     "Business Analyst",
+     "Business Intelligence Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Financial Analyst",
+     "Business Analyst",
+     "Management Trainee"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Business Analyst",
+     "Data Engineer",
+     "Senior Data Scientist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Data Analyst",
+     "Management Trainee",
+     "Business Analyst",
+     "Financial Analyst",
+     "Business Intelligence Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Business Analyst",
+     "Management Trainee",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r10": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "NLP / Generative AI Engineer",
+     "Machine Learning Engineer",
+     "Data Scientist",
+     "Senior Data Scientist",
+     "Associate Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Machine Learning Engineer",
+     "Senior Data Scientist",
+     "NLP / Generative AI Engineer",
+     "Data Scientist",
+     "Head of AI / Analytics"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "NLP / Generative AI Engineer",
+     "Machine Learning Engineer",
+     "Data Scientist",
+     "Senior Data Scientist",
+     "Associate Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Machine Learning Engineer",
+     "NLP / Generative AI Engineer",
+     "Senior Data Scientist",
+     "Data Scientist",
+     "Head of AI / Analytics"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "NLP / Generative AI Engineer",
+     "Machine Learning Engineer",
+     "Senior Data Scientist",
+     "Data Scientist",
+     "Head of AI / Analytics"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "NLP / Generative AI Engineer",
+     "Machine Learning Engineer",
+     "Data Scientist",
+     "Senior Data Scientist",
+     "Associate Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "NLP / Generative AI Engineer",
+     "Machine Learning Engineer",
+     "Senior Data Scientist",
+     "Data Scientist",
+     "Data Analyst"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r11": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "DevOps Engineer",
+     "Data Engineer",
+     "Software Engineer Intern",
+     "Business Intelligence Developer",
+     "Cloud Engineer"
+    ],
+    "MRR": 0.5
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Data Engineer",
+     "Associate Software Engineer",
+     "Software Engineer Intern",
+     "Business Intelligence Developer",
+     "Senior Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "DevOps Engineer",
+     "Data Engineer",
+     "Software Engineer Intern",
+     "Business Intelligence Developer",
+     "Cloud Engineer"
+    ],
+    "MRR": 0.5
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Data Engineer",
+     "DevOps Engineer",
+     "Business Intelligence Developer",
+     "Software Engineer Intern",
+     "Senior Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Machine Learning Engineer",
+     "Data Engineer",
+     "Cloud Engineer",
+     "Data Scientist",
+     "Senior Data Scientist"
+    ],
+    "MRR": 0.5
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "DevOps Engineer",
+     "Data Engineer",
+     "Software Engineer Intern",
+     "Cloud Engineer",
+     "Business Intelligence Developer"
+    ],
+    "MRR": 0.5
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Data Engineer",
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Senior Software Engineer",
+     "Business Intelligence Developer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r12": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Design Engineer (CAD)",
+     "Production / Quality Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Structural Engineer",
+     "Chemical Process Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Graduate Engineer Trainee (Mechanical)",
+     "Design Engineer (CAD)",
+     "Production / Quality Engineer",
+     "Chemical Process Engineer",
+     "Plant Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Structural Engineer",
+     "Chemical Process Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Chemical Process Engineer",
+     "Structural Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Structural Engineer",
+     "Plant Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Structural Engineer",
+     "Chemical Process Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Structural Engineer",
+     "Chemical Process Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r13": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Structural Engineer",
+     "Architect",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Civil Site Engineer",
+     "Structural Engineer",
+     "Project Manager",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Design Engineer (CAD)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Structural Engineer",
+     "Architect",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Structural Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Architect",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Civil Site Engineer",
+     "Structural Engineer",
+     "Project Manager",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Design Engineer (CAD)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Structural Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Architect",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Structural Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Design Engineer (CAD)",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r14": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Embedded Systems Engineer",
+     "VLSI Design Engineer",
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Electrical Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Embedded Systems Engineer",
+     "VLSI Design Engineer",
+     "Electrical Engineer",
+     "Senior Software Engineer",
+     "Associate Software Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Embedded Systems Engineer",
+     "VLSI Design Engineer",
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Electrical Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Embedded Systems Engineer",
+     "VLSI Design Engineer",
+     "Electrical Engineer",
+     "Cloud Engineer",
+     "DevOps Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Embedded Systems Engineer",
+     "VLSI Design Engineer",
+     "Electrical Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Engineering Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Embedded Systems Engineer",
+     "VLSI Design Engineer",
+     "DevOps Engineer",
+     "Cloud Engineer",
+     "Electrical Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Embedded Systems Engineer",
+     "VLSI Design Engineer",
+     "Electrical Engineer",
+     "DevOps Engineer",
+     "Cloud Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r15": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Electrical Engineer",
+     "VLSI Design Engineer",
+     "Software Engineer Intern",
+     "Associate Software Engineer",
+     "Software Development Engineer (SDE-1)"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Electrical Engineer",
+     "VLSI Design Engineer",
+     "Embedded Systems Engineer",
+     "Audit Associate",
+     "Accountant"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Electrical Engineer",
+     "VLSI Design Engineer",
+     "Software Engineer Intern",
+     "Associate Software Engineer",
+     "Software Development Engineer (SDE-1)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Electrical Engineer",
+     "VLSI Design Engineer",
+     "Data Analyst",
+     "Management Trainee",
+     "Accountant"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Electrical Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Design Engineer (CAD)",
+     "NLP / Generative AI Engineer",
+     "VLSI Design Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Electrical Engineer",
+     "VLSI Design Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "QA / Test Engineer",
+     "Civil Site Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Electrical Engineer",
+     "VLSI Design Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "QA / Test Engineer",
+     "NLP / Generative AI Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r16": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Design Engineer (CAD)",
+     "Structural Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Civil Site Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Design Engineer (CAD)",
+     "Structural Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Design Engineer (CAD)",
+     "Structural Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Design Engineer (CAD)",
+     "Structural Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Civil Site Engineer",
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Structural Engineer",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Design Engineer (CAD)",
+     "Structural Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Design Engineer (CAD)",
+     "Structural Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r17": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Chartered Accountant",
+     "Accountant",
+     "Audit Associate",
+     "Finance Manager",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Chartered Accountant",
+     "Audit Associate",
+     "Accountant",
+     "Finance Manager",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Chartered Accountant",
+     "Accountant",
+     "Audit Associate",
+     "Finance Manager",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Chartered Accountant",
+     "Accountant",
+     "Audit Associate",
+     "Finance Manager",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Audit Associate",
+     "Chartered Accountant",
+     "Accountant",
+     "Finance Manager",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Chartered Accountant",
+     "Accountant",
+     "Audit Associate",
+     "Finance Manager",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Chartered Accountant",
+     "Audit Associate",
+     "Accountant",
+     "Finance Manager",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r18": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Financial Analyst",
+     "Accountant",
+     "Audit Associate",
+     "Chartered Accountant",
+     "Investment Banking Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Financial Analyst",
+     "Investment Banking Analyst",
+     "Chief Financial Officer (CFO)",
+     "Chartered Accountant",
+     "Finance Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Financial Analyst",
+     "Accountant",
+     "Audit Associate",
+     "Investment Banking Analyst",
+     "Chartered Accountant"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Financial Analyst",
+     "Investment Banking Analyst",
+     "Chartered Accountant",
+     "Finance Manager",
+     "Accountant"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Financial Analyst",
+     "Investment Banking Analyst",
+     "Finance Manager",
+     "Business Analyst",
+     "Relationship Manager (Banking)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Financial Analyst",
+     "Accountant",
+     "Audit Associate",
+     "Investment Banking Analyst",
+     "Chartered Accountant"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Financial Analyst",
+     "Investment Banking Analyst",
+     "Finance Manager",
+     "Accountant",
+     "Chartered Accountant"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r19": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Digital Marketing Executive",
+     "Content Writer",
+     "Brand Manager",
+     "Marketing Manager",
+     "Product Manager"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Digital Marketing Executive",
+     "Marketing Manager",
+     "Brand Manager",
+     "Content Writer",
+     "Sales Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Digital Marketing Executive",
+     "Content Writer",
+     "Brand Manager",
+     "Marketing Manager",
+     "Product Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Digital Marketing Executive",
+     "Marketing Manager",
+     "Brand Manager",
+     "Content Writer",
+     "Product Manager"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Digital Marketing Executive",
+     "Marketing Manager",
+     "Content Writer",
+     "Talent Acquisition Specialist",
+     "Sales Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Digital Marketing Executive",
+     "Content Writer",
+     "Brand Manager",
+     "Marketing Manager",
+     "Product Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Digital Marketing Executive",
+     "Content Writer",
+     "Marketing Manager",
+     "Brand Manager",
+     "Product Manager"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r20": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "HR Executive",
+     "Financial Analyst",
+     "Talent Acquisition Specialist",
+     "Management Trainee",
+     "Investment Banking Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "HR Executive",
+     "HR Manager",
+     "Talent Acquisition Specialist",
+     "Sales Executive",
+     "Digital Marketing Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "HR Executive",
+     "Talent Acquisition Specialist",
+     "Financial Analyst",
+     "Management Trainee",
+     "HR Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "HR Executive",
+     "Talent Acquisition Specialist",
+     "HR Manager",
+     "Financial Analyst",
+     "Investment Banking Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "HR Executive",
+     "Talent Acquisition Specialist",
+     "HR Manager",
+     "Management Trainee",
+     "Project Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "HR Executive",
+     "Talent Acquisition Specialist",
+     "Management Trainee",
+     "Financial Analyst",
+     "Investment Banking Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "HR Executive",
+     "Talent Acquisition Specialist",
+     "HR Manager",
+     "Management Trainee",
+     "Business Analyst"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r21": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Chief Operating Officer (COO)",
+     "Managing Director (MD)",
+     "Chief Executive Officer (CEO)",
+     "General Manager",
+     "Vice President – Strategy"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Chief Operating Officer (COO)",
+     "Operations Manager",
+     "General Manager",
+     "Chief Executive Officer (CEO)",
+     "Managing Director (MD)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Chief Operating Officer (COO)",
+     "Managing Director (MD)",
+     "Chief Executive Officer (CEO)",
+     "General Manager",
+     "Vice President – Strategy"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Chief Operating Officer (COO)",
+     "Managing Director (MD)",
+     "Chief Executive Officer (CEO)",
+     "General Manager",
+     "Vice President – Strategy"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Management Trainee",
+     "Chief Executive Officer (CEO)",
+     "General Manager",
+     "Operations Manager",
+     "Supply Chain Analyst"
+    ],
+    "MRR": 0.5
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Chief Operating Officer (COO)",
+     "Managing Director (MD)",
+     "Chief Executive Officer (CEO)",
+     "General Manager",
+     "Vice President – Strategy"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Chief Operating Officer (COO)",
+     "Chief Executive Officer (CEO)",
+     "Managing Director (MD)",
+     "General Manager",
+     "Vice President – Strategy"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r22": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Product Manager",
+     "Project Manager",
+     "Brand Manager",
+     "Area Sales Manager",
+     "Business Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Product Manager",
+     "Business Analyst",
+     "Project Manager",
+     "Product Designer",
+     "Engineering Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Product Manager",
+     "Project Manager",
+     "Brand Manager",
+     "Business Analyst",
+     "Area Sales Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Product Manager",
+     "Project Manager",
+     "Business Analyst",
+     "Brand Manager",
+     "Product Designer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Business Analyst",
+     "Management Trainee",
+     "Product Manager",
+     "Project Manager",
+     "Supply Chain Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Product Manager",
+     "Project Manager",
+     "Area Sales Manager",
+     "Business Analyst",
+     "Brand Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Product Manager",
+     "Project Manager",
+     "Business Analyst",
+     "Marketing Manager",
+     "Area Sales Manager"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r23": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Relationship Manager (Banking)",
+     "Sales Executive",
+     "Area Sales Manager",
+     "Customer Support Associate",
+     "Management Trainee"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Sales Executive",
+     "Area Sales Manager",
+     "Agri Business Officer",
+     "Relationship Manager (Banking)",
+     "Customer Support Associate"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Sales Executive",
+     "Relationship Manager (Banking)",
+     "Area Sales Manager",
+     "Customer Support Associate",
+     "Management Trainee"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Sales Executive",
+     "Area Sales Manager",
+     "Relationship Manager (Banking)",
+     "Customer Support Associate",
+     "Agri Business Officer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Sales Executive",
+     "Area Sales Manager",
+     "Business Analyst",
+     "Agri Business Officer",
+     "Talent Acquisition Specialist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Relationship Manager (Banking)",
+     "Sales Executive",
+     "Area Sales Manager",
+     "Customer Support Associate",
+     "Management Trainee"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Sales Executive",
+     "Area Sales Manager",
+     "Relationship Manager (Banking)",
+     "Customer Support Associate",
+     "Agri Business Officer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r24": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Staff Nurse",
+     "Physiotherapist",
+     "Medical Officer / Resident Doctor",
+     "Dental Surgeon",
+     "Clinical Research Associate"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Staff Nurse",
+     "Consultant Physician",
+     "Medical Officer / Resident Doctor",
+     "Physiotherapist",
+     "Dental Surgeon"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Staff Nurse",
+     "Physiotherapist",
+     "Medical Officer / Resident Doctor",
+     "Dental Surgeon",
+     "Consultant Physician"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Staff Nurse",
+     "Physiotherapist",
+     "Medical Officer / Resident Doctor",
+     "Consultant Physician",
+     "Dental Surgeon"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Staff Nurse",
+     "Consultant Physician",
+     "Mobile App Developer",
+     "Medical Officer / Resident Doctor",
+     "Physiotherapist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Staff Nurse",
+     "Physiotherapist",
+     "Medical Officer / Resident Doctor",
+     "Dental Surgeon",
+     "Clinical Research Associate"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Staff Nurse",
+     "Physiotherapist",
+     "Medical Officer / Resident Doctor",
+     "Consultant Physician",
+     "Dental Surgeon"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r25": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Medical Officer / Resident Doctor",
+     "Dental Surgeon",
+     "Clinical Research Associate",
+     "Staff Nurse",
+     "Consultant Physician"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Medical Officer / Resident Doctor",
+     "Consultant Physician",
+     "Staff Nurse",
+     "Clinical Research Associate",
+     "Dental Surgeon"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Medical Officer / Resident Doctor",
+     "Dental Surgeon",
+     "Clinical Research Associate",
+     "Staff Nurse",
+     "Consultant Physician"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Medical Officer / Resident Doctor",
+     "Dental Surgeon",
+     "Consultant Physician",
+     "Staff Nurse",
+     "Clinical Research Associate"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Medical Officer / Resident Doctor",
+     "Clinical Research Associate",
+     "Medical Representative",
+     "Consultant Physician",
+     "Pharmacist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Medical Officer / Resident Doctor",
+     "Dental Surgeon",
+     "Clinical Research Associate",
+     "Staff Nurse",
+     "Consultant Physician"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Medical Officer / Resident Doctor",
+     "Clinical Research Associate",
+     "Dental Surgeon",
+     "Consultant Physician",
+     "Pharmacist"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r26": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Pharmacist",
+     "Dental Surgeon",
+     "Sales Executive",
+     "Medical Representative",
+     "Medical Officer / Resident Doctor"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Pharmacist",
+     "Staff Nurse",
+     "Medical Representative",
+     "Medical Officer / Resident Doctor",
+     "Consultant Physician"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Pharmacist",
+     "Dental Surgeon",
+     "Medical Representative",
+     "Sales Executive",
+     "Medical Officer / Resident Doctor"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Pharmacist",
+     "Dental Surgeon",
+     "Medical Representative",
+     "Medical Officer / Resident Doctor",
+     "Sales Executive"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Pharmacist",
+     "Medical Representative",
+     "Clinical Research Associate",
+     "Area Sales Manager",
+     "Supply Chain Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Pharmacist",
+     "Medical Representative",
+     "Dental Surgeon",
+     "Sales Executive",
+     "Medical Officer / Resident Doctor"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Pharmacist",
+     "Medical Representative",
+     "Clinical Research Associate",
+     "Sales Executive",
+     "Area Sales Manager"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r27": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Legal Associate",
+     "Corporate Counsel",
+     "Company Secretary",
+     "Relationship Manager (Banking)",
+     "Talent Acquisition Specialist"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Legal Associate",
+     "Corporate Counsel",
+     "Company Secretary",
+     "Customer Support Associate",
+     "Clinical Research Associate"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Legal Associate",
+     "Corporate Counsel",
+     "Company Secretary",
+     "Relationship Manager (Banking)",
+     "Talent Acquisition Specialist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Legal Associate",
+     "Corporate Counsel",
+     "Company Secretary",
+     "Relationship Manager (Banking)",
+     "Talent Acquisition Specialist"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Legal Associate",
+     "Corporate Counsel",
+     "Talent Acquisition Specialist",
+     "Customer Support Associate",
+     "Business Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Legal Associate",
+     "Corporate Counsel",
+     "Company Secretary",
+     "Talent Acquisition Specialist",
+     "Relationship Manager (Banking)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Legal Associate",
+     "Corporate Counsel",
+     "Company Secretary",
+     "Talent Acquisition Specialist",
+     "Relationship Manager (Banking)"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r28": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Customer Support Associate",
+     "Talent Acquisition Specialist",
+     "Relationship Manager (Banking)",
+     "Management Trainee"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Customer Support Associate",
+     "Content Writer",
+     "HR Executive",
+     "Sales Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Customer Support Associate",
+     "Talent Acquisition Specialist",
+     "Relationship Manager (Banking)",
+     "Management Trainee"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Customer Support Associate",
+     "Talent Acquisition Specialist",
+     "Relationship Manager (Banking)",
+     "Content Writer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Talent Acquisition Specialist",
+     "Project Manager",
+     "Agri Business Officer",
+     "Content Writer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Customer Support Associate",
+     "Talent Acquisition Specialist",
+     "Relationship Manager (Banking)",
+     "Management Trainee"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Talent Acquisition Specialist",
+     "Relationship Manager (Banking)",
+     "Customer Support Associate",
+     "Content Writer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r29": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Content Writer",
+     "Digital Marketing Executive",
+     "Marketing Manager",
+     "Brand Manager",
+     "Graphic Designer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Content Writer",
+     "Digital Marketing Executive",
+     "Marketing Manager",
+     "Graphic Designer",
+     "Brand Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Content Writer",
+     "Digital Marketing Executive",
+     "Marketing Manager",
+     "Brand Manager",
+     "Graphic Designer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Content Writer",
+     "Digital Marketing Executive",
+     "Marketing Manager",
+     "Brand Manager",
+     "Graphic Designer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Content Writer",
+     "Digital Marketing Executive",
+     "Marketing Manager",
+     "Graphic Designer",
+     "Talent Acquisition Specialist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Content Writer",
+     "Digital Marketing Executive",
+     "Marketing Manager",
+     "Brand Manager",
+     "Graphic Designer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Content Writer",
+     "Digital Marketing Executive",
+     "Marketing Manager",
+     "Brand Manager",
+     "Graphic Designer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r30": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "UI/UX Designer",
+     "Product Designer",
+     "Graphic Designer",
+     "Full Stack Developer",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "UI/UX Designer",
+     "Product Designer",
+     "Graphic Designer",
+     "Product Manager",
+     "VLSI Design Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "UI/UX Designer",
+     "Product Designer",
+     "Graphic Designer",
+     "Product Manager",
+     "Java Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "UI/UX Designer",
+     "Product Designer",
+     "Graphic Designer",
+     "Product Manager",
+     "VLSI Design Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "UI/UX Designer",
+     "Product Designer",
+     "Graphic Designer",
+     "Design Engineer (CAD)",
+     "VLSI Design Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "UI/UX Designer",
+     "Product Designer",
+     "Graphic Designer",
+     "Design Engineer (CAD)",
+     "VLSI Design Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Product Designer",
+     "UI/UX Designer",
+     "Graphic Designer",
+     "Design Engineer (CAD)",
+     "VLSI Design Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r31": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Customer Support Associate",
+     "Content Writer",
+     "Graphic Designer",
+     "Digital Marketing Executive",
+     "Sales Executive"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Customer Support Associate",
+     "Content Writer",
+     "Sales Executive",
+     "HR Executive",
+     "Graphic Designer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Customer Support Associate",
+     "Content Writer",
+     "Graphic Designer",
+     "Digital Marketing Executive",
+     "Sales Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Customer Support Associate",
+     "Content Writer",
+     "Graphic Designer",
+     "Sales Executive",
+     "HR Executive"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Project Manager",
+     "Talent Acquisition Specialist",
+     "Graphic Designer",
+     "Teacher / Academic Counsellor",
+     "Business Analyst"
+    ],
+    "MRR": 0.25
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Customer Support Associate",
+     "Content Writer",
+     "Graphic Designer",
+     "Teacher / Academic Counsellor",
+     "Digital Marketing Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Customer Support Associate",
+     "Content Writer",
+     "Graphic Designer",
+     "Teacher / Academic Counsellor",
+     "Talent Acquisition Specialist"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r32": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Customer Support Associate",
+     "Managing Director (MD)",
+     "Content Writer",
+     "General Manager",
+     "Vice President – Strategy"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "General Manager",
+     "Director of Engineering",
+     "Customer Support Associate",
+     "Managing Director (MD)",
+     "Content Writer"
+    ],
+    "MRR": 0.333
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Customer Support Associate",
+     "Managing Director (MD)",
+     "Content Writer",
+     "General Manager",
+     "Vice President – Strategy"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Customer Support Associate",
+     "Managing Director (MD)",
+     "Content Writer",
+     "General Manager",
+     "Vice President – Strategy"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Talent Acquisition Specialist",
+     "Production / Quality Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Project Manager",
+     "Data Scientist"
+    ],
+    "MRR": 0.037
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Customer Support Associate",
+     "Content Writer",
+     "Managing Director (MD)",
+     "General Manager",
+     "Chief Executive Officer (CEO)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Customer Support Associate",
+     "General Manager",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Management Trainee",
+     "Talent Acquisition Specialist"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r33": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Agri Business Officer",
+     "Financial Analyst",
+     "Supply Chain Analyst",
+     "Digital Marketing Executive",
+     "Customer Support Associate"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Agri Business Officer",
+     "Business Intelligence Developer",
+     "Product Manager",
+     "Business Analyst",
+     "Management Consultant"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Agri Business Officer",
+     "Supply Chain Analyst",
+     "Financial Analyst",
+     "Customer Support Associate",
+     "Digital Marketing Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Agri Business Officer",
+     "Business Intelligence Developer",
+     "Supply Chain Analyst",
+     "Customer Support Associate",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Agri Business Officer",
+     "Business Analyst",
+     "Project Manager",
+     "Supply Chain Analyst",
+     "Talent Acquisition Specialist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Agri Business Officer",
+     "Supply Chain Analyst",
+     "Financial Analyst",
+     "Customer Support Associate",
+     "Digital Marketing Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Agri Business Officer",
+     "Supply Chain Analyst",
+     "Business Analyst",
+     "Data Analyst",
+     "Business Intelligence Developer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r34": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Cybersecurity Analyst",
+     "Cloud Engineer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Cybersecurity Analyst",
+     "Cloud Engineer",
+     "Data Analyst",
+     "Software Engineer Intern",
+     "DevOps Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Cybersecurity Analyst",
+     "Cloud Engineer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Cybersecurity Analyst",
+     "Cloud Engineer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Cybersecurity Analyst",
+     "QA / Test Engineer",
+     "Project Manager",
+     "Engineering Manager",
+     "Tech Lead"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Cybersecurity Analyst",
+     "Cloud Engineer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Cybersecurity Analyst",
+     "Cloud Engineer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r35": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Hotel Operations Trainee",
+     "Customer Support Associate",
+     "Sales Executive",
+     "Management Trainee",
+     "Relationship Manager (Banking)"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Hotel Operations Trainee",
+     "Customer Support Associate",
+     "Management Trainee",
+     "Pharmacist",
+     "Sales Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Hotel Operations Trainee",
+     "Customer Support Associate",
+     "Sales Executive",
+     "Management Trainee",
+     "Relationship Manager (Banking)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Hotel Operations Trainee",
+     "Customer Support Associate",
+     "Sales Executive",
+     "Management Trainee",
+     "Pharmacist"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Hotel Operations Trainee",
+     "Management Trainee",
+     "Relationship Manager (Banking)",
+     "Talent Acquisition Specialist",
+     "Operations Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Hotel Operations Trainee",
+     "Customer Support Associate",
+     "Sales Executive",
+     "Management Trainee",
+     "Relationship Manager (Banking)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Hotel Operations Trainee",
+     "Management Trainee",
+     "Customer Support Associate",
+     "Sales Executive",
+     "Relationship Manager (Banking)"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "r36": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Director of Engineering",
+     "Chief Technology Officer (CTO)",
+     "Managing Director (MD)",
+     "Chief Executive Officer (CEO)",
+     "General Manager"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Director of Engineering",
+     "Senior Software Engineer",
+     "Chief Technology Officer (CTO)",
+     "Managing Director (MD)",
+     "Tech Lead"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Director of Engineering",
+     "Chief Technology Officer (CTO)",
+     "Managing Director (MD)",
+     "Chief Executive Officer (CEO)",
+     "General Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Director of Engineering",
+     "Chief Technology Officer (CTO)",
+     "Managing Director (MD)",
+     "Chief Executive Officer (CEO)",
+     "General Manager"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Tech Lead",
+     "Chief Technology Officer (CTO)",
+     "Director of Engineering",
+     "Engineering Manager",
+     "Project Manager"
+    ],
+    "MRR": 0.5
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Chief Technology Officer (CTO)",
+     "Director of Engineering",
+     "Managing Director (MD)",
+     "Chief Executive Officer (CEO)",
+     "General Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Chief Technology Officer (CTO)",
+     "Director of Engineering",
+     "Tech Lead",
+     "Head of AI / Analytics",
+     "Chief Executive Officer (CEO)"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h01": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Java Developer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Cloud Engineer",
+     "Software Development Engineer (SDE-1)"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Java Developer",
+     "Senior Software Engineer",
+     "Associate Software Engineer",
+     "DevOps Engineer",
+     "Software Engineer Intern"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Java Developer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Cloud Engineer",
+     "Software Development Engineer (SDE-1)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Java Developer",
+     "Senior Software Engineer",
+     "DevOps Engineer",
+     "Full Stack Developer",
+     "Cloud Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Java Developer",
+     "Senior Software Engineer",
+     "Full Stack Developer",
+     "Associate Software Engineer",
+     "Backend Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Java Developer",
+     "DevOps Engineer",
+     "Senior Software Engineer",
+     "Cloud Engineer",
+     "Full Stack Developer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Java Developer",
+     "Senior Software Engineer",
+     "DevOps Engineer",
+     "Full Stack Developer",
+     "Cloud Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h02": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Structural Engineer",
+     "Civil Site Engineer",
+     "Design Engineer (CAD)",
+     "Production / Quality Engineer",
+     "Graduate Engineer Trainee (Mechanical)"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Civil Site Engineer",
+     "Structural Engineer",
+     "Project Manager",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Design Engineer (CAD)"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Structural Engineer",
+     "Civil Site Engineer",
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Civil Site Engineer",
+     "Structural Engineer",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Design Engineer (CAD)",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Civil Site Engineer",
+     "Structural Engineer",
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Project Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Structural Engineer",
+     "Civil Site Engineer",
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Structural Engineer",
+     "Civil Site Engineer",
+     "Design Engineer (CAD)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h03": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Financial Analyst",
+     "Business Analyst",
+     "Product Manager"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Data Analyst",
+     "Business Analyst",
+     "Business Intelligence Developer",
+     "Financial Analyst",
+     "Senior Data Scientist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Business Analyst",
+     "Financial Analyst",
+     "Product Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Business Analyst",
+     "Financial Analyst",
+     "Management Consultant"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Business Analyst",
+     "Management Consultant",
+     "Supply Chain Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Business Analyst",
+     "Financial Analyst",
+     "Management Consultant"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Business Analyst",
+     "Management Consultant",
+     "Product Manager"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h04": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Financial Analyst",
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Customer Support Associate",
+     "Investment Banking Analyst"
+    ],
+    "MRR": 0.5
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Data Analyst",
+     "Relationship Manager (Banking)",
+     "Customer Support Associate",
+     "Business Intelligence Developer",
+     "Senior Data Scientist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Financial Analyst",
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Customer Support Associate",
+     "Investment Banking Analyst"
+    ],
+    "MRR": 0.5
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Data Analyst",
+     "Financial Analyst",
+     "Business Intelligence Developer",
+     "Customer Support Associate",
+     "Investment Banking Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Investment Banking Analyst",
+     "Data Analyst",
+     "Business Analyst",
+     "Data Scientist",
+     "Senior Data Scientist"
+    ],
+    "MRR": 0.5
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Financial Analyst",
+     "Data Analyst",
+     "Business Intelligence Developer",
+     "Customer Support Associate",
+     "Investment Banking Analyst"
+    ],
+    "MRR": 0.5
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Data Analyst",
+     "Financial Analyst",
+     "Investment Banking Analyst",
+     "Business Intelligence Developer",
+     "Customer Support Associate"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h05": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Dental Surgeon",
+     "Physiotherapist",
+     "Medical Officer / Resident Doctor",
+     "Staff Nurse",
+     "Consultant Physician"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Dental Surgeon",
+     "Consultant Physician",
+     "Medical Officer / Resident Doctor",
+     "Staff Nurse",
+     "Physiotherapist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Dental Surgeon",
+     "Physiotherapist",
+     "Medical Officer / Resident Doctor",
+     "Staff Nurse",
+     "Consultant Physician"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Dental Surgeon",
+     "Physiotherapist",
+     "Consultant Physician",
+     "Medical Officer / Resident Doctor",
+     "Staff Nurse"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Dental Surgeon",
+     "Medical Representative",
+     "Consultant Physician",
+     "Medical Officer / Resident Doctor",
+     "Agri Business Officer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Dental Surgeon",
+     "Physiotherapist",
+     "Medical Officer / Resident Doctor",
+     "Staff Nurse",
+     "Consultant Physician"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Dental Surgeon",
+     "Consultant Physician",
+     "Medical Officer / Resident Doctor",
+     "Staff Nurse",
+     "Physiotherapist"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h06": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Machine Learning Engineer",
+     "NLP / Generative AI Engineer",
+     "Senior Data Scientist",
+     "Data Scientist",
+     "DevOps Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Machine Learning Engineer",
+     "NLP / Generative AI Engineer",
+     "Senior Data Scientist",
+     "Data Scientist",
+     "Head of AI / Analytics"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Machine Learning Engineer",
+     "NLP / Generative AI Engineer",
+     "Senior Data Scientist",
+     "Data Scientist",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Machine Learning Engineer",
+     "NLP / Generative AI Engineer",
+     "Senior Data Scientist",
+     "Data Scientist",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Data Scientist",
+     "Machine Learning Engineer",
+     "NLP / Generative AI Engineer",
+     "Senior Data Scientist",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Machine Learning Engineer",
+     "NLP / Generative AI Engineer",
+     "Senior Data Scientist",
+     "Data Scientist",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Machine Learning Engineer",
+     "NLP / Generative AI Engineer",
+     "Senior Data Scientist",
+     "Data Scientist",
+     "Data Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h07": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Accountant",
+     "Audit Associate",
+     "Supply Chain Analyst",
+     "Chartered Accountant",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Accountant",
+     "Audit Associate",
+     "Sales Executive",
+     "Finance Manager",
+     "Chartered Accountant"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Accountant",
+     "Audit Associate",
+     "Chartered Accountant",
+     "Supply Chain Analyst",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Accountant",
+     "Audit Associate",
+     "Chartered Accountant",
+     "Supply Chain Analyst",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Accountant",
+     "Finance Manager",
+     "Chartered Accountant",
+     "Audit Associate",
+     "Business Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Accountant",
+     "Audit Associate",
+     "Chartered Accountant",
+     "Supply Chain Analyst",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Accountant",
+     "Chartered Accountant",
+     "Audit Associate",
+     "Finance Manager",
+     "Financial Analyst"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h08": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Plant Manager",
+     "Chief Operating Officer (COO)",
+     "Managing Director (MD)",
+     "General Manager",
+     "Chief Executive Officer (CEO)"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Plant Manager",
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Operations Manager",
+     "Chemical Process Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Plant Manager",
+     "Chief Operating Officer (COO)",
+     "Managing Director (MD)",
+     "General Manager",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Plant Manager",
+     "Production / Quality Engineer",
+     "Chief Operating Officer (COO)",
+     "Graduate Engineer Trainee (Mechanical)",
+     "General Manager"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Plant Manager",
+     "Operations Manager",
+     "Production / Quality Engineer",
+     "Chemical Process Engineer",
+     "Management Trainee"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Plant Manager",
+     "Chief Operating Officer (COO)",
+     "General Manager",
+     "Managing Director (MD)",
+     "Production / Quality Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Plant Manager",
+     "Production / Quality Engineer",
+     "Operations Manager",
+     "General Manager",
+     "Chief Operating Officer (COO)"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h09": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Graphic Designer",
+     "Product Designer",
+     "UI/UX Designer",
+     "Brand Manager",
+     "Digital Marketing Executive"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Graphic Designer",
+     "Product Designer",
+     "UI/UX Designer",
+     "Brand Manager",
+     "Content Writer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Graphic Designer",
+     "Product Designer",
+     "UI/UX Designer",
+     "Brand Manager",
+     "Marketing Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Graphic Designer",
+     "Product Designer",
+     "UI/UX Designer",
+     "Brand Manager",
+     "Marketing Manager"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Graphic Designer",
+     "Product Designer",
+     "UI/UX Designer",
+     "Design Engineer (CAD)",
+     "Brand Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Graphic Designer",
+     "Product Designer",
+     "UI/UX Designer",
+     "Brand Manager",
+     "Digital Marketing Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Graphic Designer",
+     "Product Designer",
+     "UI/UX Designer",
+     "Brand Manager",
+     "Design Engineer (CAD)"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h10": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Civil Site Engineer",
+     "Design Engineer (CAD)",
+     "Chemical Process Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Chemical Process Engineer",
+     "Design Engineer (CAD)",
+     "Plant Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Civil Site Engineer",
+     "Design Engineer (CAD)",
+     "Chemical Process Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Design Engineer (CAD)",
+     "Civil Site Engineer",
+     "Chemical Process Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Design Engineer (CAD)",
+     "Civil Site Engineer",
+     "Structural Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Civil Site Engineer",
+     "Design Engineer (CAD)",
+     "Chemical Process Engineer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Graduate Engineer Trainee (Mechanical)",
+     "Production / Quality Engineer",
+     "Design Engineer (CAD)",
+     "Civil Site Engineer",
+     "Structural Engineer"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h11": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "HR Manager",
+     "Project Manager",
+     "Talent Acquisition Specialist",
+     "Engineering Manager",
+     "General Manager"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "HR Manager",
+     "Talent Acquisition Specialist",
+     "HR Executive",
+     "Head of AI / Analytics",
+     "Project Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "HR Manager",
+     "Project Manager",
+     "Talent Acquisition Specialist",
+     "Engineering Manager",
+     "General Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "HR Manager",
+     "Talent Acquisition Specialist",
+     "Project Manager",
+     "HR Executive",
+     "Engineering Manager"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Talent Acquisition Specialist",
+     "HR Manager",
+     "HR Executive",
+     "Management Trainee",
+     "Project Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "HR Manager",
+     "Project Manager",
+     "Talent Acquisition Specialist",
+     "Engineering Manager",
+     "General Manager"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "HR Manager",
+     "Project Manager",
+     "Talent Acquisition Specialist",
+     "Product Manager",
+     "HR Executive"
+    ],
+    "MRR": 1.0
+   }
+  },
+  "h12": {
+   "rules-only (skills+degree+experience)": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Customer Support Associate",
+     "Management Trainee",
+     "Physiotherapist",
+     "Content Writer"
+    ],
+    "MRR": 1.0
+   },
+   "TF-IDF only": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Customer Support Associate",
+     "Content Writer",
+     "Talent Acquisition Specialist",
+     "Sales Executive"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, old weights (12% sem)": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Customer Support Associate",
+     "Management Trainee",
+     "Physiotherapist",
+     "Content Writer"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid TF-IDF, current weights (50% sem)": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Customer Support Associate",
+     "Content Writer",
+     "Management Trainee",
+     "Product Manager"
+    ],
+    "MRR": 1.0
+   },
+   "SBERT only": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Project Manager",
+     "Talent Acquisition Specialist",
+     "Software Development Engineer (SDE-1)",
+     "Business Analyst"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, old weights (12% sem)": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Customer Support Associate",
+     "Management Trainee",
+     "Physiotherapist",
+     "Talent Acquisition Specialist"
+    ],
+    "MRR": 1.0
+   },
+   "hybrid SBERT, current weights (50% sem)": {
+    "top5": [
+     "Teacher / Academic Counsellor",
+     "Talent Acquisition Specialist",
+     "Project Manager",
+     "Customer Support Associate",
+     "Product Manager"
+    ],
+    "MRR": 1.0
+   }
+  }
+ }
+}

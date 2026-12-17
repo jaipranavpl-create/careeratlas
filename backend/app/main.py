@@ -4,11 +4,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .config import CORS_ORIGINS, ENABLE_SBERT, FRONTEND_DIR, LLM_API_KEY, LLM_PROVIDER, SBERT_MODEL
+from .config import CORS_ORIGINS, ENABLE_SBERT, FRONTEND_DIR, SBERT_MODEL
 from .database import Base, SessionLocal, engine
 from .models import ensure_sqlite_columns
-from .routers import admin, applications, ats, auth, career, jobs, recruiter, resumes
+from .routers import ai as ai_router, admin, applications, ats, auth, career, jobs, recruiter, resumes
 from .seed_data import seed_database
+from .services.ai import service as ai_service
+from .services import semantic
 from .services.matcher import get_sbert_model
 from .services.nlp_parser import get_spacy_nlp
 
@@ -53,6 +55,7 @@ app.include_router(applications.router)
 app.include_router(recruiter.router)
 app.include_router(admin.router)
 app.include_router(career.router)
+app.include_router(ai_router.router)
 
 
 @app.get("/api/health", tags=["Health"])
@@ -63,8 +66,9 @@ def health():
         "status": "ok",
         "nlpEngine": ("spacy+" + ("ner" if nlp.has_pipe("ner") else "blank")) if nlp else "regex+lexicon",
         "semanticEngine": f"sbert:{SBERT_MODEL}" if sbert else "tfidf-cosine",
-        "llmConfigured": bool(LLM_API_KEY),
-        "llmProvider": LLM_PROVIDER or None,
+        "llmConfigured": ai_service.status()["configured"],
+        "llmProvider": (ai_service.provider_chain()[0].name if ai_service.provider_chain() else None),
+        "semanticCache": semantic.cache_stats(),
     }
 
 

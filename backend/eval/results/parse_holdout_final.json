@@ -1,0 +1,888 @@
+{
+ "summary": {
+  "set": "holdout",
+  "resumes": 12,
+  "formats": {
+   "txt": 4,
+   "docx": 4,
+   "pdf": 4
+  },
+  "nlpEngine": "spacy:tok2vec+tagger+parser+attribute_ruler+lemmatizer+ner",
+  "extractionFailures": [],
+  "skills": {
+   "precision": 0.9385,
+   "recall": 0.9839,
+   "f1": 0.9606,
+   "tp": 61,
+   "fp": 4,
+   "fn": 1
+  },
+  "degrees": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "tp": 19,
+   "fp": 0,
+   "fn": 0
+  },
+  "jobTitles": {
+   "precision": 0.9565,
+   "recall": 0.9565,
+   "f1": 0.9565,
+   "tp": 22,
+   "fp": 1,
+   "fn": 1
+  },
+  "companies": {
+   "precision": 0.9545,
+   "recall": 0.913,
+   "f1": 0.9333,
+   "tp": 21,
+   "fp": 1,
+   "fn": 2
+  },
+  "certifications": {
+   "precision": 1.0,
+   "recall": 0.6667,
+   "f1": 0.8,
+   "tp": 2,
+   "fp": 0,
+   "fn": 1
+  },
+  "employmentEntries": {
+   "precision": 0.913,
+   "recall": 0.913,
+   "f1": 0.913,
+   "tp": 21,
+   "fp": 2,
+   "fn": 2
+  },
+  "skillsByFormat": {
+   "txt": {
+    "precision": 0.913,
+    "recall": 1.0,
+    "f1": 0.9545,
+    "tp": 21,
+    "fp": 2,
+    "fn": 0
+   },
+   "docx": {
+    "precision": 0.8889,
+    "recall": 0.9412,
+    "f1": 0.9143,
+    "tp": 16,
+    "fp": 2,
+    "fn": 1
+   },
+   "pdf": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "tp": 24,
+    "fp": 0,
+    "fn": 0
+   }
+  },
+  "years": {
+   "mae": 0.0,
+   "within0.5": 1.0,
+   "within1.0": 1.0
+  },
+  "ageExact": {
+   "accuracy": 1.0,
+   "n": 4
+  },
+  "categoryExact": {
+   "accuracy": 1.0,
+   "n": 12
+  },
+  "govtEligibility": {
+   "accuracy": 1.0,
+   "n": 16
+  },
+  "untrackedSkillsInGT": 18
+ },
+ "rows": [
+  {
+   "id": "h01",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "ci/cd"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 5.4,
+    "got": 5.4
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Java developer",
+     "company": "Nandini Rao",
+     "start": "2021-06",
+     "end": "2024-03",
+     "durationMonths": 33,
+     "dates": "June 2021 to March 2024",
+     "companySource": "rules"
+    },
+    {
+     "title": "microservices, and as Senior Software Developer",
+     "company": "LTIMindtree from .",
+     "start": "2024-04",
+     "end": "present",
+     "durationMonths": 32,
+     "dates": "April 2024 till date",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Software Developer",
+     "Mindtree Ltd"
+    ],
+    [
+     "Senior Software Developer",
+     "LTIMindtree"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "h02",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "site supervision"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 8.9,
+    "got": 8.9
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Assistant Engineer",
+     "company": "Public Works Department",
+     "start": "2020-01",
+     "end": "present",
+     "durationMonths": 83,
+     "dates": "2020 – Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Site Engineer",
+     "company": "Shapoorji Pallonji & Co. Ltd",
+     "start": "2018-01",
+     "end": "2020-12",
+     "durationMonths": 35,
+     "dates": "2018 – 2020",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Assistant Engineer",
+     "Public Works Department, Madhya Pradesh"
+    ],
+    [
+     "Site Engineer",
+     "Shapoorji Pallonji & Co. Ltd"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "h03",
+   "format": "pdf",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 5.3,
+    "got": 5.3
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Business Analyst",
+     "company": "Genpact",
+     "start": "2023-01",
+     "end": "present",
+     "durationMonths": 47,
+     "dates": "Since Jan 2023",
+     "companySource": "rules"
+    },
+    {
+     "title": "MIS Executive",
+     "company": "Karvy Data Management Services",
+     "start": "2021-07",
+     "end": "2022-12",
+     "durationMonths": 17,
+     "dates": "Jul 2021 - Dec 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Business Analyst",
+     "Genpact"
+    ],
+    [
+     "MIS Executive",
+     "Karvy Data Management Services"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "h04",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "banking"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 0.0,
+    "got": 0.0
+   },
+   "age": {
+    "gt": 27,
+    "got": 27
+   },
+   "category": {
+    "gt": "OBC",
+    "got": "OBC"
+   },
+   "experience": [],
+   "gtJobs": [],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {
+    "g7": {
+     "want": true,
+     "got": true
+    },
+    "g13": {
+     "want": true,
+     "got": true
+    },
+    "g12": {
+     "want": true,
+     "got": true
+    },
+    "g3": {
+     "want": false,
+     "got": false
+    },
+    "g29": {
+     "want": false,
+     "got": false
+    },
+    "g14": {
+     "want": false,
+     "got": false
+    }
+   }
+  },
+  {
+   "id": "h05",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 5.9,
+    "got": 5.9
+   },
+   "age": {
+    "gt": 28,
+    "got": 28
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Associate Dentist",
+     "company": "Clove Dental",
+     "start": "2022-08",
+     "end": "present",
+     "durationMonths": 52,
+     "dates": "Aug 2022 to present",
+     "companySource": "rules"
+    },
+    {
+     "title": "House Surgeon",
+     "company": "Saveetha Dental College",
+     "start": "2021-01",
+     "end": "2022-12",
+     "durationMonths": 23,
+     "dates": "2021-22",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Associate Dentist",
+     "Clove Dental"
+    ],
+    [
+     "House Surgeon",
+     "Saveetha Dental College"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {
+    "g7": {
+     "want": true,
+     "got": true
+    },
+    "g5": {
+     "want": false,
+     "got": false
+    },
+    "g39": {
+     "want": false,
+     "got": false
+    }
+   }
+  },
+  {
+   "id": "h06",
+   "format": "pdf",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 5.3,
+    "got": 5.3
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "ML ENGINEER",
+     "company": "SARVAM AI",
+     "start": "2024-03",
+     "end": "present",
+     "durationMonths": 33,
+     "dates": "MAR 2024 – PRESENT",
+     "companySource": "rules"
+    },
+    {
+     "title": "DATA SCIENTIST",
+     "company": "TIGER ANALYTICS",
+     "start": "2021-07",
+     "end": "2024-02",
+     "durationMonths": 31,
+     "dates": "JUL 2021 – FEB 2024",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "ML Engineer",
+     "Sarvam AI"
+    ],
+    [
+     "Data Scientist",
+     "Tiger Analytics"
+    ]
+   ],
+   "certifications": {
+    "got": [
+     "DEEPLEARNING.AI GENERATIVE AI WITH LLMS (COURSERA)"
+    ],
+    "gt": [
+     "DEEPLEARNING.AI GENERATIVE AI WITH LLMS (COURSERA)"
+    ]
+   },
+   "govt": {}
+  },
+  {
+   "id": "h07",
+   "format": "docx",
+   "skills": {
+    "missed": [
+     "taxation"
+    ],
+    "extra": [
+     "sap"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 5.8,
+    "got": 5.8
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Accounts Executive",
+     "company": "Malabar Gold & Diamonds",
+     "start": "2023-01",
+     "end": "present",
+     "durationMonths": 47,
+     "dates": "2023 to now",
+     "companySource": "rules"
+    },
+    {
+     "title": "Accounts Assistant",
+     "company": "Joyalukkas India Pvt Ltd",
+     "start": "2021-01",
+     "end": "2022-12",
+     "durationMonths": 23,
+     "dates": "2021 to 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Accounts Executive",
+     "Malabar Gold & Diamonds"
+    ],
+    [
+     "Accounts Assistant",
+     "Joyalukkas India Pvt Ltd"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "h08",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 19.8,
+    "got": 19.8
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Plant Head",
+     "company": "Sundram Fasteners Ltd",
+     "start": "2015-01",
+     "end": "present",
+     "durationMonths": 143,
+     "dates": "2015-Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Production Manager",
+     "company": "TVS Motor Company",
+     "start": "2009-01",
+     "end": "2014-12",
+     "durationMonths": 71,
+     "dates": "2009-2014",
+     "companySource": "rules"
+    },
+    {
+     "title": "Graduate Engineer Trainee",
+     "company": "Ashok Leyland",
+     "start": "2007-01",
+     "end": "2008-12",
+     "durationMonths": 23,
+     "dates": "2007-2008",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Plant Head",
+     "Sundram Fasteners Ltd"
+    ],
+    [
+     "Production Manager",
+     "TVS Motor Company"
+    ],
+    [
+     "Graduate Engineer Trainee",
+     "Ashok Leyland"
+    ]
+   ],
+   "certifications": {
+    "got": [
+     "Certified Six Sigma Black Belt (ASQ)"
+    ],
+    "gt": [
+     "Certified Six Sigma Black Belt (ASQ)"
+    ]
+   },
+   "govt": {}
+  },
+  {
+   "id": "h09",
+   "format": "pdf",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 6.4,
+    "got": 6.4
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Freelance Graphic Designer",
+     "company": "",
+     "start": "2022-01",
+     "end": "present",
+     "durationMonths": 59,
+     "dates": "2022 - present",
+     "companySource": ""
+    },
+    {
+     "title": "Junior Designer",
+     "company": "Ogilvy India",
+     "start": "2020-06",
+     "end": "2021-12",
+     "durationMonths": 18,
+     "dates": "Jun 2020 - Dec 2021",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Freelance Graphic Designer",
+     "self-employed"
+    ],
+    [
+     "Junior Designer",
+     "Ogilvy India"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "h10",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 1.5,
+    "got": 1.5
+   },
+   "age": {
+    "gt": 23,
+    "got": 23
+   },
+   "category": {
+    "gt": "ST",
+    "got": "ST"
+   },
+   "experience": [
+    {
+     "title": "Trainee Technician",
+     "company": "Maruti Suzuki India Ltd",
+     "start": "2023-08",
+     "end": "2025-02",
+     "durationMonths": 18,
+     "dates": "Aug 2023 - Feb 2025",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Trainee Technician",
+     "Maruti Suzuki India Ltd"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {
+    "g10": {
+     "want": true,
+     "got": true
+    },
+    "g23": {
+     "want": true,
+     "got": true
+    },
+    "g24": {
+     "want": true,
+     "got": true
+    },
+    "g7": {
+     "want": false,
+     "got": false
+    }
+   }
+  },
+  {
+   "id": "h11",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 10.7,
+    "got": 10.7
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Head – Talent Acquisition",
+     "company": "Byju's (Think & Learn Pvt Ltd)",
+     "start": "2020-04",
+     "end": "2023-03",
+     "durationMonths": 35,
+     "dates": "Apr 2020 - Mar 2023",
+     "companySource": "rules"
+    },
+    {
+     "title": "Senior Recruiter",
+     "company": "Randstad India",
+     "start": "2016-02",
+     "end": "2020-03",
+     "durationMonths": 49,
+     "dates": "Feb 2016 - Mar 2020",
+     "companySource": "rules"
+    },
+    {
+     "title": "HR Manager",
+     "company": "Ramco Systems",
+     "start": "2023-04",
+     "end": "present",
+     "durationMonths": 44,
+     "dates": "Apr 2023 - Present",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Head - Talent Acquisition",
+     "Think & Learn Pvt Ltd"
+    ],
+    [
+     "Senior Recruiter",
+     "Randstad India"
+    ],
+    [
+     "HR Manager",
+     "Ramco Systems"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "h12",
+   "format": "pdf",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 9.9,
+    "got": 9.9
+   },
+   "age": {
+    "gt": 34,
+    "got": 34
+   },
+   "category": {
+    "gt": "OBC",
+    "got": "OBC"
+   },
+   "experience": [
+    {
+     "title": "PRT",
+     "company": "Kendriya Vidyalaya Mysuru (contract)",
+     "start": "2017-01",
+     "end": "2019-12",
+     "durationMonths": 35,
+     "dates": "2017 - 2019",
+     "companySource": "rules"
+    },
+    {
+     "title": "Primary Teacher",
+     "company": "Sri Aurobindo Vidyamandir",
+     "start": "2019-01",
+     "end": "present",
+     "durationMonths": 95,
+     "dates": "2019 - Present",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "PRT",
+     "Kendriya Vidyalaya Mysuru"
+    ],
+    [
+     "Primary Teacher",
+     "Sri Aurobindo Vidyamandir"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": [
+     "Karnataka TET qualified"
+    ]
+   },
+   "govt": {
+    "g37": {
+     "want": false,
+     "got": false
+    },
+    "g36": {
+     "want": false,
+     "got": false
+    },
+    "g33": {
+     "want": true,
+     "got": true
+    }
+   }
+  }
+ ]
+}

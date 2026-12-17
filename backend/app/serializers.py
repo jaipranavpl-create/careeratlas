@@ -33,6 +33,8 @@ def preferences_to_dict(pref: UserPreference) -> dict:
         "application_updates": pref.application_updates,
         "profile_visible": pref.profile_visible,
         "allow_recruiter_contact": pref.allow_recruiter_contact,
+        "ai_consent": bool(getattr(pref, "ai_consent", False)),
+        "ai_consent_at": pref.ai_consent_at.isoformat() if getattr(pref, "ai_consent_at", None) else None,
     }
 
 
@@ -56,6 +58,7 @@ def profile_to_dict(p: CandidateProfile) -> dict:
         "pwd": p.pwd,
         "exec": p.exec_flag,
         "words": p.words,
+        "details": json.loads(getattr(p, "details_json", None) or "{}"),
         "seniority": cand_level(p.years, p.exec_flag),
     }
 

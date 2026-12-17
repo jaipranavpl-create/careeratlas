@@ -1,7 +1,5 @@
 from typing import Optional
-import requests
 
-from ..config import LLM_API_KEY, LLM_MODEL, LLM_PROVIDER
 from .ats_engine import ats_check
 from .catalog import get_bundle, get_degrees_map
 from .matcher import eval_govt, eval_private, match_all_jobs
@@ -167,48 +165,29 @@ def build_govt_roadmap(profile: dict, govt_job: dict) -> dict:
     }
 
 
-def _call_external_llm(system_prompt: str, user_prompt: str) -> Optional[str]:
-    if not LLM_API_KEY:
-        return None
-    provider = LLM_PROVIDER or "openai"
-    try:
-        if provider == "gemini":
-            model = LLM_MODEL or "gemini-2.0-flash"
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={LLM_API_KEY}"
-            resp = requests.post(
-                url,
-                json={"contents": [{"parts": [{"text": f"{system_prompt}\n\nUser: {user_prompt}"}]}]},
-                timeout=12,
-            )
-            if resp.ok:
-                data = resp.json()
-                return data["candidates"][0]["content"]["parts"][0]["text"].strip()
-        else:
-            model = LLM_MODEL or "gpt-4o-mini"
-            resp = requests.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {LLM_API_KEY}", "Content-Type": "application/json"},
-                json={
-                    "model": model,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                    "temperature": 0.4,
-                },
-                timeout=12,
-            )
-            if resp.ok:
-                return resp.json()["choices"][0]["message"]["content"].strip()
-    except Exception:
-        return None
-    return None
-
-
 def _lpa_str(sal: list) -> str:
     if sal[1] >= 100:
         return f"₹{sal[0] / 100:.1f}–{sal[1] / 100:.1f} Cr"
     return f"₹{sal[0]}–{sal[1]} LPA"
+
+
+def assistant_context(profile: dict, private_jobs: list[dict], govt_jobs: list[dict]) -> dict:
+    """Redacted, deterministic context for the external AI assistant (no name, contact, age or category)."""
+    from .ai.service import minimal_profile
+
+    companies = get_bundle()["COMPANIES"]
+    res = match_all_jobs(profile, private_jobs, govt_jobs)
+    return {
+        "profile": minimal_profile(profile),
+        "topPrivateMatches": [
+            {"title": r["job"]["title"],
+             "company": companies.get(r["job"].get("company", ""), {}).get("name", r["job"].get("companyName", "")),
+             "score": r["score"], "missingSkills": r.get("missingSkills", [])[:5]}
+            for r in res["fit"][:5]
+        ],
+        "eligibleGovtExamsByOfficialRules": [{"name": r["g"]["name"], "score": r["score"]} for r in res["govOk"][:5]],
+        "eligibleGovtCount": len(res["govOk"]),
+    }
 
 
 def generate_assistant_reply(
@@ -233,23 +212,6 @@ def generate_assistant_reply(
     def comp_name(job: dict) -> str:
         cid = job.get("company", "")
         return companies[cid]["name"] if cid in companies else job.get("companyName", "Company")
-
-    # Try external LLM if configured
-    if LLM_API_KEY:
-        context_summary = (
-            f"Candidate: {profile.get('name')}, {profile.get('years')} yrs exp, "
-            f"age={profile.get('age')}, category={profile.get('category')}, "
-            f"degrees={profile.get('degrees')}, skills={profile.get('skills')[:20]}. "
-            f"Top private matches: {[(r['job']['title'], comp_name(r['job']), r['score']) for r in top]}. "
-            f"Eligible govt jobs count: {len(res['govOk'])}, top 3: {[(r['g']['name'], r['score']) for r in res['govOk'][:3]]}."
-        )
-        llm_reply = _call_external_llm(
-            "You are TalentLens AI Career Assistant. Give concise, practical, accurate guidance based strictly on this candidate context:\n"
-            + context_summary,
-            message,
-        )
-        if llm_reply:
-            return llm_reply, f"llm:{LLM_PROVIDER or 'openai'}"
 
     s = message.lower().strip()
     import re

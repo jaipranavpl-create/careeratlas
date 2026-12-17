@@ -37,6 +37,9 @@ class UserPreference(Base):
     application_updates = Column(Boolean, default=True, nullable=False)
     profile_visible = Column(Boolean, default=True, nullable=False)
     allow_recruiter_contact = Column(Boolean, default=True, nullable=False)
+    # Explicit opt-in before any resume/profile content is sent to an external AI provider
+    ai_consent = Column(Boolean, default=False, nullable=False)
+    ai_consent_at = Column(DateTime(timezone=True), nullable=True)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     user = relationship("User", back_populates="preferences")
@@ -61,6 +64,7 @@ class CandidateProfile(Base):
     pwd = Column(Boolean, default=False, nullable=False)
     exec_flag = Column(Boolean, default=False, nullable=False)
     words = Column(Integer, default=0, nullable=False)
+    details_json = Column(Text, default="{}", nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     user = relationship("User", back_populates="profile")
@@ -196,6 +200,23 @@ class DataSource(Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 
+class AIUsage(Base):
+    """One row per external AI call attempt (no prompt or response content is stored)."""
+    __tablename__ = "ai_usage"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    feature = Column(String(48), nullable=False)
+    provider = Column(String(24), nullable=False)
+    model = Column(String(80), default="", nullable=False)
+    status = Column(String(24), nullable=False)  # ok | invalid_output | error | rate_limited | timeout
+    input_tokens = Column(Integer, default=0, nullable=False)
+    output_tokens = Column(Integer, default=0, nullable=False)
+    cost_usd = Column(Float, nullable=True)
+    latency_ms = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+
 def ensure_sqlite_columns(engine) -> None:
     """Safely add new columns to existing SQLite databases without losing existing records."""
     if not str(engine.url).startswith("sqlite"):
@@ -204,3 +225,11 @@ def ensure_sqlite_columns(engine) -> None:
         cols = {row[1] for row in conn.execute(text("PRAGMA table_info(users)")).fetchall()}
         if cols and "is_active" not in cols:
             conn.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1"))
+        pcols = {row[1] for row in conn.execute(text("PRAGMA table_info(candidate_profiles)")).fetchall()}
+        if pcols and "details_json" not in pcols:
+            conn.execute(text("ALTER TABLE candidate_profiles ADD COLUMN details_json TEXT NOT NULL DEFAULT '{}'"))
+        prcols = {row[1] for row in conn.execute(text("PRAGMA table_info(user_preferences)")).fetchall()}
+        if prcols and "ai_consent" not in prcols:
+            conn.execute(text("ALTER TABLE user_preferences ADD COLUMN ai_consent BOOLEAN NOT NULL DEFAULT 0"))
+        if prcols and "ai_consent_at" not in prcols:
+            conn.execute(text("ALTER TABLE user_preferences ADD COLUMN ai_consent_at DATETIME"))

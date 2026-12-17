@@ -154,12 +154,15 @@ async function apiFetch(path, opts = {}) {
   const resp = await fetch(API_BASE + path, Object.assign({}, opts, { headers }));
   if (!resp.ok) {
     let msg = `Request failed (${resp.status})`;
+    let code = "";
     try {
       const err = await resp.json();
       msg = typeof err.detail === "string" ? err.detail : (Array.isArray(err.detail) ? err.detail.map(d => d.msg).join("; ") : msg);
+      code = err.code || "";
     } catch {}
     const err = new Error(msg);
     err.status = resp.status;
+    err.code = code;
     throw err;
   }
   return resp.json();
@@ -173,6 +176,7 @@ function invalidateCaches() {
   API_STATE.roadmapGov = null; API_STATE.roadmapGovKey = "";
   API_STATE.recData = {};
   API_STATE.recCompare = null;
+  API_STATE.ai = {};
 }
 
 async function refreshPublicCatalog() {

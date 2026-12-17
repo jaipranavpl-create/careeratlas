@@ -112,6 +112,7 @@ def seed_database(db: Session) -> None:
                 pwd=parsed["pwd"],
                 exec_flag=parsed["exec"],
                 words=parsed["words"],
+                details_json=json.dumps(parsed.get("details") or {}),
             ))
 
     # 5. Seed degree & qualification catalogue

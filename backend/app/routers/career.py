@@ -8,7 +8,8 @@ from ..models import CandidateProfile, ChatMessage, GovtJob, PrivateJob, User
 from ..schemas import ChatRequest
 from ..security import get_current_user
 from ..serializers import govt_job_to_dict, private_job_to_dict, profile_to_dict
-from ..services.roadmap_assistant import build_govt_roadmap, build_private_roadmap, generate_assistant_reply
+from ..services.ai import service as ai_service
+from ..services.roadmap_assistant import build_govt_roadmap, build_private_roadmap, generate_assistant_reply, assistant_context
 
 router = APIRouter(prefix="/api", tags=["Roadmap & AI Assistant"])
 
@@ -69,7 +70,8 @@ def chat_send(
     priv_jobs = [private_job_to_dict(j) for j in db.query(PrivateJob).all()]
     govt_jobs = [govt_job_to_dict(g) for g in db.query(GovtJob).all()]
 
-    reply, engine = generate_assistant_reply(profile, payload.message, priv_jobs, govt_jobs)
+    ai_reply = ai_service.run_chat(db, user, payload.message, assistant_context(profile, priv_jobs, govt_jobs)) if profile else None
+    reply, engine = ai_reply if ai_reply else generate_assistant_reply(profile, payload.message, priv_jobs, govt_jobs)
     user_msg = ChatMessage(user_id=user.id, me=True, t=payload.message.strip())
     bot_msg = ChatMessage(user_id=user.id, me=False, t=reply)
     db.add(user_msg)

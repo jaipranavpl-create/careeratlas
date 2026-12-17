@@ -1,30 +1,20 @@
 from typing import Iterable, Optional
 
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
-
-from ..config import ENABLE_SBERT, SBERT_MODEL
-from .catalog import PROF_DEGREES, get_family_map
+from . import semantic
+from .catalog import PROF_DEGREES, get_degrees_map, get_family_map
 from .nlp_parser import cand_level
 
-_SBERT_MODEL = None
-_SBERT_CHECKED = False
+# Weights of the private-job match score (eligibility/buckets are rule-based and unaffected).
+# Chosen on eval/dataset.py and checked on eval/holdout.py with eval/run_match_eval.py:
+# raising the semantic share from 12% (old formula 0.52/0.12/0.18/0.18) to 50% improved
+# nDCG@10 of the score ranking for both TF-IDF and SBERT on the dev and hold-out sets.
+W_SKILL, W_SEM, W_DEG, W_EXP = 0.30, 0.50, 0.10, 0.10
+SENIORITY_PENALTY = 8
 
 
 def get_sbert_model():
-    global _SBERT_MODEL, _SBERT_CHECKED
-    if _SBERT_CHECKED:
-        return _SBERT_MODEL
-    _SBERT_CHECKED = True
-    if not ENABLE_SBERT:
-        return None
-    try:
-        from sentence_transformers import SentenceTransformer  # type: ignore
-
-        _SBERT_MODEL = SentenceTransformer(SBERT_MODEL)
-    except Exception:
-        _SBERT_MODEL = None
-    return _SBERT_MODEL
+    """Backward-compatible accessor used by /api/health."""
+    return semantic.get_model()
 
 
 def skill_match(have: set[str], req: list[str]) -> dict:
@@ -46,52 +36,45 @@ def skill_match(have: set[str], req: list[str]) -> dict:
     return {"score": score, "detail": detail}
 
 
-def batch_semantic_similarity(query_text: str, doc_texts: list[str]) -> tuple[list[float], str]:
+def batch_semantic_similarity(query_text: str, doc_texts: list[str], force_engine: Optional[str] = None) -> tuple[list[float], str]:
     """
-    Compute cosine similarity between a candidate resume/profile text and job descriptions.
-    Uses Sentence-BERT embeddings when enabled & installed, falling back to TF-IDF cosine similarity.
+    Semantic fit (0..1) between one text and many, plus the engine used.
+    Sentence-BERT when enabled & installed (embeddings cached), TF-IDF cosine otherwise.
+    Values are calibrated per engine (see semantic.CALIBRATION) so they are comparable.
     """
-    if not doc_texts:
-        return [], "none"
-    q = (query_text or "").strip()
-    if not q:
-        return [0.0] * len(doc_texts), "empty"
+    raw, engine = semantic.similarities(query_text, doc_texts, force_engine)
+    return [semantic.calibrate(r, engine) for r in raw], engine
 
-    model = get_sbert_model()
-    if model is not None:
-        try:
-            q_emb = model.encode([q], normalize_embeddings=True)
-            d_emb = model.encode(doc_texts, normalize_embeddings=True)
-            sims = cosine_similarity(q_emb, d_emb)[0]
-            return [float(max(0.0, min(1.0, s))) for s in sims], f"sbert:{SBERT_MODEL}"
-        except Exception:
-            pass
 
-    try:
-        vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english", min_df=1)
-        matrix = vectorizer.fit_transform([q] + doc_texts)
-        sims = cosine_similarity(matrix[0:1], matrix[1:])[0]
-        return [float(max(0.0, min(1.0, s))) for s in sims], "tfidf-cosine"
-    except Exception:
-        return [0.0] * len(doc_texts), "fallback"
+def _degree_names(ids: list[str], limit: int = 4) -> str:
+    dm = get_degrees_map()
+    return ", ".join(dm.get(d, {}).get("name", d) for d in ids[:limit])
 
 
 def profile_semantic_text(profile: dict) -> str:
-    parts = [
-        profile.get("resume_text", "")[:2000],
-        " ".join(profile.get("skills", [])),
-        " ".join(profile.get("degrees", [])),
-    ]
+    """Compact, information-dense profile text. The most discriminative fields come first
+    because MiniLM truncates input at 256 word-pieces."""
+    det = profile.get("details") or {}
+    titles = det.get("jobTitles") or []
+    parts = []
+    if titles:
+        parts.append("Roles: " + "; ".join(titles[:5]) + ".")
+    if profile.get("skills"):
+        parts.append("Skills: " + ", ".join(profile["skills"][:40]) + ".")
+    if profile.get("degrees"):
+        parts.append("Education: " + _degree_names(profile["degrees"]) + ".")
+    parts.append((profile.get("resume_text", "") or "")[:1500])
     return " ".join(p for p in parts if p).strip()
 
 
 def private_job_text(job: dict) -> str:
-    return " ".join([
-        job.get("title", ""),
-        job.get("dept", ""),
-        " ".join(job.get("skills", [])),
+    return " ".join(p for p in [
+        "Role: " + job.get("title", "") + ".",
+        "Department: " + job.get("dept", "") + "." if job.get("dept") else "",
+        "Skills: " + ", ".join(job.get("skills", [])) + "." if job.get("skills") else "",
+        "Education: " + _degree_names(job.get("degrees", [])) + "." if job.get("degrees") else "",
         job.get("desc", "") or job.get("description", ""),
-    ])
+    ] if p)
 
 
 def govt_job_text(g: dict) -> str:
@@ -125,15 +108,40 @@ def eval_private(profile: dict, job: dict, semantic_sim: Optional[float] = None)
         ef = 1.0 if over <= 6 else max(0.5, 1.0 - (over - 6) / 20.0)
 
     sem = float(semantic_sim) if semantic_sim is not None else 0.0
-    # Blend skill overlap (52%), semantic cosine similarity (12%), degree fit (18%), experience fit (18%)
-    raw_score = 100.0 * (0.52 * sm["score"] + 0.12 * min(1.0, sem * 1.8) + 0.18 * df + 0.18 * ef)
-    if semantic_sim is None:
-        raw_score = 100.0 * (0.6 * sm["score"] + 0.2 * df + 0.2 * ef)
+    # Blend skill overlap, calibrated semantic similarity, degree fit and experience fit
+    if semantic_sim is not None:
+        weights = {"skills": W_SKILL, "semantic": W_SEM, "degree": W_DEG, "experience": W_EXP}
+    else:
+        weights = {"skills": 0.6, "semantic": 0.0, "degree": 0.2, "experience": 0.2}
+    values = {"skills": sm["score"], "semantic": sem, "degree": df, "experience": ef}
+    raw_score = 100.0 * sum(weights[k] * values[k] for k in weights)
 
     score = round(raw_score)
-    if cl - int(job.get("level", 1)) >= 2:
-        score -= 8
-    score = max(1, min(98, score))
+    gap = cl - int(job.get("level", 1))
+    penalty = SENIORITY_PENALTY if gap >= 2 else 0
+    score = max(1, min(98, score - penalty))
+
+    missing = [d["s"] for d in sm["detail"] if d["st"] == "miss"]
+    partial = [d for d in sm["detail"] if d["st"] == "partial"]
+    have = [d["s"] for d in sm["detail"] if d["st"] == "have"]
+    explanation = [f"Skills: {len(have)} of {len(sm['detail'])} required skills matched" + (f" ({', '.join(have[:4])})" if have else "")]
+    if partial:
+        explanation.append("Related skills: " + ", ".join(f"{d['s']} via {d['via']}" for d in partial[:3]))
+    if missing:
+        explanation.append("Missing: " + ", ".join(missing[:6]))
+    explanation.append("Degree: " + ("matches the preferred qualifications" if deg_ok else ("required professional degree not found" if strict else "not in the preferred list (adjacent credit given)")))
+    explanation.append(f"Experience: {y:g} yrs vs {need:g} required" + ("" if y >= need else f" (short by {need - y:g})"))
+    if gap >= 2:
+        explanation.append(f"Seniority: role is {gap} levels below your profile (-{penalty})")
+    elif gap <= -2:
+        explanation.append(f"Seniority: role is {-gap} levels above your current profile")
+    if semantic_sim is not None:
+        explanation.append(f"Semantic similarity of resume and role text: {round(sem * 100)}%")
+    components = {
+        k: {"value": round(values[k], 3), "weight": weights[k], "points": round(100 * weights[k] * values[k], 1)}
+        for k in weights
+    }
+    components["seniority"] = {"gap": gap, "penalty": -penalty}
 
     bucket = "none"
     if strict and not deg_ok:
@@ -153,6 +161,9 @@ def eval_private(profile: dict, job: dict, semantic_sim: Optional[float] = None)
         "bucket": bucket,
         "need": need,
         "y": y,
+        "components": components,
+        "missingSkills": missing,
+        "explanation": explanation,
     }
 
 
@@ -185,7 +196,7 @@ def eval_govt(profile: dict, g: dict, semantic_sim: Optional[float] = None) -> d
     sem = float(semantic_sim) if semantic_sim is not None else 0.0
 
     if semantic_sim is not None:
-        raw_score = 100.0 * (0.30 * sm["score"] + 0.08 * min(1.0, sem * 1.8) + 0.37 * spec + 0.25 * age_c)
+        raw_score = 100.0 * (0.30 * sm["score"] + 0.08 * sem + 0.37 * spec + 0.25 * age_c)
     else:
         raw_score = 100.0 * (0.35 * sm["score"] + 0.40 * spec + 0.25 * age_c)
 
@@ -208,6 +219,8 @@ def eval_govt(profile: dict, g: dict, semantic_sim: Optional[float] = None) -> d
         "semanticScore": round(sem * 100),
         "score": score,
         "reasons": reasons,
+        "missingSkills": [d["s"] for d in sm["detail"] if d["st"] == "miss"],
+        "rule": "deterministic: qualification + age limit with category/PwBD relaxation",
     }
 
 

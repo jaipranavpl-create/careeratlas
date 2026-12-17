@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import secrets
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -170,6 +171,10 @@ def update_settings(
         val = getattr(payload, field)
         if val is not None:
             setattr(pref, field, val)
+    if payload.ai_consent is not None:
+        # Record when consent was given; withdrawing it clears the timestamp
+        pref.ai_consent = bool(payload.ai_consent)
+        pref.ai_consent_at = datetime.now(timezone.utc) if payload.ai_consent else None
     db.commit()
     db.refresh(pref)
     return {"settings": preferences_to_dict(pref)}

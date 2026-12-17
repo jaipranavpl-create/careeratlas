@@ -20,12 +20,29 @@ def get_skill_regexes() -> list[tuple[str, re.Pattern]]:
     return _build_skill_regexes()
 
 
+# Parser-only synonym corrections, measured on eval/dataset.py. They fix ambiguous
+# aliases without touching the shared catalogue (data_bundle.json / data.js):
+#   "gcp" is far more often Google Cloud than Good Clinical Practice in resumes,
+#   bare "analytics" fires on "Google Analytics" / company names, and
+#   "reporting" fires on financial reporting.
+SYNONYM_REMOVE = {
+    "clinical research": {"gcp"},
+    "data analysis": {"analytics"},
+    "journalism": {"reporting"},
+}
+SYNONYM_ADD = {
+    "clinical research": ["good clinical practice", "ich-gcp"],
+}
+
+
 @lru_cache(maxsize=1)
 def _build_skill_regexes() -> list[tuple[str, re.Pattern]]:
     skills = get_bundle()["SKILLS"]
     compiled = []
     for key, syns in skills.items():
-        pattern = r"(?:^|[^a-z0-9+#])(?:" + "|".join(syns) + r")(?=$|[^a-z0-9+#])"
+        syns = [x for x in syns if x not in SYNONYM_REMOVE.get(key, set())] + SYNONYM_ADD.get(key, [])
+        # Left boundary also rejects "." so "node.js" does not yield "js" (javascript)
+        pattern = r"(?:^|[^a-z0-9+#.])(?:" + "|".join(syns) + r")(?=$|[^a-z0-9+#])"
         compiled.append((key, re.compile(pattern, re.IGNORECASE)))
     return compiled
 

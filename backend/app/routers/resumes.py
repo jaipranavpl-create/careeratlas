@@ -33,6 +33,7 @@ def _upsert_user_profile(db: Session, user: User, text: str, parsed: dict) -> Ca
     prof.pwd = bool(parsed["pwd"])
     prof.exec_flag = bool(parsed["exec"])
     prof.words = int(parsed["words"])
+    prof.details_json = json.dumps(parsed.get("details") or {})
     # Reset chat context when a fresh resume is analyzed
     db.query(ChatMessage).filter(ChatMessage.user_id == user.id).delete()
     db.commit()

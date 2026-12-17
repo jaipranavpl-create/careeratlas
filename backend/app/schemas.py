@@ -45,6 +45,12 @@ class UserSettingsUpdateRequest(BaseModel):
     application_updates: Optional[bool] = None
     profile_visible: Optional[bool] = None
     allow_recruiter_contact: Optional[bool] = None
+    ai_consent: Optional[bool] = None
+
+
+class AIRoleRequest(BaseModel):
+    role: Optional[str] = Field(default=None, max_length=120)
+    job_id: Optional[str] = Field(default=None, max_length=64)
 
 
 class UserOut(BaseModel):

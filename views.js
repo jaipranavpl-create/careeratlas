@@ -258,7 +258,97 @@ function pProfile() {
         </div>
       </div>
     </div>
+    <div class="grid g2" style="margin-top:18px" data-stagger>
+      ${parsedDetailsCard(p)}
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:6px">AI resume review</h3>
+        <p class="small muted" style="margin:0 0 14px">Strengths, weaknesses, rewrite suggestions and ATS tips. Numbers you did not write are replaced with placeholders, so nothing is invented.</p>
+        ${aiPanel("resume_review", "Review my resume")}
+      </div>
+    </div>
   `;
+}
+
+function parsedDetailsCard(p) {
+  const d = p.details || {};
+  const exp = d.experience || [];
+  const certs = d.certifications || [];
+  const ym = s => s === "present" ? "Present" : (s ? new Date(s + "-01").toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
+  return `<div class="card">
+    <h3 class="card-title" style="margin-bottom:6px">Detected experience & certifications</h3>
+    <p class="small muted" style="margin:0 0 14px">Extracted from your resume${d.yearsSource === "employment-dates" ? " — total experience is calculated from these dates" : ""}. Edit your resume and re-upload if something is wrong.</p>
+    ${exp.length ? `<ul style="margin:0 0 14px;padding:0;list-style:none">${exp.map(e => `
+      <li style="padding:8px 0;border-bottom:1px solid var(--line)">
+        <div style="font-weight:600">${esc(e.title || "Role not detected")}</div>
+        <div class="small muted">${esc(e.company || "Employer not detected")} · ${esc(ym(e.start))} – ${esc(ym(e.end))} · ${fmtNum(Math.round(e.durationMonths / 12 * 10) / 10)} yrs</div>
+      </li>`).join("")}</ul>` : `<p class="small muted">No dated employment entries were found.</p>`}
+    ${certs.length ? `<div class="eyebrow-text" style="margin:6px 0 8px">Certifications</div><div class="chips">${certs.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>` : ""}
+  </div>`;
+}
+
+// ---------------------------------------------------------------- AI ----------
+// One panel per feature+argument. States: idle -> loading -> result | error (with code-specific action).
+API_STATE.ai = API_STATE.ai || {};
+function aiKey(feature, arg) { return feature + "|" + (arg || ""); }
+
+function aiPanel(feature, label, arg = "") {
+  const st = API_STATE.ai[aiKey(feature, arg)];
+  const btn = `<button class="btn sm" onclick="runAi('${feature}','${jsq(arg)}')">${icon("sparkles")} ${esc(label)}</button>`;
+  if (!st) return btn;
+  if (st.loading) return loadingBlock("Asking the AI assistant…", "list", 2);
+  if (st.error) {
+    const action = st.code === "consent_required"
+      ? `<button class="btn soft sm" onclick="go('settings')">${icon("shield-check")} Review AI consent in Settings</button>`
+      : st.code === "not_configured" ? "" : btn;
+    return `<div class="notice" style="margin-bottom:10px">${icon("info")}<span>${esc(st.error)}</span></div>${action}`;
+  }
+  const r = st.data.result;
+  const list = (title, items) => items && items.length ? `<div class="eyebrow-text" style="margin:12px 0 6px">${title}</div><ul class="small" style="margin:0;padding-left:18px">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  let body = "";
+  if (feature === "resume_review") {
+    body = `<p style="margin:0 0 6px">${esc(r.summary)}</p>${list("Strengths", r.strengths)}${list("Weaknesses", r.weaknesses)}
+      ${r.improvements.length ? `<div class="eyebrow-text" style="margin:12px 0 6px">Suggested rewrites</div>${r.improvements.map(i => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="small"><b>${esc(i.section || "Resume")}:</b> ${esc(i.issue)}</div>
+        ${i.original ? `<div class="tiny muted" style="margin-top:4px">Before: ${esc(i.original)}</div>` : ""}
+        <div class="small" style="margin-top:4px">After: ${esc(i.suggested)}</div></div>`).join("")}` : ""}
+      ${list("ATS suggestions", r.ats_suggestions)}
+      ${st.data.guardedNumbers ? `<p class="tiny muted" style="margin-top:8px">${st.data.guardedNumbers} suggested number(s) you did not write were replaced with [X] — fill in your real figures.</p>` : ""}`;
+  } else if (feature === "skill_gap_roadmap") {
+    body = `${r.phases.map((ph, i) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="font-weight:600">${i + 1}. ${esc(ph.title)} <span class="tiny muted">· ${ph.weeks} wk</span></div>${list("Goals", ph.goals)}${list("Resources", ph.resources)}</div>`).join("")}
+      ${r.notes ? `<p class="tiny muted" style="margin-top:8px">${esc(r.notes)}</p>` : ""}`;
+  } else if (feature === "interview_prep") {
+    body = `${list("Technical questions", r.technical_questions)}${list("Behavioural questions", r.behavioural_questions)}${list("Topics to revise", r.topics_to_revise)}${list("Questions to ask them", r.questions_to_ask)}`;
+  } else if (feature === "match_explanation") {
+    body = `<p style="margin:0">${esc(r.headline)}</p>${list("Why it fits", r.why_it_fits)}${list("Gaps", r.gaps)}${list("Next steps", r.next_steps)}`;
+  }
+  return `${body}<p class="tiny muted" style="margin-top:12px">${esc(st.data.disclaimer)} · ${esc(st.data.provider)}</p>
+    <button class="btn ghost sm" style="margin-top:6px" onclick="runAi('${feature}','${jsq(arg)}')">${icon("refresh-cw")} Regenerate</button>`;
+}
+
+async function runAi(feature, arg = "") {
+  const key = aiKey(feature, arg);
+  if (!API_STATE.online || !getToken()) { toast("Sign in and connect to the server to use AI features"); return; }
+  const path = { resume_review: "/api/ai/resume-review", skill_gap_roadmap: "/api/ai/skill-gap-roadmap", interview_prep: "/api/ai/interview-prep", match_explanation: "/api/ai/match-explanation" }[feature];
+  API_STATE.ai[key] = { loading: true };
+  render();
+  try {
+    const data = await apiFetch(path, { method: "POST", json: feature === "resume_review" ? undefined : { role: arg } });
+    API_STATE.ai[key] = { data };
+  } catch (e) {
+    API_STATE.ai[key] = { error: e.message || "AI request failed", code: e.code || "" };
+  }
+  markFresh();
+  render();
+}
+
+async function setAiConsent(on, el) {
+  if (on && !confirm("Turn on AI assistance?\n\nWhen you use an AI feature, CareerAtlas sends a redacted copy of your resume and profile (skills, qualifications, job titles, experience — without your name, email, phone, date of birth, age or category) to an external AI provider (Google Gemini; OpenAI as a backup if configured). Nothing is sent until you press an AI button. You can turn this off at any time.")) {
+    if (el) el.checked = false;
+    return;
+  }
+  API_STATE.ai = {};
+  await saveSettingsPref({ ai_consent: on });
+  render();
 }
 
 async function updateProfileField(field, val) {
@@ -511,6 +601,7 @@ function privateJobCard(j, opts = {}) {
         ${r ? `<div class="job-details">
           <div class="small"><b>Skill overlap</b> ${Math.round(r.sm.score * 100)}% · <b>Semantic similarity</b> ${r.semanticScore ?? "—"}% · <b>Degree fit</b> ${r.degOk ? "Preferred" : "Adjacent"}</div>
           ${miss.length ? `<div class="small muted" style="margin-top:6px">Skill gap: ${esc(miss.join(", "))}</div>` : ""}
+          ${scoreBreakdown(r)}
           ${j.desc ? `<p class="small muted" style="margin:8px 0 0">${esc(j.desc)}</p>` : ""}
         </div>` : ""}
       </div>
@@ -523,6 +614,18 @@ function privateJobCard(j, opts = {}) {
         </div>
       </div>
     </article>`;
+}
+
+// Explainable score: per-component points from the backend (absent on older API responses)
+function scoreBreakdown(r) {
+  if (!r || !r.components) return "";
+  const label = { skills: "Skills", semantic: "Semantic", degree: "Degree", experience: "Experience" };
+  const parts = Object.keys(label).filter(k => r.components[k] && r.components[k].weight > 0)
+    .map(k => `<span class="chip">${label[k]} <b class="mono-num">+${fmtNum(r.components[k].points)}</b></span>`);
+  const pen = r.components.seniority && r.components.seniority.penalty;
+  if (pen) parts.push(`<span class="chip">Seniority <b class="mono-num">${pen}</b></span>`);
+  return `<div class="chips" style="margin-top:8px" aria-label="Score breakdown">${parts.join("")}</div>
+    ${(r.explanation || []).length ? `<ul class="small muted" style="margin:6px 0 0;padding-left:18px">${r.explanation.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`;
 }
 
 function govtJobCard(g, ev, opts = {}) {
@@ -972,6 +1075,18 @@ function pRoadmap() {
               <span><span style="font-weight:${l.title === rm.role.t ? "650" : "500"}">${esc(l.title)}</span><span class="tiny" style="display:block;opacity:.7">${l.minExp}+ yrs</span></span>
               <span class="badge ${l.status === "Ready" ? "direct" : l.status === "Next" ? "conditional" : "verify"}">${esc(l.status)}</span>
             </button>`).join("")}
+        </div>
+      </div>
+      <div class="grid g2" style="margin-top:18px">
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:6px">AI learning plan · ${esc(rm.role.t)}</h3>
+          <p class="small muted" style="margin:0 0 14px">A week-by-week plan built from your actual skill gaps for this role.</p>
+          ${aiPanel("skill_gap_roadmap", "Generate learning plan", rm.role.t)}
+        </div>
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:6px">AI interview prep · ${esc(rm.role.t)}</h3>
+          <p class="small muted" style="margin:0 0 14px">Likely questions grounded in your experience, topics to revise and questions to ask.</p>
+          ${aiPanel("interview_prep", "Prepare for interview", rm.role.t)}
         </div>
       </div>
     `;
@@ -1708,6 +1823,10 @@ function pSettings() {
         <h3 class="card-title" style="margin:22px 0 4px">Privacy</h3>
         ${prefSwitch("profile_visible", "Visible in recruiter searches", "")}
         ${prefSwitch("allow_recruiter_contact", "Allow contact from recruiters who shortlist you", "")}
+        <label class="toggle-row" for="pref_ai_consent">
+          <span><span style="font-weight:550">AI assistance</span><span class="tiny muted" style="display:block">Sends a redacted copy of your resume and profile (no name, email, phone, age or category) to an external AI provider for reviews, roadmaps and interview prep. Off by default; you can withdraw at any time.${st.ai_consent_at ? ` Consent given ${esc(new Date(st.ai_consent_at).toLocaleDateString())}.` : ""}</span></span>
+          <span class="switch"><input type="checkbox" id="pref_ai_consent" ${st.ai_consent ? "checked" : ""} onchange="setAiConsent(this.checked, this)"><span class="track"></span></span>
+        </label>
 
         <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:16px">
           <div class="eyebrow-text" style="margin-bottom:10px">Switch demo workspace</div>

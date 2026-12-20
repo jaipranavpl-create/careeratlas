@@ -5,6 +5,7 @@ privacy, uploads, matching, AI guards, notifications, concurrency and migrations
     python tests/test_backend_audit.py
 """
 import io
+from datetime import datetime, timedelta, timezone
 import os
 import subprocess
 import sys
@@ -103,6 +104,13 @@ def auth_tests(client):
     check("alg=none token -> 401", client.get("/api/auth/me", headers=H(none_alg)).status_code == 401)
     bad_sub = jwt.encode({"sub": "abc", "iat": int(time.time()), "exp": int(time.time()) + 600}, config.JWT_SECRET, algorithm="HS256")
     check("non-numeric sub -> 401 (not 500)", client.get("/api/auth/me", headers=H(bad_sub)).status_code == 401)
+    # a deleted account's token must not work for a later account that reuses its id
+    stale = jwt.encode({"sub": str(user["id"]), "ver": 0, "typ": "access", "iat": int(time.time()) - 86400,
+                        "exp": int(time.time()) + 600}, config.JWT_SECRET, algorithm="HS256")
+    check("token issued before the account existed -> 401", client.get("/api/auth/me", headers=H(stale)).status_code == 401)
+    fresh = jwt.encode({"sub": str(user["id"]), "ver": 0, "typ": "access", "iat": int(time.time()),
+                        "exp": int(time.time()) + 600}, config.JWT_SECRET, algorithm="HS256")
+    check("same token issued now -> 200", client.get("/api/auth/me", headers=H(fresh)).status_code == 200)
 
     # e-mail verification
     ratelimit.reset_all()
@@ -111,6 +119,23 @@ def auth_tests(client):
     check("verify-email request returns dev code", r.status_code == 200 and bool(code), r.text)
     r = client.post("/api/auth/verify-email/confirm", headers=H(tok), json={"code": "000000" if code != "000000" else "111111"})
     check("wrong verification code -> 400", r.status_code == 400)
+    check("wrong code message says attempts left", "4 attempts left" in r.json().get("detail", ""), r.text)
+    # an expired code gets its own message (the caller is signed in; reset stays generic)
+    db = SessionLocal()
+    row = db.query(AuthCode).filter(AuthCode.user_id == user["id"], AuthCode.purpose == "verify_email",
+                                    AuthCode.used_at.is_(None)).order_by(AuthCode.id.desc()).first()
+    real_expiry = row.expires_at
+    row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    db.commit()
+    r = client.post("/api/auth/verify-email/confirm", headers=H(tok), json={"code": code})
+    check("expired verification code -> 400 'expired'", r.status_code == 400 and "expired" in r.json().get("detail", ""), r.text)
+    row.expires_at = real_expiry
+    db.commit()
+    db.close()
+    r = client.post("/api/auth/verify-email/confirm", headers=H(tok), json={"code": "12"})
+    check("malformed verification code -> 422", r.status_code == 422, r.text)
+    check("verification confirm without token -> 401",
+          client.post("/api/auth/verify-email/confirm", json={"code": code}).status_code == 401)
     r = client.post("/api/auth/verify-email/confirm", headers=H(tok), json={"code": code})
     check("correct verification code verifies", r.status_code == 200 and r.json()["user"]["email_verified"] is True, r.text)
 
@@ -271,6 +296,7 @@ def privacy_tests(client):
     mine = next(a for a in apps if a["id"] == app_id)
     check("candidate tracker mirrors recruiter decision", mine["status"] == "Interview" and mine["recruiterManaged"] is True)
     cn = client.get("/api/notifications", headers=H(cand)).json()["notifications"]
+    check("notification time carries a UTC offset", bool(cn) and cn[0]["createdAt"].endswith("+00:00"), str(cn[:1]))
     check("candidate notified of status change", any(n["kind"] == "application_status" for n in cn))
     check("candidate cannot self-advance recruiter-managed app", client.patch(f"/api/applications/{app_id}/advance", headers=H(cand)).status_code == 403)
     check("candidate cannot set own status to Offer", client.patch(f"/api/applications/{app_id}", headers=H(cand), json={"status": "Offer"}).status_code == 403)
@@ -329,7 +355,30 @@ def privacy_tests(client):
     prof = client.get("/api/profile", headers=H(del_tok)).json()["profile"]
     up_dir = Path(os.environ["LOCAL_UPLOAD_DIR"])
     files_before = list(up_dir.rglob("*.txt"))
+    check("delete account without token -> 401", client.request("DELETE", "/api/auth/account", json={"current_password": "Password123", "confirm": "DELETE"}).status_code == 401)
+    check("delete account needs the word DELETE", client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "Password123", "confirm": "delete"}).status_code == 422)
     check("delete account needs password", client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "x", "confirm": "DELETE"}).status_code == 400)
+    # storage failure: nothing deleted, and the message carries no storage internals
+    from app.services import storage as storage_mod
+    orig_get = storage_mod.get_storage
+
+    class _Broken:
+        def delete(self, key):
+            raise storage_mod.StorageError("bucket careeratlas-secret-bucket unreachable at 10.0.0.5")
+    storage_mod.get_storage = lambda: _Broken()
+    try:
+        r = client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "Password123", "confirm": "DELETE"})
+    finally:
+        storage_mod.get_storage = orig_get
+    check("storage failure -> 502, account kept", r.status_code == 502 and client.get("/api/auth/me", headers=H(del_tok)).status_code == 200, r.text)
+    check("storage failure message hides internals", "bucket" not in r.text and "10.0.0.5" not in r.text, r.text)
+    other_tok, other_user = register(client, "Staying", "staying@example.com")
+    db = SessionLocal()
+    leaving_id = client.get("/api/auth/me", headers=H(del_tok)).json()["id"]
+    db.add(Notification(user_id=leaving_id, kind="application_status", title="t", body="b"))
+    db.add(Notification(user_id=other_user["id"], kind="application_status", title="t", body="b"))
+    db.commit()
+    db.close()
     r = client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "Password123", "confirm": "DELETE"})
     check("delete account", r.status_code == 200, r.text)
     db = SessionLocal()
@@ -337,6 +386,12 @@ def privacy_tests(client):
     db.close()
     check("stored resume file deleted with account", len(list(up_dir.rglob("*.txt"))) == len(files_before) - 1)
     check("deleted account cannot sign in", client.post("/api/auth/login", json={"email": "leaving@example.com", "password": "Password123"}).status_code == 401)
+    check("deleted account's token -> 401", client.get("/api/notifications", headers=H(del_tok)).status_code == 401)
+    db = SessionLocal()
+    check("deleted account's notifications removed", db.query(Notification).filter(Notification.user_id == leaving_id).count() == 0)
+    check("other users' notifications kept", db.query(Notification).filter(Notification.user_id == other_user["id"]).count() == 1)
+    db.close()
+    check("other user unaffected by deletion", client.get("/api/notifications", headers=H(other_tok)).json()["total"] == 1)
     return job_a
 
 

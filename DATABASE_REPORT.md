@@ -44,11 +44,11 @@ enforcement is off by default; `ai_usage.user_id` is set to NULL (anonymised tot
 * Production refuses to start unless the schema is at an Alembic revision (`alembic_version`
   exists); SQLite in development uses `create_all` + `ensure_sqlite_columns()` (adds the new
   columns in place without data loss).
-* **Not verified in this session: a run against PostgreSQL.** No PostgreSQL server or Docker is
-  installed on this machine. The tooling exists and was used on PostgreSQL 17 in the
-  2026-12-18 review: `python run_tests.py --postgres postgresql://user@127.0.0.1:5432/postgres`
-  creates a throwaway database per suite, runs `alembic upgrade head`, runs every suite and drops
-  the database. **Run it once before deploying migration 0002.**
+* **Verified on Neon PostgreSQL 18.7 (2026-12-20)** on a disposable test branch (details in
+  §7): migrations 0001 → 0002 apply cleanly, all 5 backend suites pass, and 49/49 end-to-end
+  HTTP checks pass against the app running on Neon's pooled endpoint. No PostgreSQL
+  compatibility change to the application was needed. (PostgreSQL 17 was verified locally in
+  the 2026-12-18 review.)
 
 ## 4. Migrations & rollback
 
@@ -63,7 +63,9 @@ enforcement is off by default; `ai_usage.user_id` is set to NULL (anonymised tot
 
 Production procedure (Neon):
 
-1. Neon console → create a **branch** (instant copy) or confirm the point-in-time restore window.
+1. Neon console → create a **branch** (instant copy) first. The project's restore window is
+   **6 hours** (Free plan, `history_retention_seconds` = 21600): point-in-time restore cannot go
+   further back than that, so a branch is the safer rollback point.
 2. `MIGRATION_DATABASE_URL=<direct, non-pooled Neon URL> alembic upgrade head` (or let the
    Render start command run it).
 3. Rollback: `alembic downgrade 0001` drops the 0002 columns/tables (**loses** verification
@@ -90,7 +92,40 @@ statement_timeout = '15s'`), because the pooled endpoint may reject start-up opt
 * `ai_usage` stores no prompt or response content.
 * Local backups (`backend/backups/`), databases (`*.db`), uploads and `.env` are git-ignored
   (verified with `git check-ignore`).
-* Production backups are Neon's point-in-time restore. Restrict Neon console access, never
-  copy production dumps to laptops, and delete branches made for migrations once verified.
+* Production backups are Neon's point-in-time restore, which on the current Free plan covers
+  only the **last 6 hours**. For anything older there is no copy unless you take one: create a
+  branch or snapshot before risky changes, or move to a paid plan for a longer window.
+  Restrict Neon console access, never copy production dumps to laptops, and delete branches
+  made for migrations once verified.
 * Deletion: `DELETE /api/auth/account` removes a user's data (see §1). Expired `auth_codes`
   are voided but not purged; add a periodic purge (e.g. older than 30 days) when convenient.
+
+## 7. Neon PostgreSQL verification (2026-12-20)
+
+| Item | Value |
+|---|---|
+| Neon project | `my-neon-project`, AWS ap-southeast-1 (Singapore), Free plan (10 branches, 1 GB per branch) |
+| Server | PostgreSQL **18.7** |
+| Restore window | **6 hours** |
+| Production branch | Default branch. **Not modified**: still no tables; databases, roles and size identical to a snapshot taken before the work; the only operations recorded on it were compute suspend/start (idle sleep and read-only checks) |
+| Test branch | `careeratlas-test`, created from production, read-write compute, **expires 2026-12-27** |
+| Credentials | Written by the Neon CLI straight into git-ignored local files (`.env.local` for production, `backend/.env.neon-test` for the test branch). Never printed, never in the repository |
+
+| Check | Result |
+|---|---|
+| `alembic upgrade head` on the test branch (direct endpoint) | 0001 → 0002 applied; 16 tables incl. `alembic_version` |
+| All backend suites (`run_tests.py --postgres env:PGURL --allow-remote-host <test host>`): each suite on its own fresh `ca_test_<random>` database, migrated from scratch, dropped afterwards | **5/5 pass**; no leftover test databases or roles |
+| App on the test branch through the **pooled** endpoint (port 8001) + 49 end-to-end HTTP checks | **49/49 pass**: auth, registration, verification, TXT/DOCX upload, jobs, matching, 6 concurrent duplicate applies (1×201, 5×409), recruiter flow, notifications, admin `ILIKE` search, account deletion |
+| Compatibility fixes needed | **None** |
+
+**Incident during setup (fixed).** The first migration attempt loaded the test-branch URL
+through a shell `source`, which split the URL at `&`. The empty variable made Alembic fall back
+to the app's default development database, the real `backend/talentlens.db`, where it created
+one **empty** `alembic_version` table (no other change; verified table-by-table and row-by-row).
+The file was restored from its byte-identical backup (SHA-256 `f73bdd16…2d1d57`).
+`migrations/env.py` now refuses to run without an explicit `DATABASE_URL` /
+`MIGRATION_DATABASE_URL` and always refuses `backend/talentlens.db` (tested on a copy: 5 refusal
+cases, other SQLite files still migrate).
+
+Still not verified on Neon: production-scale data, the browser test suite (local SQLite only),
+long-idle reconnects after scale-to-zero beyond the test session, and `statement_timeout` (open, §5).

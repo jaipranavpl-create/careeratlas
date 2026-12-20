@@ -11,6 +11,8 @@ def utcnow():
 
 class User(Base):
     __tablename__ = "users"
+    # never reuse a deleted user's id on SQLite (PostgreSQL sequences never do)
+    __table_args__ = {"sqlite_autoincrement": True}
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(120), nullable=False)

@@ -27,7 +27,8 @@ def configure(name: str) -> Optional[Path]:
     url = os.getenv("TEST_DATABASE_URL", "").strip()
     if url:
         host = urlsplit(url.replace("postgresql+psycopg://", "postgresql://")).hostname or ""
-        if host not in LOCAL_HOSTS:
+        # run_tests.py --allow-remote-host sets this for one named disposable test host
+        if host not in LOCAL_HOSTS and host != os.getenv("TEST_DB_ALLOW_REMOTE_HOST", ""):
             raise SystemExit(
                 f"Refusing to run tests against a non-local database host ({host or '?'}). "
                 "Tests write data; use a local throwaway PostgreSQL."

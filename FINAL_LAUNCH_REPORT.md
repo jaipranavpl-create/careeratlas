@@ -1,5 +1,91 @@
 # CareerAtlas — Final Launch Report
 
+## Update 2026-12-20: backend audit and frontend integration
+
+Branch `backend-production-hardening` (local only; nothing pushed or deployed). The original
+2026-12-18 report follows below as a record; where they differ, this section is current.
+
+### What changed since 2026-12-18
+
+* **Backend audit** (commit `76bf021`, details in BACKEND_AUDIT.md): candidate data private by
+  default with opt-in discovery (was H3), recruiter access limited to their own postings,
+  password reset and e-mail verification by e-mail (was M5, L8), revocable 24 h tokens, rate
+  limits on sign-up/reset/upload (was M6 in part), upload hardening, server-computed scores, account
+  deletion API, notifications API, migration 0002.
+* **Frontend integration** (this update), all using the real API:
+  * **Notification centre**: bell with unread badge in the top bar (refreshes every 60 s and on
+    window focus), `#/notifications` page with All/Unread, mark as read, mark all as read, Open
+    (in-app links only), Show more, plus loading, error and empty states for each role.
+  * **E-mail verification** in Account settings: status badge, send/resend code, 6-digit entry,
+    separate messages for wrong code (attempts left), expired or cancelled code, and success.
+    On a development server without an e-mail provider the code is shown on screen.
+  * **Account deletion** in Account settings: danger zone, then a dialog that lists what is deleted
+    for your role (resume file, profile, applications, notifications, chats, settings;
+    recruiters' postings) and what is not (sent e-mails, anonymous usage counts, backups until
+    they expire). Requires the current password and typing DELETE. Disabled for demo accounts.
+  * Privacy switches now explain discovery consent; local defaults match the server (off);
+    the new-password hint says 8 characters (the server's rule) instead of 6.
+  * On phones 320 px wide the top-bar buttons are slightly smaller so the bell fits.
+* **Backend fixes found while integrating** (BACKEND_AUDIT B25–B28): a deleted account's token
+  could act as a new account on SQLite (id reuse), now rejected; account-deletion error no
+  longer echoes storage details; verification gives specific messages; notification
+  timestamps carry a timezone.
+
+### Tests on 2026-12-20 (final code)
+
+| Suite | Result |
+|---|---|
+| Backend suites, SQLite (`run_tests.py`) | **5 / 5 pass**; audit suite **166 / 166** checks (151 before this update) |
+| Browser tests, 8 browser/device profiles × 16 tests | **121 passed, 0 failed, 7 skipped** (device-specific skips by design), in two consecutive full runs |
+| **Neon PostgreSQL 18.7** (disposable test branch), all backend suites | **5 / 5 pass**; no application changes needed |
+| App on Neon's pooled endpoint, end-to-end HTTP checks | **49 / 49 pass** |
+| SQLite re-run after the Neon tooling changes | **5 / 5 pass**; audit suite 166 / 166 |
+
+New browser tests: notification centre (badge, mark one, mark all, unread filter, Open link,
+server agrees); recruiter notified of a new applicant and admin centre; notification permissions
+(signed out → 401, another user's notification → 404, signed-out page); verification (too short,
+wrong code with attempts left, expired message, success, persists after reload); account deletion
+(cancel, DELETE must match, wrong password, success, old token → 401, login fails); demo account
+cannot be deleted.
+
+### Pending now
+
+1. **Create the schema on the Neon production branch**: take a branch of production first
+   (the restore window is only **6 hours** on the Free plan), then run
+   `alembic upgrade head` with the direct (non-pooled) URL. Not done yet, by your instruction.
+2. **E-mail provider** (Resend account and verified domain) so codes and notifications are
+   delivered; until then production returns "e-mail delivery is not configured".
+3. **Privacy notice** text describing discovery consent, deletion and retention (DPDP Act 2023).
+4. Decide whether to turn on `REQUIRE_EMAIL_VERIFICATION` once e-mail works.
+5. Still open from before: R2 / Render setup with your credentials (Neon: see below), Docker build,
+   HttpOnly-cookie auth and CSP without `'unsafe-inline'` (M7, L7), SBERT evaluation run, a resume
+   download/delete button in the UI, Google sign-in (not implemented).
+6. Notifications have no live push; the badge refreshes every 60 s and on focus.
+
+### Neon status (2026-12-20)
+
+**Verified:** the app, its migrations and all backend suites work on Neon PostgreSQL 18.7
+(test branch `careeratlas-test`, expires 2026-12-27), including the pooled endpoint the app
+uses in production. Production branch untouched (no tables). Details: DATABASE_REPORT.md §7,
+BACKEND_TEST_REPORT.md §6.
+
+**Remaining deployment limitations**
+* Production branch has **no schema yet**; SQLite data has **not** been copied (by your
+  instruction). The copy script exists (`scripts/migrate_sqlite_to_postgres.py`).
+* **6-hour restore window** (Free plan): take a branch before every migration; consider a paid
+  plan before real users.
+* Free plan limits: 1 GB per branch, 10 branches, compute scales to zero (first request after
+  idle is slower).
+* No `statement_timeout` set on the database role yet.
+* The browser test suite has only run against SQLite.
+* Render, R2, Resend, Gemini: no accounts configured or tested; nothing deployed.
+* Rate limits are per process (fine for one Render instance only).
+* The Neon CLI setup linked the project's **production** branch in `.env.local`; the app does
+  not read that file, but do not point a local server at it for testing.
+
+---
+
+
 Date: 2026-12-18 · Base commit `ec94c97` + uncommitted working tree (nothing committed or
 pushed in this session; nothing deployed).
 

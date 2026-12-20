@@ -237,3 +237,217 @@ test("mobile/tablet: dock navigation works and nothing overflows", async ({ page
   await noHorizontalOverflow(page);
   clean(p);
 });
+
+// --------------------------------------------- notifications, verification, deletion ---
+type Api = import("@playwright/test").APIRequestContext;
+
+async function apiRegister(request: Api, role: "candidate" | "recruiter", name = "API User") {
+  const email = `e2e.${role}.${uid()}@example.com`;
+  const r = await request.post("/api/auth/register", { data: { name, email, password: "Password123", role } });
+  expect(r.status()).toBe(201);
+  return { email, token: (await r.json()).access_token as string };
+}
+const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
+
+async function signIn(page: Page, email: string) {
+  await page.goto("/");
+  await page.locator("#topbar").getByRole("button", { name: "Sign in" }).click();
+  await page.fill("#au_email", email);
+  await page.fill("#au_pass", "Password123");
+  await page.locator("#modalRoot").getByRole("button", { name: /^Sign in/ }).click();
+  await expect(page.locator("#accountBtn")).toBeVisible();
+}
+
+test("notification centre: badge, unread/read, mark one, mark all, open link", async ({ page, request }) => {
+  const p = watch(page);
+  const email = await registerCandidate(page);
+  await uploadResume(page);
+  const token = await page.evaluate(() => localStorage.getItem("careeratlas-token-v1")) as string;
+  const jobs = (await (await request.get("/api/jobs/private?limit=2", { headers: auth(token) })).json()).jobs;
+  for (const j of jobs) {
+    const r = await request.post("/api/applications", { headers: auth(token), data: { kind: "private", jobId: (j.job || j).id } });
+    expect(r.status()).toBe(201);
+  }
+  await page.reload();
+  const bell = page.locator("#bellBtn");
+  await expect(bell).toHaveAttribute("aria-label", "Notifications, 2 unread");
+  await expect(bell.locator(".bell-badge")).toHaveText("2");
+
+  await bell.click();
+  await expect(page.locator("#root h1")).toHaveText("Notifications");
+  await expect(page.locator(".notif-item.unread")).toHaveCount(2);
+  await expect(page.locator(".notif-item").first()).toContainText("Application submitted");
+  await noHorizontalOverflow(page);
+
+  await page.locator(".notif-item").first().getByRole("button", { name: /Mark .* as read/ }).click();
+  await expect(page.locator(".notif-item.unread")).toHaveCount(1);
+  await expect(bell.locator(".bell-badge")).toHaveText("1");
+
+  await page.getByRole("tab", { name: /Unread/ }).click();
+  await expect(page.locator(".notif-item")).toHaveCount(1);
+  await page.getByRole("button", { name: /Mark all as read/ }).click();
+  await expect(page.locator("#root")).toContainText("You're all caught up");
+  await expect(bell.locator(".bell-badge")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Mark all as read/ })).toBeDisabled();
+
+  // read notifications stay in "All"; Open follows the in-app link
+  await page.getByRole("tab", { name: "All" }).click();
+  await expect(page.locator(".notif-item")).toHaveCount(2);
+  await expect(page.locator(".notif-item.unread")).toHaveCount(0);
+  await page.locator(".notif-item").first().getByRole("button", { name: "Open" }).click();
+  await expect(page).toHaveURL(/#\/tracker/);
+  // server state agrees
+  const server = await (await request.get("/api/notifications", { headers: auth(token) })).json();
+  expect(server.unread).toBe(0);
+  expect(server.total).toBe(2);
+  expect(email).toContain("@example.com");
+  clean(p);
+});
+
+test("notifications: recruiter is told about a new applicant; admin sees the centre", async ({ page, request }) => {
+  const p = watch(page);
+  const rec = await apiRegister(request, "recruiter", "Rita Recruiter");
+  const title = `E2E Analyst ${uid()}`;
+  const job = await request.post("/api/jobs/private", { headers: auth(rec.token),
+    data: { title, companyName: "E2E Labs", skills: ["sql", "python"], salary: [5, 9] } });
+  expect(job.status()).toBe(201);
+  const jobId = (await job.json()).job.id;
+  const cand = await apiRegister(request, "candidate", "Cara Candidate");
+  expect((await request.post("/api/resumes/analyze", { headers: auth(cand.token), data: { text: RESUME } })).status()).toBe(200);
+  expect((await request.post("/api/applications", { headers: auth(cand.token), data: { kind: "private", jobId } })).status()).toBe(201);
+
+  await signIn(page, rec.email);
+  await expect(page.locator("#bellBtn .bell-badge")).toHaveText("1");
+  await gotoRoute(page, "notifications");
+  await expect(page.locator(".notif-item.unread")).toContainText(`New applicant for ${title}`);
+  await expect(page.locator(".notif-item").first()).toContainText("New applicant");
+  await page.locator(".notif-item").first().getByRole("button", { name: "Open" }).click();
+  await expect(page).toHaveURL(/#\/recruiter/);
+  await expect(page.locator("#bellBtn .bell-badge")).toHaveCount(0);
+
+  // admin: centre renders (empty or not) without errors
+  await page.evaluate(() => (window as any).demoLogin("admin"));
+  await expect(page.locator("#bellBtn")).toBeVisible();
+  await gotoRoute(page, "notifications");
+  await expect(page.locator(".notif-list, .empty-state").first()).toBeVisible();
+  await noHorizontalOverflow(page);
+  clean(p);
+});
+
+test("notifications: permissions and signed-out state", async ({ page, request }) => {
+  const p = watch(page);
+  const a = await apiRegister(request, "candidate");
+  const b = await apiRegister(request, "candidate");
+  expect((await request.post("/api/resumes/analyze", { headers: auth(a.token), data: { text: RESUME } })).status()).toBe(200);
+  const jobs = (await (await request.get("/api/jobs/private?limit=1", { headers: auth(a.token) })).json()).jobs;
+  expect((await request.post("/api/applications", { headers: auth(a.token), data: { kind: "private", jobId: (jobs[0].job || jobs[0]).id } })).status()).toBe(201);
+  const mine = (await (await request.get("/api/notifications", { headers: auth(a.token) })).json()).notifications;
+  expect(mine.length).toBe(1);
+
+  expect((await request.get("/api/notifications")).status()).toBe(401);
+  expect((await request.post("/api/notifications/read-all")).status()).toBe(401);
+  // B cannot see or mark A's notification
+  expect((await (await request.get("/api/notifications", { headers: auth(b.token) })).json()).total).toBe(0);
+  expect((await request.post(`/api/notifications/${mine[0].id}/read`, { headers: auth(b.token) })).status()).toBe(404);
+  expect((await request.post("/api/notifications/read-all", { headers: auth(b.token) })).status()).toBe(200);
+  expect((await (await request.get("/api/notifications", { headers: auth(a.token) })).json()).unread).toBe(1);
+
+  // signed out: no bell, the page asks you to sign in
+  await page.goto("/#/notifications");
+  await expect(page.locator("#root h1")).toHaveText("Notifications");
+  await expect(page.locator("#root")).toContainText("Sign in to see your notifications");
+  await expect(page.locator("#bellBtn")).toHaveCount(0);
+  clean(p);
+});
+
+test("e-mail verification: wrong code, expired code message, then success", async ({ page }) => {
+  const p = watch(page);
+  await registerCandidate(page);
+  await gotoRoute(page, "settings");
+  const panel = page.locator("#verifyPanel");
+  await expect(panel).toContainText("Not verified");
+  await panel.getByRole("button", { name: /Send verification code/ }).click();
+  await expect(panel).toContainText("expires in 15 minutes");
+  const code = (await page.locator("#verifyDevCode").textContent())!.trim();
+  expect(code).toMatch(/^\d{6}$/);
+
+  await page.fill("#verify_code", "12");
+  await panel.getByRole("button", { name: /^Verify/ }).click();
+  await expect(panel.getByRole("alert")).toContainText("Enter the 6-digit code");
+
+  await page.fill("#verify_code", code === "000000" ? "111111" : "000000");
+  const bad = page.waitForResponse(r => r.url().endsWith("/api/auth/verify-email/confirm"));
+  await panel.getByRole("button", { name: /^Verify/ }).click();
+  expect((await bad).status()).toBe(400);
+  await expect(panel.getByRole("alert")).toContainText("not correct. 4 attempts left");
+
+  // the server's expired-code answer (exercised for real in the backend suite) is shown and
+  // the user is pointed at sending a new code
+  await page.route("**/api/auth/verify-email/confirm", r => r.fulfill({ status: 400, contentType: "application/json",
+    body: JSON.stringify({ detail: "This code has expired. Send a new code and try again." }) }));
+  await page.fill("#verify_code", code);
+  await panel.getByRole("button", { name: /^Verify/ }).click();
+  await expect(panel.getByRole("alert")).toContainText("expired");
+  await expect(panel.getByRole("button", { name: "Send a new code" })).toBeVisible();
+  await page.unroute("**/api/auth/verify-email/confirm");
+
+  await page.fill("#verify_code", code);
+  await panel.getByRole("button", { name: /^Verify/ }).click();
+  await expect(panel).toContainText("Verified");
+  await expect(panel).toContainText("your e-mail address is verified");
+  await page.reload();
+  await gotoRoute(page, "settings");
+  await expect(page.locator("#verifyPanel")).toContainText("Verified"); // from the server
+  clean(p);
+});
+
+test("account deletion: warning, password check, then everything is gone", async ({ page, request }) => {
+  const p = watch(page);
+  const email = await registerCandidate(page);
+  await uploadResume(page);
+  const token = await page.evaluate(() => localStorage.getItem("careeratlas-token-v1")) as string;
+  await gotoRoute(page, "settings");
+  await page.getByRole("button", { name: /Delete account/ }).click();
+  const dlg = page.getByRole("dialog", { name: "Delete account" });
+  await expect(dlg).toContainText("This is permanent");
+  await expect(dlg).toContainText("original resume file");
+  await expect(dlg).toContainText("applications");
+  const del = dlg.getByRole("button", { name: /Delete my account/ });
+  await expect(del).toBeDisabled();
+  await page.fill("#del_pass", "Password123");
+  await page.fill("#del_confirm", "delete");
+  await expect(del).toBeDisabled();                    // must type DELETE exactly
+  await dlg.getByRole("button", { name: "Cancel" }).click();
+  await expect(dlg).toHaveCount(0);
+  expect((await request.get("/api/auth/me", { headers: auth(token) })).status()).toBe(200);
+
+  await page.getByRole("button", { name: /Delete account/ }).click();
+  await page.fill("#del_pass", "WrongPassword9");
+  await page.fill("#del_confirm", "DELETE");
+  const bad = page.waitForResponse(r => r.url().endsWith("/api/auth/account") && r.request().method() === "DELETE");
+  await dlg.getByRole("button", { name: /Delete my account/ }).click();
+  expect((await bad).status()).toBe(400);
+  await expect(dlg.getByRole("alert")).toContainText("Current password is incorrect");
+  await expect(page.locator("#accountBtn")).toBeVisible();
+
+  await page.fill("#del_pass", "Password123");
+  await dlg.getByRole("button", { name: /Delete my account/ }).click();
+  await expect(page.locator("#toast")).toContainText("deleted");
+  await expect(page.locator("#accountBtn")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("careeratlas-token-v1"))).toBeNull();
+  expect((await request.get("/api/auth/me", { headers: auth(token) })).status()).toBe(401);
+  expect((await request.post("/api/auth/login", { data: { email, password: "Password123" } })).status()).toBe(401);
+  clean(p);
+});
+
+test("account deletion: shared demo accounts cannot be deleted", async ({ page }) => {
+  const p = watch(page);
+  await page.goto("/");
+  await page.evaluate(() => (window as any).demoLogin("candidate"));
+  await gotoRoute(page, "settings");
+  await expect(page.locator("#verifyPanel")).toContainText("Verified");
+  await expect(page.getByRole("button", { name: /Delete account/ })).toBeDisabled();
+  await expect(page.locator(".danger-zone")).toContainText("demo accounts can't be deleted");
+  await noHorizontalOverflow(page);
+  clean(p);
+});

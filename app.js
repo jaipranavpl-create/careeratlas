@@ -29,8 +29,8 @@ const S = Object.assign(
       email_notifications: true,
       job_alerts: true,
       application_updates: true,
-      profile_visible: true,
-      allow_recruiter_contact: true,
+      profile_visible: false,
+      allow_recruiter_contact: false,
     },
   },
   JSON.parse(localStorage.getItem(STATE_KEY) || "null") || {}
@@ -62,6 +62,8 @@ const UI = {
   authMode: "login",
   resetEmail: "",
   resetCodeHint: "",
+  notifFilter: "all",    // all | unread
+  verify: null,          // e-mail verification panel: { sent, busy, msg, kind, devCode }
 };
 
 const API_STATE = {
@@ -91,6 +93,10 @@ const API_STATE = {
   adminSkills: null,
   adminRules: null,
   adminSources: null,
+  notifs: null,          // { items, total } for the current filter
+  notifKey: "",
+  notifUnread: 0,
+  notifError: "",
   loading: new Set(),
 };
 
@@ -225,7 +231,47 @@ async function syncAuthenticatedUser() {
       }
       saveState();
     } catch {}
+    await refreshUnreadCount();
   }
+}
+
+// ------------------------------------------------------------- NOTIFICATIONS -
+async function refreshUnreadCount() {
+  if (!API_STATE.online || !getToken() || !S.user) return;
+  try {
+    const res = await apiFetch("/api/notifications?unread_only=true&limit=1");
+    const changed = res.unread !== API_STATE.notifUnread;
+    API_STATE.notifUnread = res.unread || 0;
+    if (changed) {
+      updateBellBadge();
+      // a new notification arrived while the centre is open: reload the list
+      if (currentRoute() === "notifications" && API_STATE.notifs) { API_STATE.notifs = null; API_STATE.notifKey = ""; render(); }
+    }
+  } catch {}
+}
+
+function bellLabel() {
+  const n = API_STATE.notifUnread;
+  return n ? `Notifications, ${n} unread` : "Notifications";
+}
+
+// Update the badge in place so a background refresh never closes menus or resets inputs
+function updateBellBadge() {
+  const btn = $("#bellBtn");
+  if (!btn) return;
+  const n = API_STATE.notifUnread;
+  btn.setAttribute("aria-label", bellLabel());
+  btn.title = bellLabel();
+  let badge = btn.querySelector(".bell-badge");
+  if (!n) { if (badge) badge.remove(); return; }
+  if (!badge) { badge = document.createElement("span"); badge.className = "bell-badge"; badge.setAttribute("aria-hidden", "true"); btn.appendChild(badge); }
+  badge.textContent = n > 99 ? "99+" : String(n);
+}
+
+if (!window.__careerAtlasNotifPoll) {
+  window.__careerAtlasNotifPoll = true;
+  setInterval(() => { if (document.visibilityState === "visible") refreshUnreadCount(); }, 60000);
+  window.addEventListener("focus", () => refreshUnreadCount());
 }
 
 async function initApp() {
@@ -736,9 +782,8 @@ async function submitResetPassword() {
   }
 }
 
-function logoutUser() {
-  // revoke the token server-side (apiFetch reads the token before its first await)
-  if (getToken()) apiFetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+// Forget everything about the signed-in user in this browser
+function clearSession(message) {
   setToken("");
   S.user = null;
   S.profile = null;
@@ -746,11 +791,19 @@ function logoutUser() {
   S.chat = [];
   S.text = "";
   API_STATE.recJobs = null;
+  API_STATE.notifs = null; API_STATE.notifKey = ""; API_STATE.notifUnread = 0; API_STATE.notifError = "";
+  UI.verify = null;
   invalidateCaches();
   saveState();
-  toast("Signed out");
+  if (message) toast(message);
   go("home");
   render();
+}
+
+function logoutUser() {
+  // revoke the token server-side (apiFetch reads the token before its first await)
+  if (getToken()) apiFetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+  clearSession("Signed out");
 }
 
 // ------------------------------------------------------------- TOPBAR --------
@@ -779,6 +832,9 @@ function renderTopbar() {
     ? `
       <span class="context-label">${esc(roleLabel)}</span>
       ${themeBtn}
+      <a class="btn ghost icon-only bell-btn ${currentRoute() === "notifications" ? "on" : ""}" id="bellBtn" href="#/notifications" aria-label="${esc(bellLabel())}" title="${esc(bellLabel())}" ${currentRoute() === "notifications" ? 'aria-current="page"' : ""}>
+        ${icon("bell")}${API_STATE.notifUnread ? `<span class="bell-badge" aria-hidden="true">${API_STATE.notifUnread > 99 ? "99+" : API_STATE.notifUnread}</span>` : ""}
+      </a>
       <div class="menu-wrap">
         <button class="menu-btn" id="accountBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu" onclick="toggleAccountMenu()">
           <span class="avatar">${esc(initials(S.user.name))}</span>

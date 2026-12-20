@@ -5,7 +5,11 @@ Run every backend test suite, each in its own process (they configure the app at
     python run_tests.py --postgres postgresql://user@127.0.0.1:5432/postgres
                                               # local PostgreSQL: a fresh database per suite is
                                               # created, migrated with `alembic upgrade head`,
-                                              # tested and dropped. Localhost only.
+                                              # tested and dropped. Localhost only, unless:
+    python run_tests.py --postgres <TEST-branch URL> --allow-remote-host <that exact host>
+                                              # e.g. a disposable Neon test branch. Never point this
+                                              # at production: each suite creates and drops a
+                                              # database named ca_test_<random> on that server.
 
 Exit code is non-zero if any suite fails. `pytest` runs the same suites via tests/test_suites.py.
 """
@@ -32,7 +36,7 @@ SAFE_ENV_DROP = (
     # never let a developer's real settings leak into the tests
     "DATABASE_URL", "TARGET_DATABASE_URL", "MIGRATION_DATABASE_URL", "APP_ENV", "GEMINI_API_KEY", "OPENAI_API_KEY", "LLM_API_KEY",
     "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_ACCOUNT_ID", "R2_BUCKET", "R2_ENDPOINT", "STORAGE_BACKEND",
-    "RESEND_API_KEY", "SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "EMAIL_BACKEND", "EMAIL_FROM",
+    "TEST_DB_ALLOW_REMOTE_HOST", "RESEND_API_KEY", "SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "EMAIL_BACKEND", "EMAIL_FROM",
 )
 
 
@@ -60,9 +64,17 @@ def run_suite(name: str, marker: str, env: dict) -> tuple[bool, float, str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--postgres", metavar="ADMIN_URL", help="local PostgreSQL URL with CREATEDB rights")
+    ap.add_argument("--postgres", metavar="ADMIN_URL", help="PostgreSQL URL with CREATEDB rights, or env:VARNAME to read it from the environment")
+    ap.add_argument("--allow-remote-host", metavar="HOST",
+                    help="allow this exact non-local host (a disposable test server or Neon test branch)")
     ap.add_argument("-k", help="only suites whose file name contains this text")
     args = ap.parse_args()
+    if args.postgres and args.postgres.startswith("env:"):
+        # read the URL from an environment variable so the password is not on the command line
+        args.postgres = os.environ.get(args.postgres[4:], "")
+        if not args.postgres:
+            print("Refusing: the --postgres environment variable is empty")
+            return 2
 
     suites = [s for s in SUITES if not args.k or args.k in s[0]]
     failures = 0
@@ -74,8 +86,10 @@ def main() -> int:
 
             host = urlsplit(args.postgres).hostname or ""
             if host not in ("127.0.0.1", "localhost", "::1"):
-                print("Refusing: --postgres must be a localhost server")
-                return 2
+                if not args.allow_remote_host or args.allow_remote_host != host:
+                    print("Refusing: --postgres must be a localhost server, or name the same host in --allow-remote-host")
+                    return 2
+                env["TEST_DB_ALLOW_REMOTE_HOST"] = host
             db = f"ca_test_{secrets.token_hex(4)}"
             with psycopg.connect(args.postgres.replace("postgresql+psycopg://", "postgresql://"), autocommit=True) as c:
                 c.execute(f'CREATE DATABASE "{db}"')
@@ -95,7 +109,7 @@ def main() -> int:
 
                 with psycopg.connect(args.postgres.replace("postgresql+psycopg://", "postgresql://"), autocommit=True) as c:
                     c.execute(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)')
-        label = "postgresql" if db else ("n/a" if name == "test_frontend_static.py" else "sqlite")
+        label = ("postgresql-remote" if args.allow_remote_host else "postgresql") if db else ("n/a" if name == "test_frontend_static.py" else "sqlite")
         print(f"{'PASS' if ok else 'FAIL'} {name:28s} [{label}] {secs:6.1f}s")
         if not ok:
             failures += 1

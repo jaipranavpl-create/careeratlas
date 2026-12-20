@@ -74,6 +74,14 @@ def get_optional_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    # A token issued before this account existed belongs to a deleted account whose id was
+    # reused (SQLite can reuse the highest rowid); never let it act as the new account.
+    created = user.created_at
+    if created is not None:
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        if int(payload.get("iat", 0)) < int(created.timestamp()):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
     # Revoked by logout / password change: tokens issued before carry an older version
     if int(payload.get("ver", 0)) != int(user.token_version or 0):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has ended. Please sign in again.")

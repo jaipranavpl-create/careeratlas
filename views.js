@@ -1805,9 +1805,12 @@ function pSettings() {
         <div class="field"><label for="set_email">Email</label><input id="set_email" type="email" autocomplete="email" value="${esc(S.user.email)}"></div>
         <button class="btn sm" onclick="saveAccountInfo()">Save account</button>
 
+        <h3 class="card-title" style="margin:28px 0 12px">E-mail verification</h3>
+        ${verifyCard()}
+
         <h3 class="card-title" style="margin:28px 0 16px">Password</h3>
         <div class="field"><label for="set_curp">Current password</label><input id="set_curp" type="password" autocomplete="current-password"></div>
-        <div class="field"><label for="set_newp">New password</label><input id="set_newp" type="password" autocomplete="new-password" placeholder="Minimum 6 characters"></div>
+        <div class="field"><label for="set_newp">New password</label><input id="set_newp" type="password" autocomplete="new-password" placeholder="Minimum 8 characters"></div>
         <button class="btn ghost sm" onclick="updatePassword()">Change password</button>
       </div>
 
@@ -1824,8 +1827,8 @@ function pSettings() {
         ${prefSwitch("application_updates", "Recruiter status updates", "")}
 
         <h3 class="card-title" style="margin:22px 0 4px">Privacy</h3>
-        ${prefSwitch("profile_visible", "Visible in recruiter searches", "")}
-        ${prefSwitch("allow_recruiter_contact", "Allow contact from recruiters who shortlist you", "")}
+        ${prefSwitch("profile_visible", "Visible in recruiter searches", "Off by default. When on, recruiters can find a limited version of your profile (skills, education, experience; no resume text, age, category or disability). Recruiters always see the applications you send them.")}
+        ${prefSwitch("allow_recruiter_contact", "Show my e-mail and phone to recruiters who find me", "Only applies while you are visible in recruiter searches.")}
         <label class="toggle-row" for="pref_ai_consent">
           <span><span style="font-weight:550">AI assistance</span><span class="tiny muted" style="display:block">Sends a redacted copy of your resume and profile (no name, email, phone, age or category) to an external AI provider for reviews, roadmaps and interview prep. Off by default; you can withdraw at any time.${st.ai_consent_at ? ` Consent given ${esc(new Date(st.ai_consent_at).toLocaleDateString())}.` : ""}</span></span>
           <span class="switch"><input type="checkbox" id="pref_ai_consent" ${st.ai_consent ? "checked" : ""} onchange="setAiConsent(this.checked, this)"><span class="track"></span></span>
@@ -1841,6 +1844,7 @@ function pSettings() {
         </div>` : ""}
       </div>
     </div>
+    ${dangerZone()}
   `;
 }
 
@@ -1856,6 +1860,7 @@ async function saveAccountInfo() {
   }
   try {
     const res = await apiFetch("/api/auth/account", { method: "PUT", json: body });
+    if (body.current_password) UI.verify = null;
     S.user = res.user;
     saveState();
     toast("Account updated");
@@ -1894,6 +1899,339 @@ async function saveSettingsPref(patch) {
   }
 }
 
+// ------------------------------------------------------------- NOTIFICATIONS -
+const NOTIF_PAGE = 30;
+const NOTIF_KIND = {
+  application_submitted: ["send", "Application"],
+  application_status: ["clipboard-check", "Status update"],
+  recruiter_new_applicant: ["user-plus", "New applicant"],
+};
+
+function timeAgo(iso) {
+  if (!iso) return "";
+  const t = new Date(iso).getTime();
+  if (isNaN(t)) return "";
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 60) return "Just now";
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  if (d < 7) return `${d} day${d === 1 ? "" : "s"} ago`;
+  return new Date(t).toLocaleDateString();
+}
+
+// Only in-app routes are followed; anything else in a link is ignored
+function safeAppLink(link) {
+  return typeof link === "string" && /^#\/[a-z0-9/_-]*$/i.test(link) ? link : "";
+}
+
+async function ensureNotifications(more = false) {
+  const key = UI.notifFilter;
+  if (!more && API_STATE.notifs && API_STATE.notifKey === key) return;
+  if (API_STATE.loading.has("notifs")) return;
+  API_STATE.loading.add("notifs");
+  API_STATE.notifError = "";
+  const offset = more && API_STATE.notifs ? API_STATE.notifs.items.length : 0;
+  try {
+    const res = await apiFetch(`/api/notifications?limit=${NOTIF_PAGE}&offset=${offset}${key === "unread" ? "&unread_only=true" : ""}`);
+    const items = more && API_STATE.notifs ? API_STATE.notifs.items.concat(res.notifications) : res.notifications;
+    API_STATE.notifs = { items, total: res.total };
+    API_STATE.notifKey = key;
+    API_STATE.notifUnread = res.unread || 0;
+  } catch (e) {
+    if (e.status === 401) return clearSession("Your session has ended. Please sign in again.");
+    API_STATE.notifError = e.message || "Could not load notifications";
+  } finally {
+    API_STATE.loading.delete("notifs");
+  }
+  markFresh();
+  render();
+}
+
+function setNotifFilter(f) {
+  if (UI.notifFilter === f) return;
+  UI.notifFilter = f;
+  API_STATE.notifs = null; API_STATE.notifKey = "";
+  render();
+}
+
+function notifItem(n) {
+  const [ic, label] = NOTIF_KIND[n.kind] || ["bell", "Update"];
+  const link = safeAppLink(n.link);
+  return `<li class="notif-item ${n.read ? "" : "unread"}" data-notif="${n.id}">
+    <span class="notif-icon" aria-hidden="true">${icon(ic)}</span>
+    <div class="notif-body">
+      <div class="notif-meta"><span class="eyebrow-text">${esc(label)}</span><span class="tiny muted">${esc(timeAgo(n.createdAt))}</span>
+        ${n.read ? "" : `<span class="notif-dot" aria-hidden="true"></span><span class="sr-only">Unread</span>`}</div>
+      <h3 class="notif-title">${esc(n.title)}</h3>
+      ${n.body ? `<p class="small muted notif-text">${esc(n.body)}</p>` : ""}
+      <div class="row notif-actions">
+        ${link ? `<button class="btn soft sm" onclick="openNotification(${n.id})">${icon("arrow-right")} Open</button>` : ""}
+        ${n.read ? "" : `<button class="btn ghost sm" onclick="markNotificationRead(${n.id})" aria-label="Mark “${esc(n.title)}” as read">${icon("check")} Mark as read</button>`}
+      </div>
+    </div>
+  </li>`;
+}
+
+function pNotifications() {
+  const head = (actions = "") => pageHeader("Account", "Notifications", "Updates about your applications and postings. Your e-mail preferences are in Account settings.", actions);
+  if (!S.user) return head() + signInCard("Sign in to see your notifications", "Application submissions, recruiter status changes and new applicants appear here.");
+  if (!API_STATE.online) return head() + offlineBlock("Notifications");
+
+  const unread = API_STATE.notifUnread;
+  const actions = `<button class="btn ghost sm" onclick="markAllNotificationsRead(this)" ${unread ? "" : "disabled"}>${icon("check-check")} Mark all as read</button>
+    <button class="btn ghost sm" onclick="go('settings')">${icon("settings")} Preferences</button>`;
+  const tabs = `<div class="tabs" role="tablist" aria-label="Filter notifications">
+    <button role="tab" aria-selected="${UI.notifFilter === "all"}" class="${UI.notifFilter === "all" ? "on" : ""}" onclick="setNotifFilter('all')">All</button>
+    <button role="tab" aria-selected="${UI.notifFilter === "unread"}" class="${UI.notifFilter === "unread" ? "on" : ""}" onclick="setNotifFilter('unread')">Unread${unread ? ` (${unread})` : ""}</button>
+  </div>`;
+
+  let body;
+  const data = API_STATE.notifs && API_STATE.notifKey === UI.notifFilter ? API_STATE.notifs : null;
+  if (API_STATE.notifError && !data) {
+    body = `<div class="card empty-state error-state" role="alert">
+      <div class="empty-icon">${icon("triangle-alert", "icon-lg")}</div>
+      <h3>Couldn't load notifications</h3>
+      <p class="small" style="max-width:420px;margin:0 auto 18px">${esc(API_STATE.notifError)}</p>
+      <button class="btn" onclick="API_STATE.notifError='';ensureNotifications()">${icon("refresh-cw")} Try again</button>
+    </div>`;
+  } else if (!data) {
+    ensureNotifications();
+    body = loadingBlock("Loading notifications…", "list", 3);
+  } else if (!data.items.length) {
+    const hint = S.role === "recruiter"
+      ? "You'll be notified here when a candidate applies to one of your postings."
+      : S.role === "admin" ? "Account and platform notifications will appear here."
+      : "You'll be notified here when you apply for a job and when a recruiter updates your application.";
+    body = UI.notifFilter === "unread"
+      ? emptyBlock("You're all caught up", "No unread notifications.", "check-check", `<button class="btn ghost" onclick="setNotifFilter('all')">Show all notifications</button>`)
+      : emptyBlock("No notifications yet", hint, "bell-off");
+  } else {
+    const more = data.items.length < data.total;
+    body = `<ul class="notif-list card" aria-label="Notifications">${data.items.map(notifItem).join("")}</ul>
+      ${more ? `<div class="row" style="justify-content:center;margin-top:16px"><button class="btn ghost" onclick="loadMoreNotifications(this)">Show more (${data.total - data.items.length} older)</button></div>` : ""}`;
+  }
+  return head(actions) + tabs + `<div aria-live="polite">${body}</div>`;
+}
+
+async function loadMoreNotifications(btn) {
+  if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
+  await ensureNotifications(true);
+}
+
+function applyReadLocally(id) {
+  const d = API_STATE.notifs;
+  if (!d) return;
+  const n = d.items.find(x => x.id === id);
+  if (n && !n.read) {
+    n.read = true;
+    API_STATE.notifUnread = Math.max(0, API_STATE.notifUnread - 1);
+    if (UI.notifFilter === "unread") { d.items = d.items.filter(x => x.id !== id); d.total = Math.max(0, d.total - 1); }
+  }
+}
+
+async function markNotificationRead(id) {
+  try {
+    await apiFetch(`/api/notifications/${id}/read`, { method: "POST" });
+    applyReadLocally(id);
+    render();
+  } catch (e) {
+    if (e.status === 404) { API_STATE.notifs = null; render(); return toast("That notification no longer exists", "error"); }
+    toast(e.message || "Could not mark as read", "error");
+  }
+}
+
+async function markAllNotificationsRead(btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const res = await apiFetch("/api/notifications/read-all", { method: "POST" });
+    API_STATE.notifUnread = 0;
+    if (API_STATE.notifs) {
+      API_STATE.notifs.items.forEach(n => { n.read = true; });
+      if (UI.notifFilter === "unread") API_STATE.notifs = { items: [], total: 0 };
+    }
+    toast(res.updated ? `Marked ${res.updated} notification${res.updated === 1 ? "" : "s"} as read` : "Nothing to mark");
+    render();
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    toast(e.message || "Could not mark notifications as read", "error");
+  }
+}
+
+async function openNotification(id) {
+  const n = API_STATE.notifs && API_STATE.notifs.items.find(x => x.id === id);
+  if (!n) return;
+  const link = safeAppLink(n.link);
+  if (!n.read) {
+    try { await apiFetch(`/api/notifications/${id}/read`, { method: "POST" }); applyReadLocally(id); } catch {}
+  }
+  if (link) go(link.slice(2)); else render();
+}
+
+// ------------------------------------------------------------- E-MAIL VERIFY -
+function isDemoUser() { return !!(S.user && /@talentlens\.demo$/i.test(S.user.email || "")); }
+
+function verifyCard() {
+  if (!S.user) return "";
+  if (S.user.email_verified) {
+    return `<div class="verify-panel ok" id="verifyPanel">
+      <div class="row" style="gap:8px;align-items:center"><span class="badge ok">${icon("badge-check")} Verified</span>
+      <span class="tiny muted">${esc(S.user.email)}</span></div>
+      ${UI.verify && UI.verify.kind === "ok" ? `<p class="small" role="status" style="margin:10px 0 0">${esc(UI.verify.msg)}</p>` : ""}
+    </div>`;
+  }
+  const v = UI.verify || {};
+  const required = API_STATE.health && API_STATE.health.emailVerificationRequired;
+  const msg = v.msg ? `<div class="notice ${v.kind === "error" ? "" : "info"} verify-msg" role="${v.kind === "error" ? "alert" : "status"}">${icon(v.kind === "error" ? "circle-alert" : "info")}<span>${esc(v.msg)}</span></div>` : "";
+  return `<div class="verify-panel" id="verifyPanel">
+    <div class="row" style="gap:8px;align-items:center"><span class="badge verify">${icon("mail-warning")} Not verified</span>
+      <span class="tiny muted">${esc(S.user.email)}</span></div>
+    <p class="small muted" style="margin:10px 0 12px">${required
+      ? `Verify your e-mail to ${S.role === "candidate" ? "apply for jobs" : "publish job postings"}.`
+      : "Verify your e-mail so we can reach you about your account and applications."}
+      We'll send a 6-digit code that is valid for 15 minutes.</p>
+    ${msg}
+    ${v.devCode ? `<p class="tiny muted" style="margin:8px 0 0">Development server, no e-mail provider: your code is <strong class="mono-num" id="verifyDevCode">${esc(v.devCode)}</strong></p>` : ""}
+    ${v.sent ? `<div class="field" style="margin-top:12px"><label for="verify_code">Verification code</label>
+        <input id="verify_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code"
+          onkeydown="if(event.key==='Enter')confirmVerification()"></div>` : ""}
+    <div class="row">
+      ${v.sent ? `<button class="btn sm" onclick="confirmVerification()" ${v.busy ? "disabled" : ""}>${v.busy === "confirm" ? "Checking…" : `${icon("check")} Verify`}</button>` : ""}
+      <button class="btn ${v.sent ? "ghost" : ""} sm" onclick="requestVerification()" ${v.busy ? "disabled" : ""}>${v.busy === "send" ? "Sending…" : v.sent ? "Send a new code" : `${icon("mail")} Send verification code`}</button>
+    </div>
+  </div>`;
+}
+
+function setVerify(patch) {
+  UI.verify = Object.assign({}, UI.verify || {}, patch);
+  render();
+  if (UI.verify.sent && !UI.verify.busy) { const el = $("#verify_code"); if (el && patch.focus) el.focus(); }
+}
+
+async function requestVerification() {
+  setVerify({ busy: "send", msg: "", kind: "" });
+  try {
+    const res = await apiFetch("/api/auth/verify-email/request", { method: "POST" });
+    if (res.verified) {
+      S.user.email_verified = true; saveState();
+      return setVerify({ busy: false, sent: false, msg: "Your e-mail is already verified.", kind: "ok" });
+    }
+    const msg = res.emailConfigured === false && !res.verificationCode
+      ? "E-mail delivery is not configured on this server, so the code could not be sent. Please contact support."
+      : `We sent a code to ${S.user.email}. It expires in 15 minutes. Check your spam folder if you can't find it.`;
+    setVerify({ busy: false, sent: true, msg, kind: res.emailConfigured === false && !res.verificationCode ? "error" : "info", devCode: res.verificationCode || "", focus: true });
+  } catch (e) {
+    if (e.status === 401) return clearSession("Your session has ended. Please sign in again.");
+    setVerify({ busy: false, msg: e.status === 429 ? (e.message || "Too many codes requested. Try again later.") : (e.message || "Could not send the code. Try again."), kind: "error" });
+  }
+}
+
+async function confirmVerification() {
+  const code = ($("#verify_code")?.value || "").trim();
+  if (!/^\d{6}$/.test(code)) return setVerify({ msg: "Enter the 6-digit code from the e-mail.", kind: "error", focus: true });
+  setVerify({ busy: "confirm", msg: "", kind: "" });
+  try {
+    const res = await apiFetch("/api/auth/verify-email/confirm", { method: "POST", json: { code } });
+    S.user = res.user || Object.assign({}, S.user, { email_verified: true });
+    saveState();
+    UI.verify = { msg: "Thanks, your e-mail address is verified.", kind: "ok" };
+    toast("E-mail verified");
+    render();
+  } catch (e) {
+    if (e.status === 401) return clearSession("Your session has ended. Please sign in again.");
+    // expired or cancelled codes need a new one: drop the code field so "Send a new code" is the obvious action
+    const dead = /expired|no longer|cancelled/i.test(e.message || "");
+    setVerify({ busy: false, msg: e.message || "That code didn't work. Try again.", kind: "error", sent: !dead || !!UI.verify?.sent, devCode: dead ? "" : (UI.verify?.devCode || ""), focus: !dead });
+  }
+}
+
+// ------------------------------------------------------------- DELETE ACCOUNT -
+function deletionConsequences() {
+  const common = [
+    "Your sign-in, name, e-mail address, settings and consents",
+    "Your notifications and AI assistant conversations",
+  ];
+  const byRole = {
+    candidate: [
+      "Your parsed profile and the resume text we extracted",
+      "Your original resume file, from our file storage",
+      "Your applications and their status in recruiters' pipelines. Recruiters will no longer see you",
+    ],
+    recruiter: [
+      "Your job postings and their candidate pipelines (shortlists and statuses)",
+      "Candidates who applied keep their own application history",
+    ],
+    admin: ["Your administrator access. Content you managed for the platform stays"],
+  };
+  return (byRole[S.role] || byRole.candidate).concat(common);
+}
+
+function dangerZone() {
+  if (!S.user) return "";
+  const demo = isDemoUser();
+  return `<div class="card danger-zone" style="margin-top:18px">
+    <div class="danger-row">
+      <div>
+        <h3 class="card-title" style="margin-bottom:4px">Delete account</h3>
+        <p class="small muted" style="margin:0">Permanently delete your account and personal data. This can't be undone.</p>
+        ${demo ? `<p class="tiny muted" style="margin:6px 0 0">Shared demo accounts can't be deleted.</p>` : ""}
+      </div>
+      <button class="btn danger sm" onclick="openDeleteAccount()" ${demo ? "disabled" : ""}>${icon("trash-2")} Delete account…</button>
+    </div>
+  </div>`;
+}
+
+function openDeleteAccount() {
+  if (isDemoUser()) return toast("Shared demo accounts can't be deleted", "error");
+  openModal(`
+    <div class="modal-head row" style="justify-content:space-between;align-items:flex-start">
+      <h2 style="margin:0;font-size:22px">Delete your account?</h2>
+      <button class="btn ghost icon-only sm" onclick="closeModal()" aria-label="Close dialog">${icon("x")}</button>
+    </div>
+    <div class="notice" style="margin:14px 0" role="note">${icon("triangle-alert")}<span><strong>This is permanent.</strong> We can't restore your account or anything below once it's deleted.</span></div>
+    <p class="small" style="margin:0 0 6px;font-weight:600">What will be deleted</p>
+    <ul class="small delete-list">${deletionConsequences().map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+    <p class="tiny muted" style="margin:0 0 16px">E-mails we have already sent can't be recalled. Anonymous usage counts (no content, not linked to you) are kept. Copies in our database backups are removed when those backups expire.</p>
+    <div class="field"><label for="del_pass">Current password</label><input id="del_pass" type="password" autocomplete="current-password" oninput="syncDeleteButton()"></div>
+    <div class="field"><label for="del_confirm">Type <strong>DELETE</strong> to confirm</label><input id="del_confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" oninput="syncDeleteButton()" onkeydown="if(event.key==='Enter')submitDeleteAccount()"></div>
+    <div id="delError" role="alert"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:6px">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn danger" id="delSubmit" onclick="submitDeleteAccount()" disabled>${icon("trash-2")} Delete my account</button>
+    </div>`, false, "Delete account");
+}
+
+function syncDeleteButton() {
+  const ok = ($("#del_pass")?.value || "").length > 0 && ($("#del_confirm")?.value || "").trim() === "DELETE";
+  const b = $("#delSubmit");
+  if (b && !b.dataset.busy) b.disabled = !ok;
+}
+
+async function submitDeleteAccount() {
+  const current_password = $("#del_pass")?.value || "";
+  const confirm = ($("#del_confirm")?.value || "").trim();
+  const err = $("#delError");
+  const btn = $("#delSubmit");
+  if (!current_password || confirm !== "DELETE") return;
+  if (btn) { btn.dataset.busy = "1"; btn.disabled = true; btn.textContent = "Deleting…"; }
+  if (err) err.innerHTML = "";
+  try {
+    await apiFetch("/api/auth/account", { method: "DELETE", json: { current_password, confirm } });
+    closeModal();
+    localStorage.removeItem(STATE_KEY);
+    clearSession("Your account and personal data have been deleted.");
+  } catch (e) {
+    if (e.status === 401) { closeModal(); return clearSession("Your session has ended. Please sign in again."); }
+    if (err) err.innerHTML = `<div class="notice" style="margin-bottom:12px">${icon("circle-alert")}<span>${esc(e.message || "Could not delete your account. Try again.")}</span></div>`;
+    refreshIcons();
+    if (btn) { delete btn.dataset.busy; btn.innerHTML = `${icon("trash-2")} Delete my account`; refreshIcons(); syncDeleteButton(); }
+    const pw = $("#del_pass");
+    if (pw && /password/i.test(e.message || "")) { pw.value = ""; pw.focus(); syncDeleteButton(); }
+  }
+}
+
 // ------------------------------------------------------------- ROUTER --------
 const ROUTES = {
   home: pHome,
@@ -1913,6 +2251,7 @@ const ROUTES = {
   post: pPost,
   admin: pAdmin,
   settings: pSettings,
+  notifications: pNotifications,
 };
 
 let LAST_LOCATION = null;

@@ -7,6 +7,7 @@ Message bodies contain job titles and statuses only, never resume content.
 from __future__ import annotations
 
 import logging
+from datetime import timezone
 from typing import Optional
 
 from fastapi import BackgroundTasks
@@ -44,6 +45,16 @@ def notify(db: Session, background: Optional[BackgroundTasks], user: User, kind:
             mailer.send(user.email, title, body + url + footer)
 
 
+def _utc_iso(dt):
+    """ISO time with an explicit UTC offset. SQLite returns naive datetimes (stored as UTC);
+    without the offset browsers read them as local time."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat()
+
+
 def notification_to_dict(n: Notification) -> dict:
     return {
         "id": n.id,
@@ -52,5 +63,5 @@ def notification_to_dict(n: Notification) -> dict:
         "body": n.body,
         "link": n.link,
         "read": n.read_at is not None,
-        "createdAt": n.created_at.isoformat() if n.created_at else None,
+        "createdAt": _utc_iso(n.created_at),
     }

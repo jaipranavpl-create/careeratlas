@@ -83,23 +83,31 @@ def _issue_code(db: Session, user: User, purpose: str, ttl: int) -> str:
     return code
 
 
-def _consume_code(db: Session, user: Optional[User], purpose: str, code: str) -> bool:
-    """True if `code` is the current valid code. Wrong guesses burn attempts; 5 wrong = void."""
+def _check_code(db: Session, user: Optional[User], purpose: str, code: str) -> tuple[str, int]:
+    """Check `code` against the user's current code -> (outcome, attempts left).
+    outcome: ok | wrong | expired | missing. Wrong guesses burn attempts; 5 wrong = void."""
     if not user:
-        return False
+        return "missing", 0
     row = (db.query(AuthCode)
            .filter(AuthCode.user_id == user.id, AuthCode.purpose == purpose, AuthCode.used_at.is_(None))
            .order_by(AuthCode.id.desc()).first())
-    if not row or _aware(row.expires_at) < _now() or row.attempts_left <= 0:
-        return False
+    if not row or row.attempts_left <= 0:
+        return "missing", 0
+    if _aware(row.expires_at) < _now():
+        return "expired", 0
     if not hmac.compare_digest(row.code_hash, _code_hash(purpose, user.id, code.strip())):
         row.attempts_left -= 1
         if row.attempts_left <= 0:
             row.used_at = _now()
         db.commit()
-        return False
+        return "wrong", row.attempts_left
     row.used_at = _now()
-    return True
+    return "ok", row.attempts_left
+
+
+def _consume_code(db: Session, user: Optional[User], purpose: str, code: str) -> bool:
+    """True if `code` is the current valid code (used for password reset: no detail is revealed)."""
+    return _check_code(db, user, purpose, code)[0] == "ok"
 
 
 def _get_or_create_prefs(db: Session, user: User) -> UserPreference:
@@ -254,8 +262,15 @@ def confirm_email_verification(payload: VerifyEmailRequest, user: User = Depends
     if user.email_verified:
         return {"verified": True, "user": user_to_dict(user)}
     ratelimit.hit("verify-confirm:user", str(user.id), 20, 3600)
-    if not _consume_code(db, user, "verify_email", payload.code):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired verification code")
+    # The caller is signed in and the code is their own, so a specific reason is safe to show.
+    outcome, left = _check_code(db, user, "verify_email", payload.code)
+    if outcome != "ok":
+        detail = {
+            "expired": "This code has expired. Send a new code and try again.",
+            "missing": "This code can no longer be used. Send a new code and try again.",
+        }.get(outcome) or (f"That code is not correct. {left} attempt{'s' if left != 1 else ''} left."
+                           if left > 0 else "That code is not correct and has now been cancelled. Send a new code.")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
     user.email_verified, user.email_verified_at = True, _now()
     db.commit()
     db.refresh(user)
@@ -342,8 +357,9 @@ def delete_account(
             try:
                 backend.delete(prof.resume_file_key)
             except storage.StorageError as exc:
+                log.warning("account deletion: stored file delete failed (%s)", type(exc).__name__)
                 raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY,
-                                    detail=f"Could not delete your stored resume file ({exc}). Nothing was deleted; try again.")
+                                    detail="Could not delete your stored resume file. Nothing was deleted; please try again later.")
     if prof:
         db.query(RecruiterCandidateStatus).filter(RecruiterCandidateStatus.candidate_profile_id == prof.id).delete(synchronize_session=False)
     own_jobs = [j.id for j in db.query(PrivateJob.id).filter(PrivateJob.recruiter_id == user.id).all()]

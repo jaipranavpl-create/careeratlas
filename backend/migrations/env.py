@@ -31,9 +31,25 @@ target_metadata = Base.metadata
 def _url() -> str:
     # Neon recommends the DIRECT (non "-pooler") connection for schema changes; the app itself
     # uses the pooled DATABASE_URL. Falls back to DATABASE_URL when no separate URL is set.
+    explicit = (os.getenv("MIGRATION_DATABASE_URL", "") or os.getenv("DATABASE_URL", "")).strip()
+    if not explicit:
+        # Never fall back to the app's built-in development database (backend/talentlens.db):
+        # a missing or mistyped variable must not migrate the developer's real local data.
+        raise SystemExit("Refusing to migrate: set DATABASE_URL (or MIGRATION_DATABASE_URL) explicitly. "
+                         "The local SQLite development database is upgraded by the app itself.")
     url = normalize_database_url(os.getenv("MIGRATION_DATABASE_URL", "")) or DATABASE_URL
     if not url:
         raise SystemExit("DATABASE_URL is not set")
+    if url.startswith("sqlite"):
+        target = Path(url.split("///", 1)[-1].split("?", 1)[0])
+        dev_db = Path(__file__).resolve().parent.parent / "talentlens.db"
+        try:
+            same = target.resolve() == dev_db.resolve()
+        except OSError:
+            same = False
+        if same:
+            raise SystemExit("Refusing to migrate the local development database (backend/talentlens.db). "
+                             "It is upgraded in place by the app; migrate a copy instead.")
     return url
 
 

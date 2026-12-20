@@ -10,7 +10,8 @@ running app (81 endpoints) and the access checks in code, as of 2026-12-20.
 **Authentication.** `Authorization: Bearer <access_token>` from register/login. Tokens are
 HS256 JWTs (`sub`, `ver`, `typ`, `iat`, `exp`), valid 24 h (`JWT_EXPIRE_HOURS`). They are
 revoked by logout, password change/reset, role change and deactivation (the `ver` claim must
-match the user's current `token_version`). The role is always read from the database.
+match the user's current `token_version`), and a token issued before its account was created is
+rejected (protects against a deleted account's token matching a new account that reuses the id). The role is always read from the database.
 
 **Access levels used below:** `public` · `optional` (works anonymously; uses your profile if
 signed in) · `user` (any signed-in account; data is always scoped to the caller) ·
@@ -48,11 +49,11 @@ user · resume upload/analyze 30/h per IP and per user · AI: `AI_USER_PER_MINUT
 | POST | `/auth/forgot-password` | public | `{email}` → always `{sent: true, message}`; e-mails a 6-digit code (15 min, 5 attempts). Development without a real provider also returns `verificationCode` |
 | POST | `/auth/reset-password` | public | `{email, reset_code, new_password}` → `{reset: true}`. Single use; ends all sessions; marks the e-mail verified |
 | POST | `/auth/verify-email/request` | user | → `{sent, verified, emailConfigured}` (+ `verificationCode` in development) |
-| POST | `/auth/verify-email/confirm` | user | `{code}` → `{verified: true, user}` |
+| POST | `/auth/verify-email/confirm` | user | `{code}` → `{verified: true, user}`. 400 messages say which case applies (only to the signed-in owner of the code): wrong code with *N attempts left*, *expired*, or *can no longer be used* (cancelled after 5 wrong tries or replaced by a newer code). 422 if the code is not 4–64 characters. Password reset deliberately keeps one generic message |
 | GET | `/auth/me` | user | → `{id, name, email, role, is_active, email_verified}` |
 | PUT | `/auth/account` | user | `{name?, email?, current_password?}` → `{user}`. **Changing `email` requires `current_password`**; the old address is notified and verification restarts |
 | POST | `/auth/change-password` | user | `{current_password, new_password}` → `{updated, access_token}`. Other sessions end; use the returned token |
-| DELETE | `/auth/account` | user | `{current_password, confirm: "DELETE"}` → `{deleted: true}`. Removes profile, stored file, applications, chats, notifications; recruiters' own postings too. The last active admin cannot be deleted |
+| DELETE | `/auth/account` | user | `{current_password, confirm: "DELETE"}` → `{deleted: true}`. Removes profile, stored file, applications, chats, notifications; recruiters' own postings too. Errors: 400 wrong password / demo account / last active admin; 422 if `confirm` is not exactly `DELETE`; 502 if the stored resume file cannot be deleted (**nothing** is deleted then; the message contains no storage details). Existing tokens stop working immediately |
 | GET | `/settings` | user | → `{settings}` |
 | PUT | `/settings` | user | Any of `theme, email_notifications, job_alerts, application_updates, profile_visible, allow_recruiter_contact, ai_consent`. `profile_visible=true` records discovery consent (`discoverable_at`); `false` withdraws it immediately. `ai_consent` likewise records `ai_consent_at` |
 
@@ -126,6 +127,10 @@ A recruiter can open only **their own** postings (admins: any). In demo deployme
 | POST | `/notifications/{id}/read` | user (owner) | 404 for someone else's notification |
 | POST | `/notifications/read-all` | user | |
 
+Each notification: `{id, kind, title, body, link, read, createdAt}`. `createdAt` is ISO 8601
+with an explicit UTC offset (`…+00:00`). `link` is an in-app route such as `#/tracker` or
+`#/recruiter`; the web app follows only links of that form.
+
 Kinds: `application_submitted`, `application_status`, `recruiter_new_applicant`. E-mail copies
 follow the user's `email_notifications` / `application_updates` settings.
 
@@ -155,3 +160,11 @@ end the user's sessions; demo roles fixed) · `GET /admin/jobs/private` · `POST
 `GET /api/health` (public): status, database reachability and dialect, storage backend, demo /
 recruiter-signup / e-mail flags, upload limit, NLP and semantic engine, AI provider configured.
 No secrets or connection strings.
+
+## Where these appear in the web app (2026-12-20)
+
+| Feature | Screen | Endpoints used |
+|---|---|---|
+| Notification centre | Bell in the top bar (unread badge, refreshed every 60 s and on window focus) → `#/notifications`: All / Unread tabs, Mark as read, Mark all as read, Open, Show more | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` |
+| E-mail verification | Account settings → *E-mail verification*: status badge, Send verification code, 6-digit code entry, success / wrong / expired messages | `POST /auth/verify-email/request`, `POST /auth/verify-email/confirm` |
+| Account deletion | Account settings → *Delete account* → dialog listing what is deleted for your role; needs current password and the word DELETE | `DELETE /auth/account` |

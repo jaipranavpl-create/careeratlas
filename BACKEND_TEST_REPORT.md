@@ -19,7 +19,9 @@ session. Nothing is estimated.
 | Match evaluation vs frozen results (TF-IDF) | `eval/run_match_eval.py` | **684/684 quality metrics identical**; only timings differ |
 | Dependency vulnerabilities | `pip-audit -r requirements.txt`; `pip-audit --path .venv/...` | **No known vulnerabilities** (2 non-PyPI packages not auditable: torch CPU build, en-core-web-sm) |
 | Static security scan | `bandit -r backend/app` | **0 high, 0 medium, 6 low** (triaged false positives / intentional) |
-| PostgreSQL | `run_tests.py --postgres …` | **Not run.** No PostgreSQL or Docker on this machine |
+| **Neon PostgreSQL 18.7** (test branch), all backend suites | `run_tests.py --postgres env:PGURL --allow-remote-host <test host>` | **5/5 suites passed** (see §6) |
+| End-to-end HTTP checks, app on Neon pooled endpoint | scratch script against port 8001 | **49/49 passed** |
+| SQLite re-run after the Neon tooling changes | `.venv/Scripts/python.exe run_tests.py` | **5/5 suites passed**; audit suite 166/166 |
 
 ## 2. Backend suites
 
@@ -77,10 +79,58 @@ here with what changed in the test harness:
 
 | Item | Reason | How to test |
 |---|---|---|
-| PostgreSQL (all suites, migration 0002) | No PostgreSQL/Docker installed | `python run_tests.py --postgres postgresql://user@127.0.0.1:5432/postgres` |
 | Real e-mail delivery (Resend/SMTP) | No provider account; offline `console` backend used | Configure Resend, request a reset for your own address |
 | Real Gemini/OpenAI calls | No keys used (mock provider) | Set a key on a non-production deployment; call `/api/ai/resume-review` |
 | Real Cloudflare R2 | moto mock only | Upload + download once against the real bucket |
 | Sentence-BERT engine | `ENABLE_SBERT=false`; model not loaded | `ENABLE_SBERT=true python eval/run_match_eval.py` |
-| Concurrency on PostgreSQL / multiple instances | SQLite single process only | Part of the PostgreSQL run; rate limits are per process by design |
+| Multiple app instances | One process tested (concurrency on PostgreSQL **was** tested: 6 parallel duplicate applies → one row) | Rate limits are per process by design |
+| Browser tests on Neon | Browser suite runs against local SQLite only | Point `e2e/server.py` at a test branch |
 | Load / performance testing | Out of scope | — |
+
+## 6. Neon PostgreSQL 18.7 and follow-up runs (2026-12-20)
+
+**Backend suites on the Neon test branch** (`careeratlas-test`, direct endpoint; each suite on a
+fresh `ca_test_<random>` database migrated with `alembic upgrade head` and dropped afterwards):
+
+| Suite | Result | Time |
+|---|---|---|
+| `test_api.py` | PASS | 127.8 s |
+| `test_ai.py` | PASS | 80.8 s |
+| `test_storage_security.py` | PASS | 81.3 s |
+| `test_backend_audit.py` | PASS | 423.4 s |
+| `test_frontend_static.py` | PASS (no database) | 0.2 s |
+
+Times are dominated by network round trips to Singapore. Cleanup verified afterwards: no
+`ca_test_*` databases or roles remain.
+
+**End-to-end HTTP checks: 49/49 passed** against the backend running on the test branch's
+pooled endpoint (`APP_ENV=development`, mock AI, console e-mail, synthetic data only):
+registration and duplicate (409, case-insensitive), login and wrong password, verification
+(wrong code with attempts left, success), TXT and DOCX upload, duplicate upload, bad file type
+(415), resume download, profile update, 316 private / 48 government jobs, matches, directory,
+ATS, 6 concurrent duplicate applies (exactly one 201), government application, recruiter
+posting, recruiter notified, UTC timestamps, applicant-only visibility, applicant resume
+download, status change and candidate notification, notification IDOR (404), mark one / mark
+all read, cross-recruiter block (403), discovery opt-in, password change and logout revoke
+tokens, admin `ILIKE` search and SQL-injection text, admin stats and AI usage, admin block for
+candidates, account deletion (wrong password, success, token and login rejected, recruiter no
+longer sees the applicant, recruiter deletion removes postings). The first run showed 5 failures,
+all wrong expectations in the script (a 1-character name failing validation before the
+duplicate check; government applications deliberately create no notification; demo sample
+profiles are visible to recruiters in demo mode). Corrected and re-run: 49/49.
+
+**SQLite re-run** after the changes to `migrations/env.py`, `run_tests.py` and
+`tests/_testdb.py`: **5/5 suites passed**, audit suite **166/166** checks.
+
+**Migration safety guard** (tested on a copy of the backend and database, never the real file):
+no `DATABASE_URL`, empty `DATABASE_URL`, absolute path, relative path, and
+`MIGRATION_DATABASE_URL` pointing at `talentlens.db` are all refused; the copy's checksum did not
+change; another SQLite file still migrates 0001 → 0002.
+
+**Incident:** one migration attempt modified the real `backend/talentlens.db` (one empty
+`alembic_version` table) before the guard existed; restored from the byte-identical backup.
+See DATABASE_REPORT.md §7. Checksum after restore and at the end:
+`f73bdd16e8a1b7ba4fa8811b09056cae1ffa13d95e8c8d9932c179c8772d1d57` (original).
+
+Browser tests were not re-run after these backend-only changes; the last run on this code's
+frontend was 121 passed, 0 failed, 7 skipped (twice).

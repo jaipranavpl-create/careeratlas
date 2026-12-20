@@ -64,7 +64,8 @@ def engine_name() -> str:
 
 
 def _key(text: str) -> str:
-    return hashlib.sha1((SBERT_MODEL + "\x00" + text).encode("utf-8")).hexdigest()
+    # cache key only, not a security use
+    return hashlib.sha1((SBERT_MODEL + "\x00" + text).encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
 def _disk_path(key: str) -> Optional[Path]:

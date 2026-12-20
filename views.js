@@ -118,7 +118,7 @@ function needProfileCard(title = "Upload a resume to personalise this page") {
 function signInCard(title, text, role = "candidate", route = "overview") {
   return emptyBlock(title, text, "log-in",
     `<button class="btn" onclick="openAuthModal('login')">Sign in</button>
-     <button class="btn ghost" onclick="demoLogin('${role}','${route}')">Open ${esc(cap(role))} demo</button>`);
+     ${demoEnabled() ? `<button class="btn ghost" onclick="demoLogin('${role}','${route}')">Open ${esc(cap(role))} demo</button>` : `<button class="btn ghost" onclick="openAuthModal('register')">Create account</button>`}`);
 }
 
 // ------------------------------------------------------------- CANDIDATE -----
@@ -446,6 +446,7 @@ function pAnalyze() {
 async function handleResumeFile(file) {
   if (!file) return;
   if ($("#fileLabel")) $("#fileLabel").textContent = file.name;
+  if (!S.user && API_STATE.online && !demoEnabled()) { openAuthModal("register"); toast("Create a free account to save and analyse your resume"); return; }
   if (!S.user && API_STATE.online) await demoLogin("candidate", "analyze");
   try {
     toast("Parsing " + file.name + "…");
@@ -467,6 +468,7 @@ async function handleResumeFile(file) {
 
 async function loadSample(key, run) {
   try {
+    if (!S.user && API_STATE.online && !demoEnabled()) { openAuthModal("register"); return; }
     if (!S.user && API_STATE.online) {
       const auth = await apiFetch("/api/auth/demo-login", { method: "POST", json: { role: "candidate" } });
       setToken(auth.access_token);
@@ -490,6 +492,7 @@ async function loadSample(key, run) {
 async function submitResumeText() {
   const text = ($("#resumeInput")?.value || "").trim();
   if (text.length < 40) return toast("Please paste or upload at least 40 characters of resume text.");
+  if (!S.user && API_STATE.online && !demoEnabled()) { openAuthModal("register"); toast("Create a free account to save and analyse your resume"); return; }
   try {
     if (!S.user && API_STATE.online) {
       const auth = await apiFetch("/api/auth/demo-login", { method: "POST", json: { role: "candidate" } });
@@ -1127,7 +1130,7 @@ function pTracker() {
                 <div class="tiny muted" style="margin-top:3px">${esc(a.company)} · ${esc(cap(a.kind))}${a.score ? ` · ${a.score}%` : ""}</div>
                 <div class="tiny muted">${esc(a.date)}</div>
                 <div class="row" style="margin-top:10px;gap:6px">
-                  ${st !== "Offer" ? `<button class="btn soft sm" onclick="advanceApp('${jsq(a.id)}')">Advance</button>` : `<span class="badge direct">Offer</span>`}
+                  ${st === "Offer" ? `<span class="badge direct">Offer</span>` : a.recruiterManaged ? `<span class="tiny muted" title="The recruiter updates this status">Recruiter-managed</span>` : `<button class="btn soft sm" onclick="advanceApp('${jsq(a.id)}')">Advance</button>`}
                   <button class="btn text sm" onclick="withdrawApp('${jsq(a.id)}')">Withdraw</button>
                 </div>
               </div>`).join("") || `<p class="tiny muted" style="margin:4px">Nothing here yet</p>`}
@@ -1828,14 +1831,14 @@ function pSettings() {
           <span class="switch"><input type="checkbox" id="pref_ai_consent" ${st.ai_consent ? "checked" : ""} onchange="setAiConsent(this.checked, this)"><span class="track"></span></span>
         </label>
 
-        <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:16px">
+        ${demoEnabled() ? `<div style="border-top:1px solid var(--line);padding-top:16px;margin-top:16px">
           <div class="eyebrow-text" style="margin-bottom:10px">Switch demo workspace</div>
           <div class="row">
             <button class="btn soft sm" onclick="demoLogin('candidate','overview')">Candidate</button>
             <button class="btn soft sm" onclick="demoLogin('recruiter','recruiter')">Recruiter</button>
             <button class="btn soft sm" onclick="demoLogin('admin','admin')">Admin</button>
           </div>
-        </div>
+        </div>` : ""}
       </div>
     </div>
   `;
@@ -1844,8 +1847,15 @@ function pSettings() {
 async function saveAccountInfo() {
   const name = ($("#set_name")?.value || "").trim();
   const email = ($("#set_email")?.value || "").trim();
+  const body = { name, email };
+  if (S.user && email.toLowerCase() !== (S.user.email || "").toLowerCase()) {
+    // the server requires re-authentication to change the sign-in e-mail
+    const pw = prompt("Enter your current password to change your sign-in e-mail:");
+    if (!pw) return;
+    body.current_password = pw;
+  }
   try {
-    const res = await apiFetch("/api/auth/account", { method: "PUT", json: { name, email } });
+    const res = await apiFetch("/api/auth/account", { method: "PUT", json: body });
     S.user = res.user;
     saveState();
     toast("Account updated");
@@ -1856,9 +1866,10 @@ async function saveAccountInfo() {
 async function updatePassword() {
   const current_password = $("#set_curp")?.value || "";
   const new_password = $("#set_newp")?.value || "";
-  if (!current_password || new_password.length < 6) return toast("Please enter your current password and a 6+ character new password.");
+  if (!current_password || new_password.length < 8) return toast("Please enter your current password and an 8+ character new password.");
   try {
-    await apiFetch("/api/auth/change-password", { method: "POST", json: { current_password, new_password } });
+    const res = await apiFetch("/api/auth/change-password", { method: "POST", json: { current_password, new_password } });
+    if (res && res.access_token) setToken(res.access_token); // other sessions were signed out
     $("#set_curp").value = ""; $("#set_newp").value = "";
     toast("Password updated");
   } catch (e) { toast(e.message || "Password change failed"); }
@@ -1947,11 +1958,18 @@ function render() {
   }
 }
 
-window.addEventListener("hashchange", () => {
+// ------------------------------------------------------------- BOOT -----------
+// Single entry point: index.html loads data.js, app.js and views.js once each, in that
+// order. The guard makes a second evaluation (cached duplicate tag, extension, hot reload)
+// a no-op instead of registering listeners and calling the API twice.
+if (!window.__careerAtlasBooted) {
+  window.__careerAtlasBooted = true;
+  window.addEventListener("hashchange", () => {
+    syncTabsFromHash();
+    render();
+    window.scrollTo({ top: 0, behavior: "auto" });
+  });
   syncTabsFromHash();
   render();
-  window.scrollTo({ top: 0, behavior: "auto" });
-});
-syncTabsFromHash();
-render();
-initApp();
+  initApp();
+}

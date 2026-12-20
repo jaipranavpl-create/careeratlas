@@ -29,6 +29,7 @@ from app.services.catalog import get_bundle  # noqa: E402
 from app.services.nlp_parser import parse_resume  # noqa: E402
 from dataset import RESUMES as DEV  # noqa: E402
 from holdout import HOLDOUT  # noqa: E402
+from holdout_v2 import HOLDOUT_V2  # noqa: E402
 
 KS = (1, 3, 5, 10)
 
@@ -92,7 +93,7 @@ def main() -> None:
 
     jobs = get_bundle()["PRIVATE_JOBS"]
     titles = {j["title"] for j in jobs}
-    data = DEV + HOLDOUT
+    data = DEV + HOLDOUT + HOLDOUT_V2
     for r in data:
         unknown = set(r["gt"]["relevant_roles"]) - titles
         assert not unknown, (r["id"], unknown)
@@ -125,7 +126,9 @@ def main() -> None:
         for name, mode, w in configs:
             if order == "buckets" and mode.endswith("-only"):
                 continue
-            for split, idx in (("dev", range(len(DEV))), ("holdout", range(len(DEV), len(data))), ("all", range(len(data)))):
+            n1, n2 = len(DEV), len(DEV) + len(HOLDOUT)
+            for split, idx in (("dev", range(n1)), ("tuning_v1", range(n1, n2)), ("holdout_v2", range(n2, len(data))),
+                               ("dev+tuning", range(n2))):
                 t0 = time.perf_counter()
                 rows = []
                 for i in idx:
@@ -133,7 +136,7 @@ def main() -> None:
                     ranked = rank_titles(p, jobs, mode, w, order)
                     m = metrics(ranked, set(r["gt"]["relevant_roles"]))
                     rows.append(m)
-                    if split == "all" and order == "score":
+                    if split in ("dev+tuning", "holdout_v2") and order == "score":
                         per_resume.setdefault(r["id"], {})[name] = {"top5": ranked[:5], "MRR": round(m["MRR"], 3)}
                 dt = (time.perf_counter() - t0) / len(rows)
                 agg = {k: round(sum(x[k] for x in rows) / len(rows), 4) for k in rows[0]}

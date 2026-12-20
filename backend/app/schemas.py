@@ -1,17 +1,36 @@
-from typing import Any, List, Optional
-from pydantic import BaseModel, Field
+import re
+from typing import Annotated, Any, List, Optional
+
+from pydantic import AfterValidator, BaseModel, Field, model_validator
+
+# Pragmatic address check (no extra dependency): one @, no spaces, a dot in the domain
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$")
+
+
+def _email(v: str) -> str:
+    v = (v or "").strip().lower()
+    if not _EMAIL_RE.match(v) or len(v) > 180:
+        raise ValueError("Enter a valid e-mail address")
+    return v
+
+
+Email = Annotated[str, AfterValidator(_email)]
+Skill = Annotated[str, Field(min_length=1, max_length=60)]
+DegreeId = Annotated[str, Field(min_length=1, max_length=64)]
+ShortText = Annotated[str, Field(max_length=200)]
 
 
 class RegisterRequest(BaseModel):
     name: str = Field(min_length=2, max_length=120)
-    email: str = Field(min_length=3, max_length=180)
-    password: str = Field(min_length=6, max_length=128)
-    role: str = Field(default="candidate", pattern="^(candidate|recruiter|admin)$")
+    email: Email
+    password: str = Field(min_length=8, max_length=128)
+    # Admin accounts are never self-service: create them with scripts/create_admin.py
+    role: str = Field(default="candidate", pattern="^(candidate|recruiter)$")
 
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=180)
+    password: str = Field(max_length=128)
 
 
 class DemoLoginRequest(BaseModel):
@@ -25,17 +44,28 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     email: str = Field(min_length=3, max_length=180)
     reset_code: str = Field(min_length=4, max_length=64)
-    new_password: str = Field(min_length=6, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class VerifyEmailRequest(BaseModel):
+    code: str = Field(min_length=4, max_length=64)
 
 
 class AccountUpdateRequest(BaseModel):
     name: Optional[str] = Field(default=None, min_length=2, max_length=120)
-    email: Optional[str] = Field(default=None, min_length=3, max_length=180)
+    email: Optional[Email] = None
+    # Required only when the e-mail address changes (re-authentication)
+    current_password: Optional[str] = Field(default=None, max_length=128)
+
+
+class DeleteAccountRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    confirm: str = Field(pattern="^DELETE$")
 
 
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
-    new_password: str = Field(min_length=6, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class UserSettingsUpdateRequest(BaseModel):
@@ -59,6 +89,7 @@ class UserOut(BaseModel):
     email: str
     role: str
     is_active: bool = True
+    email_verified: bool = False
 
 
 class AuthResponse(BaseModel):
@@ -68,94 +99,128 @@ class AuthResponse(BaseModel):
 
 
 class ResumeTextRequest(BaseModel):
-    text: str = Field(min_length=20)
+    text: str = Field(min_length=20, max_length=100_000)
 
 
 class ProfileUpdateRequest(BaseModel):
-    name: Optional[str] = None
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    skills: Optional[List[str]] = None
-    degrees: Optional[List[str]] = None
+    name: Optional[str] = Field(default=None, max_length=120)
+    email: Optional[str] = Field(default=None, max_length=180)
+    phone: Optional[str] = Field(default=None, max_length=40)
+    skills: Optional[List[Skill]] = Field(default=None, max_length=150)
+    degrees: Optional[List[DegreeId]] = Field(default=None, max_length=20)
     years: Optional[float] = Field(default=None, ge=0, le=60)
     age: Optional[int] = Field(default=None, ge=14, le=80)
-    category: Optional[str] = None
+    category: Optional[str] = Field(default=None, pattern="^(General|OBC|SC|ST|EWS)$")
     pwd: Optional[bool] = None
-    resume_text: Optional[str] = None
+    resume_text: Optional[str] = Field(default=None, max_length=100_000)
+
+
+def _salary_ok(v):
+    if v is not None and (v[0] < 0 or v[1] < 0 or v[0] > v[1]):
+        raise ValueError("salary must be [min, max] with 0 <= min <= max")
+    return v
 
 
 class PrivateJobCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     companyName: str = Field(min_length=1, max_length=160)
-    dept: str = "General"
-    location: str = "India"
+    dept: str = Field(default="General", max_length=100)
+    location: str = Field(default="India", max_length=120)
     level: int = Field(default=1, ge=0, le=6)
-    minExp: float = Field(default=0.0, ge=0)
+    minExp: float = Field(default=0.0, ge=0, le=50)
     salary: List[float] = Field(default_factory=lambda: [5, 10], min_length=2, max_length=2)
-    skills: List[str] = Field(min_length=1)
-    degrees: List[str] = Field(default_factory=list)
-    desc: str = ""
-    openings: int = Field(default=1, ge=1)
-    type: str = "Full-time"
+    skills: List[Skill] = Field(min_length=1, max_length=40)
+    degrees: List[DegreeId] = Field(default_factory=list, max_length=40)
+    desc: str = Field(default="", max_length=10_000)
+    openings: int = Field(default=1, ge=1, le=10_000)
+    type: str = Field(default="Full-time", max_length=40)
+
+    @model_validator(mode="after")
+    def _check(self):
+        _salary_ok(self.salary)
+        return self
 
 
 class PrivateJobUpdateRequest(BaseModel):
     title: Optional[str] = Field(default=None, min_length=2, max_length=200)
     companyName: Optional[str] = Field(default=None, min_length=1, max_length=160)
-    dept: Optional[str] = None
-    location: Optional[str] = None
+    dept: Optional[str] = Field(default=None, max_length=100)
+    location: Optional[str] = Field(default=None, max_length=120)
     level: Optional[int] = Field(default=None, ge=0, le=6)
-    minExp: Optional[float] = Field(default=None, ge=0)
+    minExp: Optional[float] = Field(default=None, ge=0, le=50)
     salary: Optional[List[float]] = Field(default=None, min_length=2, max_length=2)
-    skills: Optional[List[str]] = None
-    degrees: Optional[List[str]] = None
-    desc: Optional[str] = None
-    openings: Optional[int] = Field(default=None, ge=1)
-    type: Optional[str] = None
+    skills: Optional[List[Skill]] = Field(default=None, min_length=1, max_length=40)
+    degrees: Optional[List[DegreeId]] = Field(default=None, max_length=40)
+    desc: Optional[str] = Field(default=None, max_length=10_000)
+    openings: Optional[int] = Field(default=None, ge=1, le=10_000)
+    type: Optional[str] = Field(default=None, max_length=40)
+
+    @model_validator(mode="after")
+    def _check(self):
+        _salary_ok(self.salary)
+        return self
 
 
 class GovtQualSchema(BaseModel):
-    min: float = 3.0
-    any: Optional[List[str]] = None
-    text: str = "Any graduate"
+    min: float = Field(default=3.0, ge=0, le=5)
+    any: Optional[List[DegreeId]] = Field(default=None, max_length=60)
+    text: str = Field(default="Any graduate", max_length=240)
+
+
+def _age_ok(v):
+    if v is not None and not (14 <= v[0] <= v[1] <= 70):
+        raise ValueError("age must be [min, max] with 14 <= min <= max <= 70")
+    return v
 
 
 class GovtJobCreateRequest(BaseModel):
     name: str = Field(min_length=2, max_length=240)
     org: str = Field(min_length=1, max_length=160)
-    posts: List[str] = Field(default_factory=list)
-    sector: str = "Central Govt"
+    posts: List[ShortText] = Field(default_factory=list, max_length=50)
+    sector: str = Field(default="Central Govt", max_length=100)
     qual: GovtQualSchema
     needAll: bool = False
     age: List[int] = Field(default_factory=lambda: [18, 30], min_length=2, max_length=2)
     noRelax: bool = False
-    skills: List[str] = Field(default_factory=list)
-    pay: str = "Level 4"
+    skills: List[Skill] = Field(default_factory=list, max_length=40)
+    pay: str = Field(default="Level 4", max_length=120)
     vac: int = Field(default=100, ge=0)
+
+    @model_validator(mode="after")
+    def _check(self):
+        _age_ok(self.age)
+        return self
 
 
 class GovtJobUpdateRequest(BaseModel):
-    name: Optional[str] = None
-    org: Optional[str] = None
-    posts: Optional[List[str]] = None
-    sector: Optional[str] = None
+    name: Optional[str] = Field(default=None, min_length=2, max_length=240)
+    org: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    posts: Optional[List[ShortText]] = Field(default=None, max_length=50)
+    sector: Optional[str] = Field(default=None, max_length=100)
     qual: Optional[GovtQualSchema] = None
     needAll: Optional[bool] = None
-    age: Optional[List[int]] = None
+    age: Optional[List[int]] = Field(default=None, min_length=2, max_length=2)
     noRelax: Optional[bool] = None
-    skills: Optional[List[str]] = None
-    pay: Optional[str] = None
-    vac: Optional[int] = None
+    skills: Optional[List[Skill]] = Field(default=None, max_length=40)
+    pay: Optional[str] = Field(default=None, max_length=120)
+    vac: Optional[int] = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _check(self):
+        _age_ok(self.age)
+        return self
 
 
 class AtsRequest(BaseModel):
-    text: Optional[str] = None
-    role: Optional[str] = None
+    text: Optional[str] = Field(default=None, max_length=100_000)
+    role: Optional[str] = Field(default=None, max_length=120)
 
 
 class ApplicationCreateRequest(BaseModel):
     kind: str = Field(pattern="^(private|govt)$")
-    jobId: str
+    jobId: str = Field(min_length=1, max_length=64)
+    # Accepted for backward compatibility with older clients but IGNORED: the score is always
+    # computed on the server so a candidate cannot inflate it for recruiters.
     score: Optional[int] = None
 
 
@@ -177,7 +242,7 @@ class AdminUserUpdateRequest(BaseModel):
 
 
 class CatalogDegreeCreateRequest(BaseModel):
-    id: str = Field(min_length=2, max_length=64)
+    id: str = Field(min_length=2, max_length=64, pattern=r"^[A-Za-z0-9_.+-]+$")
     name: str = Field(min_length=2, max_length=200)
     level: float = Field(default=3.0, ge=1.0, le=5.0)
     group: str = "General"
@@ -186,8 +251,8 @@ class CatalogDegreeCreateRequest(BaseModel):
 
 class CatalogSkillCreateRequest(BaseModel):
     id: str = Field(min_length=1, max_length=80)
-    synonyms: List[str] = Field(default_factory=list)
-    category: str = "Technical"
+    synonyms: List[Skill] = Field(default_factory=list, max_length=30)
+    category: str = Field(default="Technical", max_length=80)
 
 
 class EligibilityRuleUpdateRequest(BaseModel):
@@ -198,10 +263,10 @@ class EligibilityRuleUpdateRequest(BaseModel):
 
 class DataSourceCreateRequest(BaseModel):
     name: str = Field(min_length=2, max_length=180)
-    sector: str = "Government"
-    url: str = ""
-    syncMode: str = "Admin Curated"
-    status: str = "Active"
+    sector: str = Field(default="Government", max_length=64)
+    url: str = Field(default="", max_length=300, pattern=r"^(|https?://\S+|internal://\S+)$")
+    syncMode: str = Field(default="Admin Curated", max_length=64)
+    status: str = Field(default="Active", max_length=32)
 
 
 class ChatRequest(BaseModel):

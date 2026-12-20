@@ -1,7 +1,8 @@
 import json
+import logging
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -26,7 +27,8 @@ from ..schemas import (
     GovtJobUpdateRequest,
 )
 from ..security import require_role
-from ..seed_data import seed_govt_jobs
+from ..seed_data import READ_ONLY_RULES, seed_govt_jobs
+from ..services import matcher
 from ..serializers import (
     degree_to_dict,
     govt_job_to_dict,
@@ -38,6 +40,7 @@ from ..serializers import (
 )
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
+log = logging.getLogger("careeratlas.admin")
 
 
 @router.get("/stats")
@@ -61,11 +64,22 @@ def admin_stats(
 # ---- User Management
 @router.get("/users")
 def list_users(
+    q: str = Query(default="", max_length=120),
+    role: str = Query(default="", pattern="^(|candidate|recruiter|admin)$"),
+    limit: int = Query(default=500, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
     user: User = Depends(require_role("admin")),
     db: Session = Depends(get_db),
 ):
-    rows = db.query(User).order_by(User.id.asc()).all()
-    return {"users": [user_to_dict(u) for u in rows]}
+    query = db.query(User)
+    if role:
+        query = query.filter(User.role == role)
+    if q.strip():
+        like = f"%{q.strip().lower()}%"  # bound parameter: no SQL injection
+        query = query.filter((User.email.ilike(like)) | (User.name.ilike(like)))
+    total = query.count()
+    rows = query.order_by(User.id.asc()).offset(offset).limit(limit).all()
+    return {"users": [user_to_dict(u) for u in rows], "total": total}
 
 
 @router.patch("/users/{user_id}")
@@ -80,12 +94,21 @@ def update_user(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     if target.id == user.id and payload.is_active is False:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot deactivate your own admin account")
+    if target.id == user.id and payload.role is not None and payload.role != "admin":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot remove your own admin role; ask another administrator")
+    if target.email.endswith("@talentlens.demo") and payload.role is not None and payload.role != target.role:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Demo account roles are fixed")
+    old_role = target.role
     if payload.role is not None:
         target.role = payload.role
     if payload.is_active is not None:
         target.is_active = payload.is_active
+    if (payload.role is not None and payload.role != old_role) or payload.is_active is False:
+        # privilege change or deactivation: end the account's existing sessions
+        target.token_version = int(target.token_version or 0) + 1
     db.commit()
     db.refresh(target)
+    log.info("Admin %s changed user %s: role %s->%s active=%s", user.id, target.id, old_role, target.role, target.is_active)
     return {"user": user_to_dict(target)}
 
 
@@ -306,6 +329,13 @@ def update_rule(
     row = db.query(EligibilityRule).filter(EligibilityRule.rule_key == rule_key).first()
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rule not found")
+    if rule_key in READ_ONLY_RULES and payload.value is not None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=READ_ONLY_RULES[rule_key])
+    if rule_key == "category_relaxation" and payload.value is not None:
+        try:
+            payload.value = matcher.set_relaxation(payload.value)  # validates, then applies live
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     if payload.name is not None:
         row.name = payload.name.strip()
     if payload.description is not None:

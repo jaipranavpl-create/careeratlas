@@ -1,0 +1,17 @@
+# Keep secrets, local data and tooling out of the image / build context
+.git
+**/.env
+**/.env.*
+!backend/.env.example
+**/*.db
+**/__pycache__
+**/*.py[cod]
+backend/.venv
+backend/.cache
+backend/uploads
+backend/backups
+backend/eval
+backend/tests
+e2e
+**/node_modules
+*.md

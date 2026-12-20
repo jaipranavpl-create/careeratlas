@@ -1,0 +1,10 @@
+# Optional NLP/embedding stack: local development or an instance with >= 2 GB RAM. NOT for Render free.
+# 1. Install the CPU build of PyTorch first (avoids the multi-GB CUDA wheels):
+#      pip install torch --index-url https://download.pytorch.org/whl/cpu
+# 2. pip install -r requirements-ml.txt
+# 3. python -m spacy download en_core_web_sm
+# 4. ENABLE_SBERT=true (spaCy is used automatically when installed; ENABLE_SPACY=false turns it off)
+# Evaluation note: on the held-out set spaCy did not change any parsing metric (EVALUATION_REPORT.md).
+-r requirements.txt
+spacy>=3.7.0,<4.0
+sentence-transformers>=3.0.0,<7.0

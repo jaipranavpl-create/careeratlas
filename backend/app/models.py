@@ -18,6 +18,11 @@ class User(Base):
     password_hash = Column(String(256), nullable=False)
     role = Column(String(24), nullable=False, default="candidate")  # candidate | recruiter | admin
     is_active = Column(Boolean, default=True, nullable=False)
+    # Incremented on logout, password change/reset and account changes: every token carrying an
+    # older value is rejected, so stolen or old tokens stop working
+    token_version = Column(Integer, default=0, nullable=False, server_default="0")
+    email_verified = Column(Boolean, default=False, nullable=False, server_default=text("false"))
+    email_verified_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow)
 
     profile = relationship("CandidateProfile", back_populates="user", uselist=False, cascade="all, delete-orphan")
@@ -35,8 +40,12 @@ class UserPreference(Base):
     email_notifications = Column(Boolean, default=True, nullable=False)
     job_alerts = Column(Boolean, default=True, nullable=False)
     application_updates = Column(Boolean, default=True, nullable=False)
-    profile_visible = Column(Boolean, default=True, nullable=False)
-    allow_recruiter_contact = Column(Boolean, default=True, nullable=False)
+    # Private by default: a candidate is discoverable by recruiters only after opting in
+    # (profile_visible=True with a recorded discoverable_at). Applicants are always visible to
+    # the owner of the job they applied to, and only to that recruiter.
+    profile_visible = Column(Boolean, default=False, nullable=False)
+    discoverable_at = Column(DateTime(timezone=True), nullable=True)
+    allow_recruiter_contact = Column(Boolean, default=False, nullable=False)
     # Explicit opt-in before any resume/profile content is sent to an external AI provider
     ai_consent = Column(Boolean, default=False, nullable=False)
     ai_consent_at = Column(DateTime(timezone=True), nullable=True)
@@ -65,6 +74,13 @@ class CandidateProfile(Base):
     exec_flag = Column(Boolean, default=False, nullable=False)
     words = Column(Integer, default=0, nullable=False)
     details_json = Column(Text, default="{}", nullable=False)
+    # Original uploaded file in object storage (never on Render's ephemeral disk in production)
+    resume_file_key = Column(String(200), nullable=True)
+    resume_file_name = Column(String(200), nullable=True)
+    resume_file_type = Column(String(8), nullable=True)
+    resume_file_size = Column(Integer, nullable=True)
+    # sha256 of the last uploaded file, used to detect re-uploads of the same file
+    resume_sha256 = Column(String(64), nullable=True)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     user = relationship("User", back_populates="profile")
@@ -91,7 +107,7 @@ class PrivateJob(Base):
     openings = Column(Integer, default=1, nullable=False)
     description = Column(Text, default="", nullable=False)
     custom = Column(Boolean, default=False, nullable=False)
-    recruiter_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    recruiter_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     created_at = Column(DateTime(timezone=True), default=utcnow)
 
 
@@ -217,6 +233,34 @@ class AIUsage(Base):
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
 
 
+class AuthCode(Base):
+    """One-time codes for password reset and e-mail verification. Only a keyed hash is stored."""
+    __tablename__ = "auth_codes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    purpose = Column(String(24), nullable=False)  # password_reset | verify_email
+    code_hash = Column(String(64), nullable=False)
+    attempts_left = Column(Integer, default=5, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    used_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+
+class Notification(Base):
+    """In-app notification (also e-mailed when the user's preferences allow it)."""
+    __tablename__ = "notifications"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(40), nullable=False)
+    title = Column(String(200), nullable=False)
+    body = Column(Text, default="", nullable=False)
+    link = Column(String(200), default="", nullable=False)
+    read_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+
 def ensure_sqlite_columns(engine) -> None:
     """Safely add new columns to existing SQLite databases without losing existing records."""
     if not str(engine.url).startswith("sqlite"):
@@ -226,10 +270,25 @@ def ensure_sqlite_columns(engine) -> None:
         if cols and "is_active" not in cols:
             conn.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1"))
         pcols = {row[1] for row in conn.execute(text("PRAGMA table_info(candidate_profiles)")).fetchall()}
+        ucols = cols
+        if ucols and "token_version" not in ucols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0"))
+        if ucols and "email_verified" not in ucols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT 0"))
+        if ucols and "email_verified_at" not in ucols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN email_verified_at DATETIME"))
         if pcols and "details_json" not in pcols:
             conn.execute(text("ALTER TABLE candidate_profiles ADD COLUMN details_json TEXT NOT NULL DEFAULT '{}'"))
+        for col, ddl in (("resume_file_key", "VARCHAR(200)"), ("resume_file_name", "VARCHAR(200)"),
+                         ("resume_file_type", "VARCHAR(8)"), ("resume_file_size", "INTEGER"),
+                         ("resume_sha256", "VARCHAR(64)")):
+            if pcols and col not in pcols:
+                conn.execute(text(f"ALTER TABLE candidate_profiles ADD COLUMN {col} {ddl}"))
         prcols = {row[1] for row in conn.execute(text("PRAGMA table_info(user_preferences)")).fetchall()}
         if prcols and "ai_consent" not in prcols:
             conn.execute(text("ALTER TABLE user_preferences ADD COLUMN ai_consent BOOLEAN NOT NULL DEFAULT 0"))
         if prcols and "ai_consent_at" not in prcols:
             conn.execute(text("ALTER TABLE user_preferences ADD COLUMN ai_consent_at DATETIME"))
+        if prcols and "discoverable_at" not in prcols:
+            # Existing rows get NULL: nobody is discoverable until they opt in again
+            conn.execute(text("ALTER TABLE user_preferences ADD COLUMN discoverable_at DATETIME"))

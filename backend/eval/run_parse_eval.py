@@ -28,7 +28,8 @@ from app.services.catalog import get_bundle  # noqa: E402
 from app.services.matcher import eval_govt  # noqa: E402
 from app.services.nlp_parser import extract_text_from_file, get_spacy_nlp, parse_resume  # noqa: E402
 from dataset import RESUMES as DEV  # noqa: E402
-from holdout import HOLDOUT  # noqa: E402
+from holdout import HOLDOUT  # noqa: E402  (v1: became a TUNING set after rule changes, see EVALUATION_REPORT.md)
+from holdout_v2 import HOLDOUT_V2  # noqa: E402  (independent held-out set, scored once)
 
 BUILD = Path(__file__).resolve().parent / "build"
 WIN_FONT = Path("C:/Windows/Fonts/arial.ttf")
@@ -101,11 +102,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", help="write full results to this file")
     ap.add_argument("--verbose", action="store_true")
-    ap.add_argument("--set", choices=["dev", "holdout", "all"], default="dev")
+    ap.add_argument("--set", choices=["dev", "holdout", "holdout2", "all"], default="dev",
+                    help="dev = rule development; holdout = v1 (now a tuning set); holdout2 = independent held-out")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
-    RESUMES = {"dev": DEV, "holdout": HOLDOUT, "all": DEV + HOLDOUT}[args.set]
+    RESUMES = {"dev": DEV, "holdout": HOLDOUT, "holdout2": HOLDOUT_V2, "all": DEV + HOLDOUT}[args.set]
     BUILD.mkdir(exist_ok=True)
     nlp = get_spacy_nlp()
     govt_by_id = {g["id"]: g for g in get_bundle()["GOVT_JOBS"]}

@@ -103,10 +103,10 @@ def degree_to_jobs(degree_id: str, db: Session = Depends(get_db)):
 
 @router.get("/directory")
 def career_directory(
-    category: str = Query(default="all"),
-    degree_id: str = Query(default=""),
-    sector: str = Query(default="all"),
-    q: str = Query(default=""),
+    category: str = Query(default="all", max_length=48),
+    degree_id: str = Query(default="", max_length=64),
+    sector: str = Query(default="all", max_length=64),
+    q: str = Query(default="", max_length=200),
     user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
@@ -135,10 +135,12 @@ def career_directory(
 
 @router.get("/jobs/private")
 def list_private_jobs(
-    q: str = Query(default=""),
-    company: str = Query(default=""),
-    dept: str = Query(default=""),
-    level: Optional[int] = Query(default=None),
+    q: str = Query(default="", max_length=200),
+    company: str = Query(default="", max_length=100),
+    dept: str = Query(default="", max_length=100),
+    level: Optional[int] = Query(default=None, ge=0, le=6),
+    limit: Optional[int] = Query(default=None, ge=1, le=1000, description="Page size; omit for all results"),
+    offset: int = Query(default=0, ge=0),
     user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
@@ -164,11 +166,13 @@ def list_private_jobs(
             [private_job_text(j) for j in filtered],
         )
         results = [eval_private(profile, j, s) for j, s in zip(filtered, sims)]
-        results.sort(key=lambda r: r["score"], reverse=True)
-        return {"jobs": results, "total": len(results), "matched": True, "engine": engine}
+        results.sort(key=lambda r: (-r["score"], r["job"]["id"]))
+        end = offset + limit if limit else None
+        return {"jobs": results[offset:end], "total": len(results), "matched": True, "engine": engine}
 
-    filtered.sort(key=lambda j: j["posted"])
-    return {"jobs": filtered, "total": len(filtered), "matched": False}
+    filtered.sort(key=lambda j: (j["posted"], j["id"]))
+    end = offset + limit if limit else None
+    return {"jobs": filtered[offset:end], "total": len(filtered), "matched": False}
 
 
 @router.get("/jobs/govt")

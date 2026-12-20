@@ -1,0 +1,1741 @@
+{
+ "summary": {
+  "set": "holdout2",
+  "resumes": 24,
+  "formats": {
+   "txt": 8,
+   "docx": 8,
+   "pdf": 8
+  },
+  "nlpEngine": "spacy:tok2vec+tagger+parser+attribute_ruler+lemmatizer+ner",
+  "extractionFailures": [],
+  "skills": {
+   "precision": 0.9211,
+   "recall": 0.9777,
+   "f1": 0.9485,
+   "tp": 175,
+   "fp": 15,
+   "fn": 4
+  },
+  "degrees": {
+   "precision": 0.9268,
+   "recall": 0.9744,
+   "f1": 0.95,
+   "tp": 38,
+   "fp": 3,
+   "fn": 1
+  },
+  "jobTitles": {
+   "precision": 0.9767,
+   "recall": 0.8936,
+   "f1": 0.9333,
+   "tp": 42,
+   "fp": 1,
+   "fn": 5
+  },
+  "companies": {
+   "precision": 0.9333,
+   "recall": 0.8936,
+   "f1": 0.913,
+   "tp": 42,
+   "fp": 3,
+   "fn": 5
+  },
+  "certifications": {
+   "precision": 0.7778,
+   "recall": 1.0,
+   "f1": 0.875,
+   "tp": 7,
+   "fp": 2,
+   "fn": 0
+  },
+  "employmentEntries": {
+   "precision": 0.8889,
+   "recall": 0.8511,
+   "f1": 0.8696,
+   "tp": 40,
+   "fp": 5,
+   "fn": 7
+  },
+  "skillsByFormat": {
+   "txt": {
+    "precision": 0.9403,
+    "recall": 1.0,
+    "f1": 0.9692,
+    "tp": 63,
+    "fp": 4,
+    "fn": 0
+   },
+   "docx": {
+    "precision": 0.96,
+    "recall": 1.0,
+    "f1": 0.9796,
+    "tp": 48,
+    "fp": 2,
+    "fn": 0
+   },
+   "pdf": {
+    "precision": 0.8767,
+    "recall": 0.9412,
+    "f1": 0.9078,
+    "tp": 64,
+    "fp": 9,
+    "fn": 4
+   }
+  },
+  "years": {
+   "mae": 0.071,
+   "within0.5": 0.9583,
+   "within1.0": 1.0
+  },
+  "ageExact": {
+   "accuracy": 0.8889,
+   "n": 9
+  },
+  "categoryExact": {
+   "accuracy": 1.0,
+   "n": 24
+  },
+  "govtEligibility": {
+   "accuracy": 1.0,
+   "n": 44
+  },
+  "untrackedSkillsInGT": 40
+ },
+ "rows": [
+  {
+   "id": "v01",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "big data"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 7.166666666666667,
+    "got": 7.2
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Data Engineer",
+     "company": "Tiger Analytics",
+     "start": "2022-09",
+     "end": "present",
+     "durationMonths": 51,
+     "dates": "Sept 2022 to Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Analyst",
+     "company": "Mu Sigma",
+     "start": "2019-09",
+     "end": "2022-08",
+     "durationMonths": 35,
+     "dates": "Sept 2019 to Aug 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Data Engineer",
+     "Tiger Analytics"
+    ],
+    [
+     "Analyst",
+     "Mu Sigma"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v02",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 5.75,
+    "got": 4.9
+   },
+   "age": {
+    "gt": 27,
+    "got": 27
+   },
+   "category": {
+    "gt": "OBC",
+    "got": "OBC"
+   },
+   "experience": [
+    {
+     "title": "I am a registered nurse working as Staff Nurse",
+     "company": "Aster Medcity",
+     "start": "2022-01",
+     "end": "present",
+     "durationMonths": 59,
+     "dates": "since January 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Staff Nurse",
+     "Aster Medcity"
+    ],
+    [
+     "Nursing Intern",
+     "Caritas Hospital"
+    ]
+   ],
+   "certifications": {
+    "got": [
+     "Basic Life Support (BLS) Provider - American Heart Association",
+     "Certification: Basic Life Support (BLS) Provider - American Heart Association"
+    ],
+    "gt": [
+     "Basic Life Support (BLS) Provider - American Heart Association"
+    ]
+   },
+   "govt": {
+    "g39": {
+     "want": true,
+     "got": true
+    },
+    "g7": {
+     "want": true,
+     "got": true
+    },
+    "g5": {
+     "want": false,
+     "got": false
+    },
+    "g40": {
+     "want": false,
+     "got": false
+    }
+   }
+  },
+  {
+   "id": "v03",
+   "format": "pdf",
+   "skills": {
+    "missed": [
+     "financial modeling",
+     "team management"
+    ],
+    "extra": [
+     "leadership"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 12.083333333333334,
+    "got": 12.1
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Finance Controller",
+     "company": "Emami Ltd",
+     "start": "2020-04",
+     "end": "present",
+     "durationMonths": 80,
+     "dates": "April 2020 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Senior Manager",
+     "company": "ITC Limited",
+     "start": "2017-07",
+     "end": "2020-03",
+     "durationMonths": 32,
+     "dates": "July 2017 - March 2020",
+     "companySource": "rules"
+    },
+    {
+     "title": "Audit Senior",
+     "company": "Deloitte Haskins & Sells LLP",
+     "start": "2014-09",
+     "end": "2017-06",
+     "durationMonths": 33,
+     "dates": "Sep 2014 - June 2017",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Finance Controller",
+     "Emami Ltd"
+    ],
+    [
+     "Senior Manager, Financial Reporting",
+     "ITC Limited"
+    ],
+    [
+     "Audit Senior",
+     "Deloitte Haskins & Sells LLP"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v04",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "manufacturing"
+    ]
+   },
+   "degrees": {
+    "missed": [
+     "10th"
+    ],
+    "extra": []
+   },
+   "years": {
+    "gt": 0.08333333333333333,
+    "got": 0.0
+   },
+   "age": {
+    "gt": 23,
+    "got": 23
+   },
+   "category": {
+    "gt": "SC",
+    "got": "SC"
+   },
+   "experience": [],
+   "gtJobs": [
+    [
+     "Summer Trainee",
+     "Tata Motors Lucknow Plant"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {
+    "g2": {
+     "want": true,
+     "got": true
+    },
+    "g28": {
+     "want": true,
+     "got": true
+    },
+    "g10": {
+     "want": true,
+     "got": true
+    },
+    "g7": {
+     "want": true,
+     "got": true
+    },
+    "g14": {
+     "want": false,
+     "got": false
+    },
+    "g29": {
+     "want": false,
+     "got": false
+    }
+   }
+  },
+  {
+   "id": "v05",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 5.833333333333333,
+    "got": 5.8
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Product Designer",
+     "company": "Swiggy",
+     "start": "2023-11",
+     "end": "present",
+     "durationMonths": 37,
+     "dates": "Nov 2023 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "UI/UX Designer",
+     "company": "Ola Electric",
+     "start": "2021-01",
+     "end": "2023-10",
+     "durationMonths": 33,
+     "dates": "Jan 2021 - Oct 2023",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Product Designer",
+     "Swiggy"
+    ],
+    [
+     "UI/UX Designer",
+     "Ola Electric"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v06",
+   "format": "pdf",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "budgeting",
+     "research"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 6.916666666666667,
+    "got": 6.9
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Machine Learning Engineer",
+     "company": "Microsoft India (R&D)",
+     "start": "2023-03",
+     "end": "present",
+     "durationMonths": 45,
+     "dates": "Since March 2023",
+     "companySource": "rules"
+    },
+    {
+     "title": "Data Scientist",
+     "company": "Fractal Analytics",
+     "start": "2020-01",
+     "end": "2023-12",
+     "durationMonths": 47,
+     "dates": "2020-2023",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Machine Learning Engineer",
+     "Microsoft India (R&D)"
+    ],
+    [
+     "Data Scientist",
+     "Fractal Analytics"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v07",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "operations management",
+     "sales"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 5.333333333333333,
+    "got": 5.3
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Currently HR Executive",
+     "company": "Policybazaar : end-to-end recruitment for tech and sales roles",
+     "start": "2022-08",
+     "end": "present",
+     "durationMonths": 52,
+     "dates": "since 08/2022",
+     "companySource": "rules"
+    },
+    {
+     "title": "Earlier: HR Trainee",
+     "company": "Max Life Insurance",
+     "start": "2021-07",
+     "end": "2022-07",
+     "durationMonths": 12,
+     "dates": "07/2021 - 07/2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "HR Executive",
+     "Policybazaar"
+    ],
+    [
+     "HR Trainee",
+     "Max Life Insurance"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v08",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 7.416666666666667,
+    "got": 7.4
+   },
+   "age": {
+    "gt": 30,
+    "got": 30
+   },
+   "category": {
+    "gt": "OBC",
+    "got": "OBC"
+   },
+   "experience": [
+    {
+     "title": "Site Engineer",
+     "company": "Prestige Group (Bengaluru)",
+     "start": "2019-06",
+     "end": "2023-03",
+     "durationMonths": 45,
+     "dates": "06/2019 - 03/2023",
+     "companySource": "rules"
+    },
+    {
+     "title": "Senior Site Engineer",
+     "company": "Shapoorji Pallonji & Co",
+     "start": "2023-04",
+     "end": "present",
+     "durationMonths": 44,
+     "dates": "04/2023 - till date",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Site Engineer",
+     "Prestige Group"
+    ],
+    [
+     "Senior Site Engineer",
+     "Shapoorji Pallonji & Co"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {
+    "g2": {
+     "want": true,
+     "got": true
+    },
+    "g10": {
+     "want": true,
+     "got": true
+    },
+    "g28": {
+     "want": true,
+     "got": true
+    },
+    "g7": {
+     "want": true,
+     "got": true
+    },
+    "g25": {
+     "want": false,
+     "got": false
+    }
+   }
+  },
+  {
+   "id": "v09",
+   "format": "pdf",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 9.833333333333334,
+    "got": 9.8
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Area Sales Manager",
+     "company": "Hindustan Unilever Ltd.",
+     "start": "2021-04",
+     "end": "present",
+     "durationMonths": 68,
+     "dates": "Apr'21 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Sales Officer",
+     "company": "ITC Ltd.",
+     "start": "2017-01",
+     "end": "2021-03",
+     "durationMonths": 50,
+     "dates": "Jan'17 - Mar'21",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Area Sales Manager",
+     "Hindustan Unilever Ltd."
+    ],
+    [
+     "Sales Officer",
+     "ITC Ltd."
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v10",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": [
+     "10th"
+    ]
+   },
+   "years": {
+    "gt": 4.916666666666667,
+    "got": 4.9
+   },
+   "age": {
+    "gt": 31,
+    "got": 31
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "",
+     "company": "Sri Vidya Matriculation School",
+     "start": "2019-06",
+     "end": "2024-05",
+     "durationMonths": 59,
+     "dates": "June 2019 to May 2024",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Primary School Teacher",
+     "Sri Vidya Matriculation School"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {
+    "g7": {
+     "want": true,
+     "got": true
+    },
+    "g33": {
+     "want": true,
+     "got": true
+    },
+    "g36": {
+     "want": true,
+     "got": true
+    },
+    "g35": {
+     "want": false,
+     "got": false
+    },
+    "g13": {
+     "want": true,
+     "got": true
+    },
+    "g1": {
+     "want": true,
+     "got": true
+    }
+   }
+  },
+  {
+   "id": "v11",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 6.25,
+    "got": 6.2
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Embedded Software Engineer",
+     "company": "Bosch Global Software Technologies",
+     "start": "2022-02",
+     "end": "present",
+     "durationMonths": 58,
+     "dates": "Feb 2022 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Graduate Engineer Trainee",
+     "company": "L&T Technology Services",
+     "start": "2020-08",
+     "end": "2022-01",
+     "durationMonths": 17,
+     "dates": "Aug 2020 - Jan 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Embedded Software Engineer",
+     "Bosch Global Software Technologies"
+    ],
+    [
+     "Graduate Engineer Trainee",
+     "L&T Technology Services"
+    ]
+   ],
+   "certifications": {
+    "got": [
+     "ARM Accredited Engineer (AAE)"
+    ],
+    "gt": [
+     "ARM Accredited Engineer (AAE)"
+    ]
+   },
+   "govt": {}
+  },
+  {
+   "id": "v12",
+   "format": "pdf",
+   "skills": {
+    "missed": [
+     "contract law",
+     "legal research"
+    ],
+    "extra": [
+     "research"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": [
+     "ba"
+    ]
+   },
+   "years": {
+    "gt": 9.333333333333334,
+    "got": 9.3
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Senior Legal Counsel",
+     "company": "Zomato Ltd",
+     "start": "2022-05",
+     "end": "present",
+     "durationMonths": 55,
+     "dates": "May 2022 to Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Associate",
+     "company": "Cyril Amarchand Mangaldas",
+     "start": "2017-07",
+     "end": "2022-04",
+     "durationMonths": 57,
+     "dates": "July 2017 to April 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Senior Legal Counsel",
+     "Zomato Ltd"
+    ],
+    [
+     "Associate",
+     "Cyril Amarchand Mangaldas"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v13",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 7.916666666666667,
+    "got": 7.8
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "",
+     "company": "INFOSTRETCH SOLUTIONS",
+     "start": "2021-01",
+     "end": "present",
+     "durationMonths": 71,
+     "dates": "2021 - PRESENT",
+     "companySource": "rules"
+    },
+    {
+     "title": "SOFTWARE ENGINEER",
+     "company": "EINFOCHIPS",
+     "start": "2019-01",
+     "end": "2020-12",
+     "durationMonths": 23,
+     "dates": "2019 - 2020",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Software Engineer II",
+     "Infostretch Solutions"
+    ],
+    [
+     "Software Engineer",
+     "eInfochips"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v14",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "supply chain"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 4.75,
+    "got": 4.8
+   },
+   "age": {
+    "gt": 26,
+    "got": null
+   },
+   "category": {
+    "gt": "ST",
+    "got": "ST"
+   },
+   "experience": [
+    {
+     "title": "Pharmacist",
+     "company": "Apollo Pharmacy",
+     "start": "2022-03",
+     "end": "present",
+     "durationMonths": 57,
+     "dates": "March 2022 - Present",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Pharmacist",
+     "Apollo Pharmacy"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {
+    "g40": {
+     "want": true,
+     "got": true
+    },
+    "g7": {
+     "want": true,
+     "got": true
+    },
+    "g39": {
+     "want": false,
+     "got": false
+    },
+    "g5": {
+     "want": false,
+     "got": false
+    }
+   }
+  },
+  {
+   "id": "v15",
+   "format": "pdf",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "content writing",
+     "crm"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 2.4166666666666665,
+    "got": 2.4
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Digital Marketing Executive",
+     "company": "WebChutney",
+     "start": "2025-01",
+     "end": "present",
+     "durationMonths": 23,
+     "dates": "Jan 2025 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Marketing Intern",
+     "company": "Zomato [6 months]",
+     "start": "2024-06",
+     "end": "2024-12",
+     "durationMonths": 6,
+     "dates": "Jun 2024 - Dec 2024",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Digital Marketing Executive",
+     "WebChutney"
+    ],
+    [
+     "Marketing Intern",
+     "Zomato"
+    ]
+   ],
+   "certifications": {
+    "got": [
+     "Google Ads Search Certification",
+     "HubSpot Content Marketing Certification"
+    ],
+    "gt": [
+     "Google Ads Search Certification",
+     "HubSpot Content Marketing Certification"
+    ]
+   },
+   "govt": {}
+  },
+  {
+   "id": "v16",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 22.166666666666668,
+    "got": 22.2
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Chief Technology Officer",
+     "company": "Zeta (Directi group)",
+     "start": "2019-01",
+     "end": "present",
+     "durationMonths": 95,
+     "dates": "Jan 2019 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "VP Engineering",
+     "company": "Flipkart",
+     "start": "2013-03",
+     "end": "2018-12",
+     "durationMonths": 69,
+     "dates": "Mar 2013 - Dec 2018",
+     "companySource": "rules"
+    },
+    {
+     "title": "Director of Engineering",
+     "company": "Yahoo! India R&D",
+     "start": "2008-06",
+     "end": "2013-02",
+     "durationMonths": 56,
+     "dates": "Jun 2008 - Feb 2013",
+     "companySource": "rules"
+    },
+    {
+     "title": "Senior Software Engineer",
+     "company": "Sun Microsystems",
+     "start": "2004-07",
+     "end": "2008-05",
+     "durationMonths": 46,
+     "dates": "Jul 2004 - May 2008",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Chief Technology Officer",
+     "Zeta (Directi group)"
+    ],
+    [
+     "VP Engineering",
+     "Flipkart"
+    ],
+    [
+     "Director of Engineering",
+     "Yahoo! India R&D"
+    ],
+    [
+     "Senior Software Engineer",
+     "Sun Microsystems"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v17",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "operations management"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 3.6666666666666665,
+    "got": 3.7
+   },
+   "age": {
+    "gt": 24,
+    "got": 24
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Front Office Associate",
+     "company": "Taj Exotica Resort & Spa",
+     "start": "2023-09",
+     "end": "present",
+     "durationMonths": 39,
+     "dates": "Sep 2023 to Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Industrial Trainee",
+     "company": "The Leela Palace",
+     "start": "2022-01",
+     "end": "2022-06",
+     "durationMonths": 5,
+     "dates": "Jan 2022 to Jun 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Front Office Associate",
+     "Taj Exotica Resort & Spa"
+    ],
+    [
+     "Industrial Trainee",
+     "The Leela Palace"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {
+    "g7": {
+     "want": true,
+     "got": true
+    },
+    "g12": {
+     "want": true,
+     "got": true
+    },
+    "g29": {
+     "want": false,
+     "got": false
+    },
+    "g14": {
+     "want": false,
+     "got": false
+    }
+   }
+  },
+  {
+   "id": "v18",
+   "format": "pdf",
+   "skills": {
+    "missed": [],
+    "extra": [
+     "ci/cd",
+     "quality control",
+     "statistics"
+    ]
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 7.333333333333333,
+    "got": 7.3
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "QA Automation Engineer",
+     "company": "UST",
+     "start": "2021-10",
+     "end": "present",
+     "durationMonths": 62,
+     "dates": "10/2021 - present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Test Engineer",
+     "company": "Tata Elxsi",
+     "start": "2019-07",
+     "end": "2021-09",
+     "durationMonths": 26,
+     "dates": "07/2019 - 09/2021",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "QA Automation Engineer",
+     "UST"
+    ],
+    [
+     "Test Engineer",
+     "Tata Elxsi"
+    ]
+   ],
+   "certifications": {
+    "got": [
+     "ISTQB Certified Tester Foundation Level (CTFL)",
+     "Certifications: ISTQB Certified Tester Foundation Level (CTFL)"
+    ],
+    "gt": [
+     "ISTQB Certified Tester Foundation Level (CTFL)"
+    ]
+   },
+   "govt": {}
+  },
+  {
+   "id": "v19",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 4.833333333333333,
+    "got": 4.8
+   },
+   "age": {
+    "gt": 26,
+    "got": 26
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Field Officer",
+     "company": "Bayer CropScience",
+     "start": "2022-07",
+     "end": "present",
+     "durationMonths": 53,
+     "dates": "Jul 2022 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Research Intern",
+     "company": "Punjab Agricultural University",
+     "start": "2022-01",
+     "end": "2022-06",
+     "durationMonths": 5,
+     "dates": "Jan 2022 - Jun 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Field Officer",
+     "Bayer CropScience"
+    ],
+    [
+     "Research Intern",
+     "Punjab Agricultural University"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {
+    "g46": {
+     "want": true,
+     "got": true
+    },
+    "g6": {
+     "want": true,
+     "got": true
+    },
+    "g42": {
+     "want": true,
+     "got": true
+    },
+    "g7": {
+     "want": true,
+     "got": true
+    },
+    "g14": {
+     "want": false,
+     "got": false
+    }
+   }
+  },
+  {
+   "id": "v20",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": [
+     "ba"
+    ]
+   },
+   "years": {
+    "gt": 8.25,
+    "got": 8.2
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Senior Content Writer",
+     "company": "Byju's",
+     "start": "2022-02",
+     "end": "present",
+     "durationMonths": 58,
+     "dates": "Feb 2022 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "editing a team of 4 freelance writers.",
+     "company": "Correspondent",
+     "start": "2018-08",
+     "end": "2022-01",
+     "durationMonths": 41,
+     "dates": "Aug 2018 - Jan 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Senior Content Writer",
+     "Byju's"
+    ],
+    [
+     "Correspondent",
+     "Hindustan Times"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v21",
+   "format": "pdf",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 6.416666666666667,
+    "got": 6.4
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Product Manager",
+     "company": "BrowserStack",
+     "start": "2023-04",
+     "end": "present",
+     "durationMonths": 44,
+     "dates": "Apr 2023 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Business Analyst",
+     "company": "Own roadmap for test-analytics; PRDs",
+     "start": "2020-06",
+     "end": "2023-03",
+     "durationMonths": 33,
+     "dates": "Jun 2020 - Mar 2023",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Product Manager",
+     "BrowserStack"
+    ],
+    [
+     "Business Analyst",
+     "ZS Associates"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v22",
+   "format": "txt",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 5.333333333333333,
+    "got": 5.3
+   },
+   "age": {
+    "gt": 28,
+    "got": 28
+   },
+   "category": {
+    "gt": "EWS",
+    "got": "EWS"
+   },
+   "experience": [
+    {
+     "title": "Assistant Engineer (Electrical)",
+     "company": "Adani Transmission Ltd",
+     "start": "2021-08",
+     "end": "present",
+     "durationMonths": 64,
+     "dates": "August 2021 - Present",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Assistant Engineer (Electrical)",
+     "Adani Transmission Ltd"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {
+    "g2": {
+     "want": true,
+     "got": true
+    },
+    "g28": {
+     "want": false,
+     "got": false
+    },
+    "g10": {
+     "want": true,
+     "got": true
+    },
+    "g25": {
+     "want": true,
+     "got": true
+    },
+    "g14": {
+     "want": false,
+     "got": false
+    }
+   }
+  },
+  {
+   "id": "v23",
+   "format": "docx",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 6.333333333333333,
+    "got": 6.3
+   },
+   "age": {
+    "gt": null,
+    "got": null
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Consultant Physiotherapist",
+     "company": "Medanta Hospital",
+     "start": "2023-01",
+     "end": "present",
+     "durationMonths": 47,
+     "dates": "Jan 2023 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "Physiotherapist",
+     "company": "Sahara Hospital",
+     "start": "2020-07",
+     "end": "2022-12",
+     "durationMonths": 29,
+     "dates": "Jul 2020 - Dec 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Consultant Physiotherapist",
+     "Medanta Hospital"
+    ],
+    [
+     "Physiotherapist",
+     "Sahara Hospital"
+    ]
+   ],
+   "certifications": {
+    "got": [],
+    "gt": []
+   },
+   "govt": {}
+  },
+  {
+   "id": "v24",
+   "format": "pdf",
+   "skills": {
+    "missed": [],
+    "extra": []
+   },
+   "degrees": {
+    "missed": [],
+    "extra": []
+   },
+   "years": {
+    "gt": 5.333333333333333,
+    "got": 5.3
+   },
+   "age": {
+    "gt": 27,
+    "got": 27
+   },
+   "category": {
+    "gt": "General",
+    "got": "General"
+   },
+   "experience": [
+    {
+     "title": "Security Analyst (SOC L2)",
+     "company": "Wipro Ltd",
+     "start": "2022-12",
+     "end": "present",
+     "durationMonths": 48,
+     "dates": "Dec 2022 - Present",
+     "companySource": "rules"
+    },
+    {
+     "title": "SOC Analyst L1 – TCS",
+     "company": "Monitor SIEM alerts in Splunk",
+     "start": "2021-07",
+     "end": "2022-11",
+     "durationMonths": 16,
+     "dates": "Jul 2021 - Nov 2022",
+     "companySource": "rules"
+    }
+   ],
+   "gtJobs": [
+    [
+     "Security Analyst (SOC L2)",
+     "Wipro Ltd"
+    ],
+    [
+     "SOC Analyst L1",
+     "TCS"
+    ]
+   ],
+   "certifications": {
+    "got": [
+     "CompTIA Security+",
+     "Certified Ethical Hacker (CEH) v12"
+    ],
+    "gt": [
+     "CompTIA Security+",
+     "Certified Ethical Hacker (CEH) v12"
+    ]
+   },
+   "govt": {
+    "g14": {
+     "want": true,
+     "got": true
+    },
+    "g27": {
+     "want": true,
+     "got": true
+    },
+    "g7": {
+     "want": true,
+     "got": true
+    },
+    "g31": {
+     "want": false,
+     "got": false
+    },
+    "g25": {
+     "want": false,
+     "got": false
+    }
+   }
+  }
+ ]
+}

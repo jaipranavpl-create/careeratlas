@@ -9,7 +9,8 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from .config import JWT_ALGORITHM, JWT_EXPIRE_HOURS, JWT_SECRET
+from . import config
+from .config import ENABLE_DEMO_LOGIN, JWT_ALGORITHM, JWT_EXPIRE_HOURS, JWT_SECRET
 from .database import get_db
 from .models import User
 
@@ -37,8 +38,9 @@ def create_access_token(user: User) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user.id),
-        "email": user.email,
-        "role": user.role,
+        "role": user.role,  # informational only: authorisation always reads the role from the DB
+        "ver": int(user.token_version or 0),
+        "typ": "access",
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(hours=JWT_EXPIRE_HOURS)).timestamp()),
     }
@@ -47,11 +49,15 @@ def create_access_token(user: User) -> str:
 
 def decode_token(token: str) -> dict:
     try:
-        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM],
+                             options={"require": ["exp", "iat", "sub"]})
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired")
     except jwt.PyJWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    if payload.get("typ", "access") != "access":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    return payload
 
 
 def get_optional_user(
@@ -61,11 +67,28 @@ def get_optional_user(
     if not creds:
         return None
     payload = decode_token(creds.credentials)
-    user_id = int(payload.get("sub", 0))
+    try:
+        user_id = int(payload.get("sub", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    # Revoked by logout / password change: tokens issued before carry an older version
+    if int(payload.get("ver", 0)) != int(user.token_version or 0):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has ended. Please sign in again.")
+    if not getattr(user, "is_active", True):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is deactivated. Contact administrator.")
+    if is_demo_account(user.email) and not ENABLE_DEMO_LOGIN:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Demo accounts are disabled on this server")
     return user
+
+
+DEMO_EMAIL_DOMAIN = "@talentlens.demo"
+
+
+def is_demo_account(email: str) -> bool:
+    return (email or "").lower().endswith(DEMO_EMAIL_DOMAIN)
 
 
 def get_current_user(user: Optional[User] = Depends(get_optional_user)) -> User:
@@ -82,5 +105,21 @@ def require_role(*roles: str):
                 detail=f"Requires role: {', '.join(roles)}",
             )
         return user
+
+    return _guard
+
+
+def require_verified(user: User = Depends(get_current_user)) -> User:
+    """Blocks unverified accounts from actions others can see (applying, posting jobs) when
+    REQUIRE_EMAIL_VERIFICATION is on. Demo accounts are treated as verified."""
+    if config.REQUIRE_EMAIL_VERIFICATION and not user.email_verified and not is_demo_account(user.email):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Please verify your e-mail address first (Settings → Verify e-mail).")
+    return user
+
+
+def require_verified_role(*roles: str):
+    def _guard(user: User = Depends(require_role(*roles))) -> User:
+        return require_verified(user)
 
     return _guard

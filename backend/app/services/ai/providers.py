@@ -53,24 +53,38 @@ class BaseProvider:
     def _request(self, system: str, user: str, schema: Optional[dict], max_tokens: int, temperature: float) -> LLMResult:
         raise NotImplementedError
 
-    def generate(self, system: str, user: str, schema: Optional[dict] = None, max_tokens: int = 1200, temperature: float = 0.3) -> LLMResult:
-        """Call the provider with retries (exponential backoff + jitter) on retryable failures."""
+    def generate(self, system: str, user: str, schema: Optional[dict] = None, max_tokens: int = 1200,
+                 temperature: float = 0.3, deadline: Optional[float] = None) -> LLMResult:
+        """Call the provider with retries (exponential backoff + jitter) on retryable failures.
+
+        deadline: time.monotonic() value after which no new attempt starts; each attempt's HTTP
+        timeout is also shortened so the whole call ends by then."""
         last: Optional[ProviderError] = None
+        base_timeout = self.timeout
         for attempt in range(self.max_retries + 1):
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining < 2.0:
+                    last = last or ProviderError("time budget exhausted", retryable=False, status="timeout")
+                    break
+                self.timeout = max(1.0, min(base_timeout, remaining))
             t0 = time.perf_counter()
             try:
                 res = self._request(system, user, schema, max_tokens, temperature)
                 res.latency_ms = int((time.perf_counter() - t0) * 1000)
                 res.attempts = attempt + 1
+                self.timeout = base_timeout
                 return res
             except ProviderError as exc:
                 last = exc
                 if not exc.retryable or attempt == self.max_retries:
                     break
-                wait = exc.__dict__.get("retry_after") or (0.6 * (2 ** attempt) + random.uniform(0, 0.3))
-                time.sleep(min(float(wait), 8.0))
-        assert last is not None
-        raise last
+                wait = min(float(exc.__dict__.get("retry_after") or (0.6 * (2 ** attempt) + random.uniform(0, 0.3))), 8.0)
+                if deadline is not None and time.monotonic() + wait > deadline - 2.0:
+                    break  # waiting would blow the budget: let the caller fall back instead
+                time.sleep(wait)
+        self.timeout = base_timeout
+        raise last or ProviderError("no attempt was made", retryable=False)
 
 
 def _http_error(resp: requests.Response) -> ProviderError:

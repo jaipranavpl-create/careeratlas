@@ -34,14 +34,81 @@ def get_spacy_nlp():
     return _SPACY_NLP
 
 
+class ResumeFileError(ValueError):
+    """A problem with an uploaded file. The message is safe to show to the user."""
+
+
+# DOCX is a zip: bound the decompressed size so a small upload cannot expand into gigabytes
+DOCX_MAX_UNCOMPRESSED = 40 * 1024 * 1024
+DOCX_MAX_ENTRIES = 2000
+DOCX_MAX_RATIO = 200
+
+
+def _check_docx_zip(content: bytes) -> None:
+    import zipfile
+
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(content))
+    except zipfile.BadZipFile:
+        raise ResumeFileError("This DOCX file is damaged or not a real Word document.") from None
+    infos = zf.infolist()
+    if len(infos) > DOCX_MAX_ENTRIES:
+        raise ResumeFileError("This DOCX file has too many internal parts to process safely.")
+    total = sum(i.file_size for i in infos)
+    packed = max(1, sum(i.compress_size for i in infos))
+    if total > DOCX_MAX_UNCOMPRESSED or total / packed > DOCX_MAX_RATIO:
+        raise ResumeFileError("This DOCX file expands to an unsafe size and was rejected.")
+    if "word/document.xml" not in {i.filename for i in infos}:
+        raise ResumeFileError("This file is not a Word document (no document body found).")
+
+
 def extract_text_from_file(filename: str, content: bytes) -> str:
+    """Extract plain text from a PDF, DOCX or TXT resume.
+
+    Raises ResumeFileError (user-safe message) for encrypted, damaged, oversized or empty
+    files. Output is capped at MAX_RESUME_CHARS characters."""
+    from .. import config
+
     ext = (filename.rsplit(".", 1)[-1] if "." in filename else "").lower()
+    max_chars = config.MAX_RESUME_CHARS
     if ext == "pdf":
-        reader = PdfReader(io.BytesIO(content))
-        pages = [page.extract_text() or "" for page in reader.pages]
+        try:
+            reader = PdfReader(io.BytesIO(content))
+            if reader.is_encrypted:
+                # many "protected" PDFs only restrict editing and open with an empty password
+                try:
+                    if not reader.decrypt(""):
+                        raise ResumeFileError("This PDF is password-protected. Remove the password and upload it again.")
+                except ResumeFileError:
+                    raise
+                except Exception:
+                    raise ResumeFileError("This PDF is password-protected. Remove the password and upload it again.") from None
+            n = len(reader.pages)
+        except ResumeFileError:
+            raise
+        except Exception:
+            raise ResumeFileError("This PDF is damaged or could not be read. Try exporting it again or upload a DOCX.") from None
+        if n > config.MAX_PDF_PAGES:
+            raise ResumeFileError(f"This PDF has {n} pages. Resumes longer than {config.MAX_PDF_PAGES} pages are not accepted.")
+        pages, size = [], 0
+        for page in reader.pages:
+            try:
+                t = page.extract_text() or ""
+            except Exception:
+                t = ""  # one bad page should not lose the rest
+            pages.append(t)
+            size += len(t)
+            if size > max_chars:
+                break
         text = "\n".join(pages)
+        if not text.strip():
+            raise ResumeFileError("No text found in this PDF. It may be a scanned image; upload a text-based PDF or DOCX.")
     elif ext == "docx":
-        doc = Document(io.BytesIO(content))
+        _check_docx_zip(content)
+        try:
+            doc = Document(io.BytesIO(content))
+        except Exception:
+            raise ResumeFileError("This DOCX file is damaged or could not be read.") from None
         parts = [p.text for p in doc.paragraphs if p.text]
         for table in doc.tables:
             for row in table.rows:
@@ -54,7 +121,8 @@ def extract_text_from_file(filename: str, content: bytes) -> str:
             text = content.decode("utf-8")
         except UnicodeDecodeError:
             text = content.decode("latin-1", errors="ignore")
-    text = text.replace("\r", "")
+    text = text[:max_chars]
+    text = text.replace("\r", "").replace("\x00", "")
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 

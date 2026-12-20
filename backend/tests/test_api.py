@@ -8,12 +8,15 @@ from fastapi.testclient import TestClient
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # Use an isolated test SQLite database
-TEST_DB = BACKEND_DIR / "test_talentlens.db"
-if TEST_DB.exists():
-    TEST_DB.unlink()
-os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
+import _testdb  # noqa: E402
+
+TEST_DB = _testdb.configure("test_talentlens")  # SQLite by default; TEST_DATABASE_URL for local PostgreSQL
+import tempfile  # noqa: E402
+
+os.environ.setdefault("LOCAL_UPLOAD_DIR", tempfile.mkdtemp(prefix="careeratlas-test-uploads-"))
 
 from app.database import engine  # noqa: E402
 from app.main import app  # noqa: E402
@@ -176,8 +179,14 @@ def run_all_tests():
         auto_sl = client.post(f"/api/recruiter/jobs/{custom_job_id}/auto-shortlist", headers=rec_hdr)
         assert auto_sl.status_code == 200
 
-        # Update candidate's status as recruiter and verify candidate's application tracker updates
+        # Update candidate's status as recruiter and verify candidate's application tracker updates.
+        # Privacy model: a recruiter only sees (and can move) candidates who applied to their job
+        # or opted in to discovery, so the candidate applies first.
         cand_prof_id = client.get("/api/profile", headers=cand_hdr).json()["profile"]["id"]
+        hidden = client.patch(f"/api/recruiter/jobs/{custom_job_id}/candidates/{cand_prof_id}/status",
+                              headers=rec_hdr, json={"status": "Interview"})
+        assert hidden.status_code == 404, hidden.text  # not an applicant, not discoverable
+        assert client.post("/api/applications", headers=cand_hdr, json={"kind": "private", "jobId": custom_job_id}).status_code == 201
         st_upd = client.patch(
             f"/api/recruiter/jobs/{custom_job_id}/candidates/{cand_prof_id}/status",
             headers=rec_hdr,
@@ -270,8 +279,7 @@ def run_all_tests():
         assert client.delete(f"/api/admin/sources/{src_c.json()['source']['id']}", headers=adm_hdr).status_code == 200
 
     engine.dispose()
-    if TEST_DB.exists():
-        TEST_DB.unlink()
+    _testdb.cleanup(TEST_DB)
     print("ALL_BACKEND_TESTS_PASSED")
 
 

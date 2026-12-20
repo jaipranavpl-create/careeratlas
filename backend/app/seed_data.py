@@ -12,9 +12,44 @@ from .models import (
     User,
     UserPreference,
 )
+from .config import ENABLE_DEMO_LOGIN
 from .security import hash_password
 from .services.catalog import get_bundle
 from .services.nlp_parser import parse_resume
+
+
+# Rules that are shown in the Admin console but are fixed in code. Saving a new value would
+# silently have no effect, so the API refuses it with this explanation instead.
+READ_ONLY_RULES = {
+    "matching_weights": "Match weights are fixed in code (services/matcher.py) because they were chosen and "
+                        "checked on the evaluation sets. Change them there and re-run eval/run_match_eval.py.",
+    "seniority_thresholds": "Seniority thresholds are fixed in code (nlp_parser.cand_level). Change them there "
+                            "and re-run the tests.",
+}
+
+
+def sync_rules(db: Session) -> None:
+    """Make the stored rules match what the engine actually uses, and load the editable ones."""
+    import logging
+
+    from .services import matcher
+
+    log = logging.getLogger("careeratlas.seed")
+    mw = db.query(EligibilityRule).filter(EligibilityRule.rule_key == "matching_weights").first()
+    if mw:
+        mw.value_json = json.dumps(matcher.current_weights())
+        mw.description = "Read-only. Weighting of skill overlap, semantic similarity, degree fit and experience fit in the private-job match score."
+    st = db.query(EligibilityRule).filter(EligibilityRule.rule_key == "seniority_thresholds").first()
+    if st:
+        st.description = "Read-only. Minimum years of experience used to map candidate seniority levels (Entry to MD/CEO/CXO)."
+    cr = db.query(EligibilityRule).filter(EligibilityRule.rule_key == "category_relaxation").first()
+    if cr:
+        try:
+            matcher.set_relaxation(json.loads(cr.value_json or "{}"))
+        except ValueError as exc:
+            log.error("Stored category_relaxation rule is invalid (%s); using defaults", exc)
+            matcher.set_relaxation(matcher.DEFAULT_RELAXATION)
+    db.commit()
 
 
 def degree_bucket(deg_id: str, level: float) -> str:
@@ -47,7 +82,7 @@ def seed_database(db: Session) -> None:
         ("Demo Recruiter", "recruiter@talentlens.demo", "recruiter"),
         ("Demo Admin", "admin@talentlens.demo", "admin"),
     ]
-    for name, email, role in demo_users:
+    for name, email, role in (demo_users if ENABLE_DEMO_LOGIN else []):
         u = db.query(User).filter(User.email == email).first()
         if not u:
             u = User(
@@ -56,6 +91,7 @@ def seed_database(db: Session) -> None:
                 password_hash=hash_password("demo1234"),
                 role=role,
                 is_active=True,
+                email_verified=True,
             )
             db.add(u)
             db.flush()
@@ -175,6 +211,7 @@ def seed_database(db: Session) -> None:
             db.add(s)
 
     db.commit()
+    sync_rules(db)
 
 
 def seed_govt_jobs(db: Session) -> None:

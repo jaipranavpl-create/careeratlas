@@ -21,6 +21,7 @@ def user_to_dict(u: User) -> dict:
         "email": u.email,
         "role": u.role,
         "is_active": bool(getattr(u, "is_active", True)),
+        "email_verified": bool(getattr(u, "email_verified", False)),
         "created_at": u.created_at.isoformat() if u.created_at else None,
     }
 
@@ -31,7 +32,9 @@ def preferences_to_dict(pref: UserPreference) -> dict:
         "email_notifications": pref.email_notifications,
         "job_alerts": pref.job_alerts,
         "application_updates": pref.application_updates,
-        "profile_visible": pref.profile_visible,
+        # discoverable only with a recorded opt-in (see models.UserPreference)
+        "profile_visible": bool(pref.profile_visible and pref.discoverable_at),
+        "discoverable_at": pref.discoverable_at.isoformat() if getattr(pref, "discoverable_at", None) else None,
         "allow_recruiter_contact": pref.allow_recruiter_contact,
         "ai_consent": bool(getattr(pref, "ai_consent", False)),
         "ai_consent_at": pref.ai_consent_at.isoformat() if getattr(pref, "ai_consent_at", None) else None,
@@ -59,8 +62,40 @@ def profile_to_dict(p: CandidateProfile) -> dict:
         "exec": p.exec_flag,
         "words": p.words,
         "details": json.loads(getattr(p, "details_json", None) or "{}"),
+        "resumeFile": ({"name": p.resume_file_name, "type": p.resume_file_type, "size": p.resume_file_size}
+                       if getattr(p, "resume_file_key", None) else None),
         "seniority": cand_level(p.years, p.exec_flag),
     }
+
+
+# Fields a recruiter never receives: protected characteristics that must not influence private
+# hiring decisions (age, reservation category, disability) and the internal user id.
+_RECRUITER_HIDDEN = ("age", "category", "pwd", "userId")
+
+
+def recruiter_profile_view(p: CandidateProfile, relation: str, contact_allowed: bool) -> dict:
+    """What a recruiter may see of one candidate.
+
+    relation: "applicant" (applied to this recruiter's job), "discoverable" (opted in to
+    discovery) or "sample" (synthetic demo profile). Contact details are shown for applicants,
+    and for discoverable candidates only if they allow recruiter contact."""
+    d = profile_to_dict(p)
+    for k in _RECRUITER_HIDDEN:
+        d.pop(k, None)
+    if relation == "discoverable":
+        # opted in to discovery, not to sharing the full resume: parsed summary only
+        d["resume_text"] = ""
+        if not contact_allowed:
+            d["email"] = ""
+            d["phone"] = ""
+    det = d.get("details") or {}
+    for k in ("dob", "address", "contact", "links"):
+        det.pop(k, None)
+    d["relation"] = relation
+    d["contactVisible"] = bool(d.get("email") or d.get("phone"))
+    if relation != "applicant":
+        d["resumeFile"] = None
+    return d
 
 
 def private_job_to_dict(j: PrivateJob) -> dict:

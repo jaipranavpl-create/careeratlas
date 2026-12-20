@@ -12,9 +12,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;550;600;650;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=2" />
   <style>.skip-link{position:absolute;left:12px;top:-80px;z-index:200}.skip-link:focus{top:12px}</style>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <!-- Icons: lucide 0.460.0 (ISC), self-hosted so no third-party script runs on the page.
+       PDF/DOCX parsing happens on the server; pdf.js and mammoth are no longer loaded. -->
+  <script src="assets/vendor/lucide-0.460.0.min.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#root" onclick="event.preventDefault();document.getElementById('root').focus()">Skip to content</a>
@@ -25,7 +25,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js?v=2"></script>
-  <script src="app.js?v=3"></script>
-  <script src="views.js?v=4"></script>
+  <script src="app.js?v=5"></script>
+  <script src="views.js?v=6"></script>
 </body>
 </html>

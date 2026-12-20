@@ -11,6 +11,33 @@ from .nlp_parser import cand_level
 W_SKILL, W_SEM, W_DEG, W_EXP = 0.30, 0.50, 0.10, 0.10
 SENIORITY_PENALTY = 8
 
+# Upper-age relaxation for government posts, in years. Loaded from the admin-editable
+# "category_relaxation" eligibility rule at startup and whenever an admin saves it.
+DEFAULT_RELAXATION = {"OBC": 3, "SC": 5, "ST": 5, "PwBD": 10}
+_RELAXATION = dict(DEFAULT_RELAXATION)
+
+
+def set_relaxation(rule_value: dict) -> dict:
+    """Validate and apply the category relaxation rule. Raises ValueError on bad input."""
+    if not isinstance(rule_value, dict):
+        raise ValueError("category_relaxation must be an object such as {\"OBC\": 3, \"SC\": 5, \"ST\": 5, \"PwBD\": 10}")
+    clean = {}
+    for k in ("OBC", "SC", "ST", "PwBD"):
+        v = rule_value.get(k, 0)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 15 or int(v) != v:
+            raise ValueError(f"category_relaxation.{k} must be a whole number of years between 0 and 15")
+        clean[k] = int(v)
+    unknown = set(rule_value) - set(clean)
+    if unknown:
+        raise ValueError("Unknown keys in category_relaxation: " + ", ".join(sorted(map(str, unknown))))
+    _RELAXATION.clear()
+    _RELAXATION.update(clean)
+    return dict(clean)
+
+
+def current_weights() -> dict:
+    return {"skills": W_SKILL, "semantic": W_SEM, "degree": W_DEG, "experience": W_EXP}
+
 
 def get_sbert_model():
     """Backward-compatible accessor used by /api/health."""
@@ -143,6 +170,26 @@ def eval_private(profile: dict, job: dict, semantic_sim: Optional[float] = None)
     }
     components["seniority"] = {"gap": gap, "penalty": -penalty}
 
+    # Mandatory eligibility is decided by rules ONLY and reported separately from the
+    # similarity score: a high score never makes an ineligible candidate eligible.
+    mandatory = [{
+        "rule": "professional_degree",
+        "applies": strict,
+        "passed": deg_ok or not strict,
+        "detail": ("Role requires one of its listed professional degrees" if strict else "No regulated degree requirement"),
+    }]
+    advisory = [
+        {"rule": "preferred_degree", "passed": deg_ok, "detail": "Holds a preferred qualification" if deg_ok else "Not in the preferred list"},
+        {"rule": "min_experience", "passed": y >= need, "detail": f"{y:g} of {need:g} years"},
+        {"rule": "seniority", "passed": gap < 2, "detail": f"Profile is {gap} level(s) from the role" if gap else "Same level"},
+    ]
+    eligibility = {
+        "eligible": all(m["passed"] for m in mandatory),
+        "mandatory": mandatory,
+        "advisory": advisory,
+        "note": "Eligibility is rule-based and independent of the match score.",
+    }
+
     bucket = "none"
     if strict and not deg_ok:
         bucket = "none"
@@ -164,7 +211,31 @@ def eval_private(profile: dict, job: dict, semantic_sim: Optional[float] = None)
         "components": components,
         "missingSkills": missing,
         "explanation": explanation,
+        "eligibility": eligibility,
     }
+
+
+def _sim_in_corpus(query: str, target: str, corpus: Optional[list[str]]) -> float:
+    """Similarity of query vs target. With TF-IDF the IDF weights are fitted on the batch, so
+    the value depends on the other texts; passing the same corpus the candidate's Matches page
+    used (all jobs) reproduces exactly the number the candidate was shown."""
+    docs = list(corpus or [])
+    if target not in docs:
+        docs.append(target)
+    sims, _ = batch_semantic_similarity(query, docs)
+    return sims[docs.index(target)]
+
+
+def score_private(profile: dict, job: dict, all_jobs: Optional[list[dict]] = None) -> dict:
+    """eval_private with semantic similarity computed against the same corpus as /api/matches
+    (pass all private jobs), so a stored application score equals the score the candidate saw."""
+    corpus = [private_job_text(j) for j in all_jobs] if all_jobs else None
+    return eval_private(profile, job, _sim_in_corpus(profile_semantic_text(profile), private_job_text(job), corpus))
+
+
+def score_govt(profile: dict, g: dict, all_govt: Optional[list[dict]] = None) -> dict:
+    corpus = [govt_job_text(x) for x in all_govt] if all_govt else None
+    return eval_govt(profile, g, _sim_in_corpus(profile_semantic_text(profile), govt_job_text(g), corpus))
 
 
 def eval_govt(profile: dict, g: dict, semantic_sim: Optional[float] = None) -> dict:
@@ -178,11 +249,11 @@ def eval_govt(profile: dict, g: dict, semantic_sim: Optional[float] = None) -> d
     qual_min = float(qual.get("min", 0) or 0)
     q_ok = (has_any and (not need_all or cand_deg_level >= qual_min)) if qual_any else (cand_deg_level >= qual_min)
 
-    cat_relax_map = {"OBC": 3, "SC": 5, "ST": 5}
     category = profile.get("category", "General")
     pwd = bool(profile.get("pwd", False))
     no_relax = bool(g.get("noRelax", False))
-    relax = 0 if no_relax else (cat_relax_map.get(category, 0) + (10 if pwd else 0))
+    cat_relax = _RELAXATION.get(category, 0) if category in ("OBC", "SC", "ST") else 0
+    relax = 0 if no_relax else (cat_relax + (_RELAXATION.get("PwBD", 0) if pwd else 0))
 
     age_range = g.get("age", [18, 30])
     max_age = int(age_range[1]) + relax
@@ -221,6 +292,15 @@ def eval_govt(profile: dict, g: dict, semantic_sim: Optional[float] = None) -> d
         "reasons": reasons,
         "missingSkills": [d["s"] for d in sm["detail"] if d["st"] == "miss"],
         "rule": "deterministic: qualification + age limit with category/PwBD relaxation",
+        "eligibility": {
+            "eligible": q_ok and age_ok,
+            "mandatory": [
+                {"rule": "qualification", "passed": q_ok, "detail": qual.get("text", "")},
+                {"rule": "age_limit", "passed": age_ok,
+                 "detail": (f"{age_range[0]}–{max_age} (incl. {relax} yrs relaxation)" if age_known else "Age not on profile: verify yourself")},
+            ],
+            "note": "Eligibility follows the notification's rules and is independent of the match score.",
+        },
     }
 
 

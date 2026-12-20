@@ -1,0 +1,14 @@
+{
+  "name": "careeratlas-e2e",
+  "private": true,
+  "description": "Browser end-to-end tests for CareerAtlas (Chromium, Firefox, WebKit, mobile viewports)",
+  "scripts": {
+    "test": "playwright test",
+    "test:desktop": "playwright test --project=chromium-desktop --project=firefox-desktop --project=webkit-desktop",
+    "test:mobile": "playwright test --project=mobile-chrome --project=mobile-safari --project=tablet-safari",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

@@ -9,11 +9,11 @@ from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-TEST_DB = BACKEND_DIR / "test_ai.db"
-if TEST_DB.exists():
-    TEST_DB.unlink()
-os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
+import _testdb  # noqa: E402
+
+TEST_DB = _testdb.configure("test_ai")  # SQLite by default; TEST_DATABASE_URL for local PostgreSQL
 os.environ["AI_PROVIDER"] = "mock"
 os.environ["AI_FALLBACK_PROVIDER"] = ""
 os.environ["AI_USER_PER_MINUTE"] = "100"
@@ -184,6 +184,5 @@ if __name__ == "__main__":
         api_tests()
     finally:
         engine.dispose()
-        if TEST_DB.exists():
-            TEST_DB.unlink()
+        _testdb.cleanup(TEST_DB)
     print("ALL_AI_TESTS_PASSED")

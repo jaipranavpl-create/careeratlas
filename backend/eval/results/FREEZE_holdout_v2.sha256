@@ -1,0 +1,11 @@
+# Code freeze for held-out v2 evaluation
+# recorded: 2026-12-18T06:23:19Z BEFORE eval/holdout_v2.py was written
+# git HEAD: ec94c970f46dce28608707332e788ed1dfd15a92 (+ uncommitted working tree)
+83aef4bdebd7374dc7a203d15532b0a3cec021fc672c3059a8506f6c4906ca6a *app/services/nlp_parser.py
+a3da7b5a0e4482f3d7d9d9f6dc914152b806bf52e27f6247636aa1485b689904 *app/services/catalog.py
+6805bd1f4dd4bec56e2a69309f79e81902223c192a205dc6db88104a837f70ca *app/services/resume_entities.py
+8817db5f14bde672861a6a253506e3e4341eabdfbd61fb6962fc822c01594d91 *app/services/matcher.py
+d1de5edbb42b561c47bfacd17c93fd7ec3d7c3fa05774fcac42cab724b94ec30 *app/services/semantic.py
+9d40411f7ed2602b38b495994c5a5fe40157e7cbafb32456156f5d55ac93c66a *app/data_bundle.json
+fb6b3956c5c9c60301557bc02adf50e818f6cb50b9f50e08abac0a76bab7c4c7 *eval/run_parse_eval.py
+fbaec28e11d68e227f9c4efa47afe165c06574651186188e2d755350fd3bdb1f *eval/run_match_eval.py

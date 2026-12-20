@@ -615,24 +615,24 @@ function openAuthModal(mode = "login") {
       <button class="btn ghost" style="width:100%;margin-bottom:14px" onclick="requestResetCode()">${icon("mail")} Request verification code</button>
       ${UI.resetCodeHint ? `<div class="notice info" style="margin-bottom:14px">${icon("info")}<span>Development mode — verification code: <b>${esc(UI.resetCodeHint)}</b></span></div>` : ""}
       <div class="field"><label for="fp_code">Verification code</label><input id="fp_code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code"></div>
-      <div class="field"><label for="fp_newpass">New password</label><input id="fp_newpass" type="password" autocomplete="new-password" placeholder="Minimum 6 characters"></div>
+      <div class="field"><label for="fp_newpass">New password</label><input id="fp_newpass" type="password" autocomplete="new-password" placeholder="Minimum 8 characters"></div>
       <button class="btn" style="width:100%" onclick="submitResetPassword()">Update password</button>
     ` : `
       <h2>${isReg ? "Build your <em class='accent-word'>career</em> profile" : "Welcome <em class='accent-word'>back</em>"}</h2>
       <p class="small muted" style="margin-top:0;margin-bottom:20px">${isReg ? "Choose your role to unlock tailored matching, eligibility and screening tools." : "Sign in to your saved resume, matches and applications."}</p>
       ${isReg ? `<div class="field"><label for="au_name">Full name</label><input id="au_name" autocomplete="name" placeholder="e.g. Priya Sharma"></div>` : ""}
       <div class="field"><label for="au_email">Email</label><input id="au_email" type="email" autocomplete="email" placeholder="you@example.com"></div>
-      <div class="field"><label for="au_pass">Password</label><input id="au_pass" type="password" autocomplete="${isReg ? "new-password" : "current-password"}" placeholder="Minimum 6 characters" onkeydown="if(event.key==='Enter')submitAuth()"></div>
+      <div class="field"><label for="au_pass">Password</label><input id="au_pass" type="password" autocomplete="${isReg ? "new-password" : "current-password"}" placeholder="Minimum 8 characters" onkeydown="if(event.key==='Enter')submitAuth()"></div>
       ${isReg ? `
         <div class="field"><label for="au_role">I am a</label>
           <select id="au_role">
             <option value="candidate">Candidate — job matching, skill gaps & roadmap</option>
-            <option value="recruiter">Recruiter — job postings & candidate ranking</option>
+            ${recruiterSignupEnabled() ? `<option value="recruiter">Recruiter — job postings & candidate ranking</option>` : ""}
           </select>
         </div>` : ""}
       <button class="btn lg" style="width:100%;margin-top:4px" onclick="submitAuth()">${isReg ? "Create account" : "Sign in"} ${icon("arrow-right", "icon-arrow")}</button>
       ${!isReg ? `<div style="margin-top:10px;text-align:right"><button class="btn text sm" onclick="openAuthModal('forgot')">Forgot password?</button></div>` : ""}
-      <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:18px">
+      ${demoEnabled() ? `<div style="border-top:1px solid var(--line);margin-top:20px;padding-top:18px">
         <div class="eyebrow-text" style="margin-bottom:10px">Or explore a demo workspace</div>
         <div class="row" style="gap:8px">
           <button class="btn soft sm" style="flex:1" onclick="demoLogin('candidate')">Candidate</button>
@@ -640,7 +640,7 @@ function openAuthModal(mode = "login") {
           <button class="btn soft sm" style="flex:1" onclick="demoLogin('admin')">Admin</button>
         </div>
         <p class="tiny muted" style="margin:10px 0 0">Demo workspaces are shared sample accounts — don't store personal data in them.</p>
-      </div>
+      </div>` : ""}
     `}
   `, false, isForgot ? "Reset password" : isReg ? "Create account" : "Sign in");
 }
@@ -674,7 +674,16 @@ async function submitAuth() {
   }
 }
 
+// Demo workspaces exist only when the server enables them (never in production)
+function demoEnabled() { return !(API_STATE.health && API_STATE.health.demoLogin === false); }
+function recruiterSignupEnabled() { return !(API_STATE.health && API_STATE.health.recruiterSignup === false); }
+
 async function demoLogin(role, targetRoute) {
+  if (!demoEnabled()) {
+    openAuthModal("register");
+    toast("Create a free account to continue");
+    return;
+  }
   try {
     const auth = await apiFetch("/api/auth/demo-login", { method: "POST", json: { role } });
     setToken(auth.access_token);
@@ -714,8 +723,8 @@ async function submitResetPassword() {
   const email = ($("#fp_email")?.value || "").trim();
   const reset_code = ($("#fp_code")?.value || "").trim();
   const new_password = $("#fp_newpass")?.value || "";
-  if (!email || !reset_code || new_password.length < 6) {
-    return toast("Please enter email, verification code and a 6+ character password.");
+  if (!email || !reset_code || new_password.length < 8) {
+    return toast("Please enter email, verification code and an 8+ character password.");
   }
   try {
     await apiFetch("/api/auth/reset-password", { method: "POST", json: { email, reset_code, new_password } });
@@ -728,6 +737,8 @@ async function submitResetPassword() {
 }
 
 function logoutUser() {
+  // revoke the token server-side (apiFetch reads the token before its first await)
+  if (getToken()) apiFetch("/api/auth/logout", { method: "POST" }).catch(() => {});
   setToken("");
   S.user = null;
   S.profile = null;
@@ -782,11 +793,11 @@ function renderTopbar() {
           <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);go('${homeRouteFor(S.role)}')">${icon("layout-dashboard")} Dashboard</button>
           <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);go('settings')">${icon("settings")} Account settings</button>
           <a class="menu-item" role="menuitem" href="/docs" target="_blank" rel="noopener">${icon("book-open")} API documentation</a>
-          <div class="menu-sep"></div>
+          ${demoEnabled() ? `<div class="menu-sep"></div>
           <div class="eyebrow-text" style="padding:4px 10px 6px">Switch demo workspace</div>
           <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);demoLogin('candidate')">${icon("user-round")} Candidate</button>
           <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);demoLogin('recruiter')">${icon("briefcase")} Recruiter</button>
-          <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);demoLogin('admin')">${icon("shield")} Admin</button>
+          <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);demoLogin('admin')">${icon("shield")} Admin</button>` : ""}
           <div class="menu-sep"></div>
           <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);logoutUser()">${icon("log-out")} Sign out</button>
         </div>
@@ -1051,7 +1062,7 @@ function pHome() {
             <li>${icon("check")} One-click shortlisting and side-by-side resume comparison</li>
             <li>${icon("check")} Status changes sync straight to each candidate's tracker</li>
           </ul>
-          <button class="btn lime" onclick="demoLogin('recruiter','recruiter')">Open recruiter workspace ${icon("arrow-right", "icon-arrow")}</button>
+          <button class="btn lime" onclick="${demoEnabled() ? "demoLogin('recruiter','recruiter')" : "openAuthModal('register')"}">${demoEnabled() ? "Open recruiter workspace" : "Create a recruiter account"} ${icon("arrow-right", "icon-arrow")}</button>
         </div>
       </div>
     </section>
@@ -1086,9 +1097,10 @@ function pHome() {
           </div>
           <div>
             <h4>Workspaces</h4>
-            <a href="javascript:void(0)" onclick="demoLogin('candidate','overview')">Candidate demo</a>
+            ${demoEnabled() ? `<a href="javascript:void(0)" onclick="demoLogin('candidate','overview')">Candidate demo</a>
             <a href="javascript:void(0)" onclick="demoLogin('recruiter','recruiter')">Recruiter demo</a>
-            <a href="javascript:void(0)" onclick="demoLogin('admin','admin')">Admin demo</a>
+            <a href="javascript:void(0)" onclick="demoLogin('admin','admin')">Admin demo</a>` : `<a href="javascript:void(0)" onclick="openAuthModal('register')">Create an account</a>
+            <a href="javascript:void(0)" onclick="openAuthModal('login')">Sign in</a>`}
           </div>
           <div>
             <h4>Resources</h4>
@@ -1112,6 +1124,7 @@ function buildMyProfile() {
 }
 
 async function startResumeAnalysis() {
+  if (!S.user && API_STATE.online && !demoEnabled()) { openAuthModal("register"); return; }
   if (!S.user && API_STATE.online) {
     await demoLogin("candidate", "analyze");
     return;

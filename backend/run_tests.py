@@ -30,6 +30,7 @@ SUITES = [
     ("test_ai.py", "ALL_AI_TESTS_PASSED"),
     ("test_storage_security.py", "ALL_STORAGE_SECURITY_TESTS_PASSED"),
     ("test_backend_audit.py", "ALL_BACKEND_AUDIT_TESTS_PASSED"),
+    ("test_kb.py", "ALL_KB_TESTS_PASSED"),
     ("test_frontend_static.py", "ALL_FRONTEND_STATIC_TESTS_PASSED"),
 ]
 SAFE_ENV_DROP = (

@@ -1,0 +1,256 @@
+{
+ "skills": {
+  "count": 174,
+  "synonym_shared_by_multiple_skills": {
+   "gcp": [
+    "clinical research",
+    "gcp"
+   ]
+  },
+  "near_duplicate_names": {
+   "c": [
+    "c++",
+    "c",
+    "c#"
+   ]
+  },
+  "with_category": 0
+ },
+ "degrees": {
+  "count": 47,
+  "levels": {
+   "1": 1,
+   "2": 4,
+   "2.5": 3,
+   "3": 25,
+   "3.5": 2,
+   "4": 10,
+   "4.5": 1,
+   "5": 1
+  },
+  "groups": {
+   "School": 4,
+   "Diploma / Vocational": 4,
+   "Engineering": 10,
+   "Computer Applications": 1,
+   "Science": 3,
+   "Medical & Health": 5,
+   "Commerce & Management": 3,
+   "Arts & Humanities": 3,
+   "Law": 1,
+   "Education": 1,
+   "Postgraduate": 8,
+   "Professional": 3,
+   "Doctorate": 1
+  },
+  "ids": [
+   "10th",
+   "12th_sci",
+   "12th_com",
+   "12th_arts",
+   "iti",
+   "diploma_eng",
+   "deled",
+   "dpharm",
+   "btech_cse",
+   "btech_it",
+   "btech_aids",
+   "btech_ece",
+   "btech_eee",
+   "btech_mech",
+   "btech_civil",
+   "btech_chem",
+   "btech_aero",
+   "barch",
+   "bca",
+   "bsc_cs",
+   "bsc",
+   "bsc_agri",
+   "bsc_nursing",
+   "mbbs",
+   "bds",
+   "bpharm",
+   "bpt",
+   "bcom",
+   "bba",
+   "ba",
+   "bjmc",
+   "bdes",
+   "bhm",
+   "llb",
+   "bed",
+   "mtech",
+   "mca",
+   "msc",
+   "mcom",
+   "mba",
+   "ma",
+   "llm",
+   "md",
+   "ca",
+   "cs",
+   "cma",
+   "phd"
+  ],
+  "dup_names": [],
+  "with_specialisation_field": 0,
+  "with_source": 0
+ },
+ "roles": {
+  "count": 84,
+  "dup_titles": [],
+  "with_salary": 84,
+  "with_source": 0
+ },
+ "private_jobs": {
+  "count": 316,
+  "distinct_titles": 84,
+  "companies": 45,
+  "with_salary": 316,
+  "with_openings_field": 316,
+  "with_posted_field": 316,
+  "with_source": 0,
+  "note": "generated: role template x company; not real vacancies"
+ },
+ "govt_jobs": {
+  "count": 48,
+  "orgs": {
+   "UPSC": 8,
+   "SSC": 5,
+   "IBPS": 4,
+   "SBI": 1,
+   "Reserve Bank of India": 2,
+   "NABARD": 1,
+   "SEBI": 1,
+   "LIC": 1,
+   "Railway Recruitment Board": 4,
+   "ISRO": 1,
+   "DRDO (RAC)": 1,
+   "NIELIT / NIC": 1,
+   "Maharatna PSUs": 1,
+   "Indian Air Force": 1,
+   "Indian Navy": 1,
+   "Indian Army": 1,
+   "State Public Service Commissions": 1,
+   "State Police Recruitment Boards": 1,
+   "Kendriya / Navodaya Vidyalaya": 2,
+   "Kendriya Vidyalaya": 1,
+   "NTA / Universities": 1,
+   "AIIMS": 1,
+   "Central & State Health Services": 1,
+   "State High Courts / PSCs": 1,
+   "Food Corporation of India": 1,
+   "India Post": 1,
+   "CAG / PSUs": 1,
+   "Airports Authority of India": 1,
+   "CSIR Labs": 1
+  },
+  "with_vacancy_count": 48,
+  "with_source_url": 0,
+  "with_notification_year": 0,
+  "with_last_verified": 0,
+  "age_ranges": [
+   [
+    16,
+    19
+   ],
+   [
+    18,
+    23
+   ],
+   [
+    18,
+    25
+   ],
+   [
+    18,
+    27
+   ],
+   [
+    18,
+    28
+   ],
+   [
+    18,
+    30
+   ],
+   [
+    18,
+    32
+   ],
+   [
+    18,
+    33
+   ],
+   [
+    18,
+    35
+   ],
+   [
+    18,
+    40
+   ],
+   [
+    20,
+    24
+   ],
+   [
+    20,
+    25
+   ],
+   [
+    20,
+    26
+   ],
+   [
+    20,
+    27
+   ],
+   [
+    20,
+    28
+   ],
+   [
+    20,
+    30
+   ],
+   [
+    21,
+    28
+   ],
+   [
+    21,
+    30
+   ],
+   [
+    21,
+    32
+   ],
+   [
+    21,
+    35
+   ],
+   [
+    21,
+    37
+   ],
+   [
+    21,
+    65
+   ]
+  ],
+  "dup_names": []
+ },
+ "referential": {
+  "private_job_degree_ids_not_in_DEGREES": [],
+  "private_job_skills_not_in_SKILLS": [],
+  "count_unknown_skills": 0
+ },
+ "candidate_pool": {
+  "count": 10,
+  "note": "synthetic sample candidates"
+ },
+ "sample_resumes": {
+  "count": 3
+ }
+}

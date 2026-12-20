@@ -65,8 +65,17 @@ def send(to: str, subject: str, text: str, idempotency_key: Optional[str] = None
                 timeout=(5, config.EMAIL_TIMEOUT_SECONDS),
             )
             if not resp.ok:
-                log.warning("E-mail not sent (resend HTTP %s) to=%s", resp.status_code, _mask(to))
+                try:
+                    reason = str(resp.json().get("name") or resp.json().get("message") or "")[:120]
+                except ValueError:
+                    reason = ""
+                log.warning("E-mail not sent (resend HTTP %s %s) to=%s", resp.status_code, reason, _mask(to))
                 return False
+            try:
+                msg_id = str(resp.json().get("id", ""))[:64]
+            except ValueError:
+                msg_id = ""
+            log.info("E-mail accepted by resend id=%s to=%s subject=%r", msg_id, _mask(to), subject)
             return True
         if backend == "smtp":
             msg = EmailMessage()

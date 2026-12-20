@@ -1,0 +1,402 @@
+[
+ {
+  "id": "btech_generic:computer_science",
+  "qualification_id": "btech_generic",
+  "name": "Computer Science",
+  "field": "Engineering",
+  "legacy_degree_id": "btech_cse",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "btech_generic:information_technology",
+  "qualification_id": "btech_generic",
+  "name": "Information Technology",
+  "field": "Engineering",
+  "legacy_degree_id": "btech_it",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "btech_generic:mechanical",
+  "qualification_id": "btech_generic",
+  "name": "Mechanical",
+  "field": "Engineering",
+  "legacy_degree_id": "btech_mech",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "btech_generic:civil",
+  "qualification_id": "btech_generic",
+  "name": "Civil",
+  "field": "Engineering",
+  "legacy_degree_id": "btech_civil",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "btech_generic:electrical_and_electronics",
+  "qualification_id": "btech_generic",
+  "name": "Electrical and Electronics",
+  "field": "Engineering",
+  "legacy_degree_id": "btech_eee",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "btech_generic:electronics_and_communication",
+  "qualification_id": "btech_generic",
+  "name": "Electronics and Communication",
+  "field": "Engineering",
+  "legacy_degree_id": "btech_ece",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "btech_generic:chemical",
+  "qualification_id": "btech_generic",
+  "name": "Chemical",
+  "field": "Engineering",
+  "legacy_degree_id": "btech_chem",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "btech_generic:aeronautical",
+  "qualification_id": "btech_generic",
+  "name": "Aeronautical",
+  "field": "Engineering",
+  "legacy_degree_id": "btech_aero",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "btech_generic:biotechnology",
+  "qualification_id": "btech_generic",
+  "name": "Biotechnology",
+  "field": "Engineering",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "btech_generic:artificial_intelligence_and_data_science",
+  "qualification_id": "btech_generic",
+  "name": "Artificial Intelligence and Data Science",
+  "field": "Engineering",
+  "legacy_degree_id": "btech_aids",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "btech_generic:cybersecurity",
+  "qualification_id": "btech_generic",
+  "name": "Cybersecurity",
+  "field": "Engineering",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:mathematics",
+  "qualification_id": "bsc",
+  "name": "Mathematics",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:physics",
+  "qualification_id": "bsc",
+  "name": "Physics",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:chemistry",
+  "qualification_id": "bsc",
+  "name": "Chemistry",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:statistics",
+  "qualification_id": "bsc",
+  "name": "Statistics",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:computer_science",
+  "qualification_id": "bsc",
+  "name": "Computer Science",
+  "field": "Science",
+  "legacy_degree_id": "bsc_cs",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:biotechnology",
+  "qualification_id": "bsc",
+  "name": "Biotechnology",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:microbiology",
+  "qualification_id": "bsc",
+  "name": "Microbiology",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:zoology",
+  "qualification_id": "bsc",
+  "name": "Zoology",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:botany",
+  "qualification_id": "bsc",
+  "name": "Botany",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:agriculture",
+  "qualification_id": "bsc",
+  "name": "Agriculture",
+  "field": "Science",
+  "legacy_degree_id": "bsc_agri",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "bsc:nursing",
+  "qualification_id": "bsc",
+  "name": "Nursing",
+  "field": "Science",
+  "legacy_degree_id": "bsc_nursing",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "ba:english",
+  "qualification_id": "ba",
+  "name": "English",
+  "field": "Arts & Humanities",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "ba:history",
+  "qualification_id": "ba",
+  "name": "History",
+  "field": "Arts & Humanities",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "ba:political_science",
+  "qualification_id": "ba",
+  "name": "Political Science",
+  "field": "Arts & Humanities",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "ba:economics",
+  "qualification_id": "ba",
+  "name": "Economics",
+  "field": "Arts & Humanities",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "ba:sociology",
+  "qualification_id": "ba",
+  "name": "Sociology",
+  "field": "Arts & Humanities",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "ba:psychology",
+  "qualification_id": "ba",
+  "name": "Psychology",
+  "field": "Arts & Humanities",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "ba:philosophy",
+  "qualification_id": "ba",
+  "name": "Philosophy",
+  "field": "Arts & Humanities",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "ba:journalism_and_mass_communication",
+  "qualification_id": "ba",
+  "name": "Journalism and Mass Communication",
+  "field": "Arts & Humanities",
+  "legacy_degree_id": "bjmc",
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mba:finance",
+  "qualification_id": "mba",
+  "name": "Finance",
+  "field": "Management",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mba:marketing",
+  "qualification_id": "mba",
+  "name": "Marketing",
+  "field": "Management",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mba:human_resources",
+  "qualification_id": "mba",
+  "name": "Human Resources",
+  "field": "Management",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mba:operations",
+  "qualification_id": "mba",
+  "name": "Operations",
+  "field": "Management",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mba:business_analytics",
+  "qualification_id": "mba",
+  "name": "Business Analytics",
+  "field": "Management",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mba:international_business",
+  "qualification_id": "mba",
+  "name": "International Business",
+  "field": "Management",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mba:supply_chain",
+  "qualification_id": "mba",
+  "name": "Supply Chain",
+  "field": "Management",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mba:information_systems",
+  "qualification_id": "mba",
+  "name": "Information Systems",
+  "field": "Management",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "msc:mathematics",
+  "qualification_id": "msc",
+  "name": "Mathematics",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "msc:physics",
+  "qualification_id": "msc",
+  "name": "Physics",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "msc:chemistry",
+  "qualification_id": "msc",
+  "name": "Chemistry",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "msc:statistics",
+  "qualification_id": "msc",
+  "name": "Statistics",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "msc:computer_science",
+  "qualification_id": "msc",
+  "name": "Computer Science",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "msc:biotechnology",
+  "qualification_id": "msc",
+  "name": "Biotechnology",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "msc:microbiology",
+  "qualification_id": "msc",
+  "name": "Microbiology",
+  "field": "Science",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mtech:computer_science",
+  "qualification_id": "mtech",
+  "name": "Computer Science",
+  "field": "Engineering",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mtech:structural_engineering",
+  "qualification_id": "mtech",
+  "name": "Structural Engineering",
+  "field": "Engineering",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mtech:power_systems",
+  "qualification_id": "mtech",
+  "name": "Power Systems",
+  "field": "Engineering",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mtech:vlsi_design",
+  "qualification_id": "mtech",
+  "name": "VLSI Design",
+  "field": "Engineering",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ },
+ {
+  "id": "mtech:thermal_engineering",
+  "qualification_id": "mtech",
+  "name": "Thermal Engineering",
+  "field": "Engineering",
+  "legacy_degree_id": null,
+  "verification_status": "unverified"
+ }
+]

@@ -1,0 +1,1626 @@
+[
+ {
+  "id": "std7",
+  "name": "Standard VII pass",
+  "level": "school",
+  "rank": 7,
+  "category": "School",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-05",
+   "kpsc-11",
+   "kpsc-12"
+  ],
+  "notes": "Minimum qualification in several Kerala PSC notifications."
+ },
+ {
+  "id": "std8",
+  "name": "Class 8 pass",
+  "level": "school",
+  "rank": 8,
+  "category": "School",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "notes": "Entry qualification for some ITI trades."
+ },
+ {
+  "id": "10th",
+  "name": "Class 10 / SSLC / Matriculation",
+  "level": "school",
+  "rank": 10,
+  "category": "School",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-00",
+   "kpsc-07",
+   "dgt-cts"
+  ],
+  "aliases": [
+   "SSLC",
+   "SSC",
+   "Class 10",
+   "CBSE Class 10",
+   "ICSE Class 10",
+   "Matriculation"
+  ],
+  "notes": "Board names (CBSE, ICSE, state boards) are aliases; board recognition was not verified per board."
+ },
+ {
+  "id": "12th_any",
+  "name": "Class 12 / Plus Two / Higher Secondary (any stream)",
+  "level": "higher_secondary",
+  "rank": 12,
+  "category": "Higher Secondary",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "aliases": [
+   "Plus Two",
+   "HSC",
+   "10+2",
+   "Higher Secondary"
+  ],
+  "notes": "'10+2' is the entry qualification column in the UGC gazette."
+ },
+ {
+  "id": "vhse",
+  "name": "Vocational Higher Secondary (VHSE, Kerala)",
+  "level": "higher_secondary",
+  "rank": 12,
+  "category": "Higher Secondary",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-16"
+  ],
+  "parent_id": "12th_any",
+  "notes": "Named in a Kerala PSC notification ('VHSE with Printing Technology'). Equivalence to Plus Two for any given post must be checked in that post's notification."
+ },
+ {
+  "id": "iti",
+  "name": "ITI – National Trade Certificate (Craftsmen Training Scheme)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "aliases": [
+   "ITI",
+   "NTC",
+   "NCVT certificate"
+  ],
+  "awarding_body": "NCVT / DGT (state SCVT certificates also exist; not covered by this source)"
+ },
+ {
+  "id": "iti_bamboo_works",
+  "name": "ITI Bamboo Works",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "8th pass",
+  "nsqf_level": 2.5,
+  "sector": "Handicrafts & Carpets",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_computer_operator_and_programming_assistant_copa",
+  "name": "ITI Computer Operator and Programming Assistant (COPA)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass (this listed row is for visually impaired candidates)",
+  "nsqf_level": 3.5,
+  "sector": "IT & ITES",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_draughtsman_civil",
+  "name": "ITI Draughtsman (Civil)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 4.0,
+  "sector": "Construction",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_drone_pilot_junior",
+  "name": "ITI Drone Pilot (Junior)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "6 Months (600 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 3.0,
+  "sector": "Aerospace & Aviation",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_drone_technician",
+  "name": "ITI Drone Technician",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "6 Months (600 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 3.0,
+  "sector": "Aerospace & Aviation",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_electrician",
+  "name": "ITI Electrician",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Power",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_electronics_mechanic",
+  "name": "ITI Electronics Mechanic",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Electronics & Hardware",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_fitter",
+  "name": "ITI Fitter",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Capital Goods And Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_health_sanitary_inspector",
+  "name": "ITI Health Sanitary Inspector",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 3.5,
+  "sector": "Healthcare",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_information_communication_technology_system_mainte",
+  "name": "ITI Information & Communication Technology System Maintenance",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 4.0,
+  "sector": "IT & ITES",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_iot_technician_smart_agriculture",
+  "name": "ITI IoT Technician (Smart Agriculture)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 3.5,
+  "sector": "IT & ITES",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_iot_technician_smart_city",
+  "name": "ITI IoT Technician (Smart City)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 3.5,
+  "sector": "IT & ITES",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_photographer",
+  "name": "ITI Photographer",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass or equivalent",
+  "nsqf_level": 3.5,
+  "sector": "Media And Entertainment",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_physiotherapy_technician",
+  "name": "ITI Physiotherapy Technician",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 3.5,
+  "sector": "Healthcare",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_radiology_technician",
+  "name": "ITI Radiology Technician",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 4.0,
+  "sector": "Healthcare",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_refrigeration_and_air_conditioning_technician",
+  "name": "ITI Refrigeration and Air Conditioning Technician",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Capital Goods & Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_sheet_metal_worker",
+  "name": "ITI Sheet Metal Worker",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 2.5,
+  "sector": "Capital Goods And Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_video_cameraman",
+  "name": "ITI Video Cameraman",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass or equivalent",
+  "nsqf_level": 3.5,
+  "sector": "Media And Entertainment",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_dental_laboratory_equipment_technician",
+  "name": "ITI Dental Laboratory Equipment Technician",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 4.0,
+  "sector": "Healthcare",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_welder",
+  "name": "ITI Welder",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "8th pass",
+  "nsqf_level": 2.5,
+  "sector": "Capital Goods And Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_iot_technician_smart_healthcare",
+  "name": "ITI IoT Technician (Smart Healthcare)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 3.5,
+  "sector": "IT & ITES",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_mason_building_constructor",
+  "name": "ITI Mason (Building Constructor)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "8th pass",
+  "nsqf_level": 2.5,
+  "sector": "Construction",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_mechanic_agricultural_machinery",
+  "name": "ITI Mechanic Agricultural Machinery",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science and Mathematics",
+  "nsqf_level": 4.0,
+  "sector": "Automotive",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_mechanic_consumer_electronic_appliances",
+  "name": "ITI Mechanic Consumer Electronic Appliances",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Electronics & Hardware",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_mechanic_diesel",
+  "name": "ITI Mechanic Diesel",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 3.5,
+  "sector": "Automotive",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_mechanic_motor_vehicle",
+  "name": "ITI Mechanic Motor Vehicle",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Automotive",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_mechanic_tractor",
+  "name": "ITI Mechanic Tractor",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 3.5,
+  "sector": "Automotive",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_plumber",
+  "name": "ITI Plumber",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "8th pass",
+  "nsqf_level": 2.5,
+  "sector": "Plumbing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_secretarial_practice_english",
+  "name": "ITI Secretarial Practice (English)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 3.5,
+  "sector": "Office Administration And Facility Management",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_spa_therapy",
+  "name": "ITI Spa Therapy",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 3.5,
+  "sector": "Beauty & Wellness",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_stenographer_secretarial_assistant_hindi",
+  "name": "ITI Stenographer Secretarial Assistant (Hindi)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 3.0,
+  "sector": "Office Administration & Facility Management",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_technician_medical_electronics",
+  "name": "ITI Technician Medical Electronics",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Electronics and Hardware",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_vessel_navigator",
+  "name": "ITI Vessel Navigator",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Transportation Logistic and Warehouse",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_welder_gmaw_gtaw",
+  "name": "ITI Welder (GMAW & GTAW)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "8th pass",
+  "nsqf_level": 2.5,
+  "sector": "Capital Goods And Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_wireman",
+  "name": "ITI Wireman",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "8th pass",
+  "nsqf_level": 3.0,
+  "sector": "Power",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_wood_work_technician",
+  "name": "ITI Wood Work Technician",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "8th pass",
+  "nsqf_level": 2.5,
+  "sector": "Wood and Carpentry",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_machinist_grinder",
+  "name": "ITI Machinist Grinder",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Capital Goods And Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_machinist",
+  "name": "ITI Machinist",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Capital Goods And Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_turner",
+  "name": "ITI Turner",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Capital Goods And Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_additive_manufacturing_technician_3d_printing",
+  "name": "ITI Additive Manufacturing Technician (3D Printing)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 3.5,
+  "sector": "Capital Goods & Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_metal_cutting_attendant_for_visually_impaired",
+  "name": "ITI Metal Cutting Attendant (For Visually Impaired)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject (visually impaired candidates)",
+  "nsqf_level": 4.0,
+  "sector": "Capital Goods And Manufacturing",
+  "trade_type": "Divyang",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_central_air_condition_plant_mechanic",
+  "name": "ITI Central Air Condition Plant Mechanic",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "Two Year (2400 Hr)",
+  "entry_requirement": "10th pass with Science & Maths or related vocational subject",
+  "nsqf_level": 4.0,
+  "sector": "Capital Goods And Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_stenographer_secretarial_assistant_english",
+  "name": "ITI Stenographer Secretarial Assistant (English)",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 3.5,
+  "sector": "Office Administration And Facility Management",
+  "trade_type": "Non Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "iti_foundryman",
+  "name": "ITI Foundryman",
+  "level": "iti",
+  "rank": 11,
+  "category": "ITI / Vocational",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ],
+  "parent_id": "iti",
+  "duration_text": "One year (1200 Hr)",
+  "entry_requirement": "10th pass",
+  "nsqf_level": 3.5,
+  "sector": "Capital Goods And Manufacturing",
+  "trade_type": "Engineering",
+  "awarding_body": "NCVT / DGT"
+ },
+ {
+  "id": "diploma_civil",
+  "name": "Diploma in Civil Engineering",
+  "level": "diploma",
+  "rank": 13,
+  "category": "Diploma / Polytechnic",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-03"
+  ],
+  "parent_id": "diploma_eng",
+  "notes": "Named as the qualification in Kerala PSC Cat. 02/2026; programme details (duration, entry) not verified here."
+ },
+ {
+  "id": "diploma_printing",
+  "name": "Diploma in Printing Technology",
+  "level": "diploma",
+  "rank": 13,
+  "category": "Diploma / Polytechnic",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-16"
+  ],
+  "parent_id": "diploma_eng",
+  "notes": "Named in Kerala PSC Cat. 628/2025; programme details not verified here."
+ },
+ {
+  "id": "diploma_mech",
+  "name": "Diploma in Mechanical Engineering",
+  "level": "diploma",
+  "rank": 13,
+  "category": "Diploma / Polytechnic",
+  "verification_status": "unverified",
+  "source_ids": [],
+  "parent_id": "diploma_eng",
+  "notes": "Commonly offered polytechnic branch; no source fetched in this session."
+ },
+ {
+  "id": "diploma_eee",
+  "name": "Diploma in Electrical & Electronics Engineering",
+  "level": "diploma",
+  "rank": 13,
+  "category": "Diploma / Polytechnic",
+  "verification_status": "unverified",
+  "source_ids": [],
+  "parent_id": "diploma_eng",
+  "notes": "Commonly offered polytechnic branch; no source fetched in this session."
+ },
+ {
+  "id": "diploma_ece",
+  "name": "Diploma in Electronics & Communication Engineering",
+  "level": "diploma",
+  "rank": 13,
+  "category": "Diploma / Polytechnic",
+  "verification_status": "unverified",
+  "source_ids": [],
+  "parent_id": "diploma_eng",
+  "notes": "Commonly offered polytechnic branch; no source fetched in this session."
+ },
+ {
+  "id": "diploma_cse",
+  "name": "Diploma in Computer Engineering",
+  "level": "diploma",
+  "rank": 13,
+  "category": "Diploma / Polytechnic",
+  "verification_status": "unverified",
+  "source_ids": [],
+  "parent_id": "diploma_eng",
+  "notes": "Commonly offered polytechnic branch; no source fetched in this session."
+ },
+ {
+  "id": "diploma_auto",
+  "name": "Diploma in Automobile Engineering",
+  "level": "diploma",
+  "rank": 13,
+  "category": "Diploma / Polytechnic",
+  "verification_status": "unverified",
+  "source_ids": [],
+  "parent_id": "diploma_eng",
+  "notes": "Commonly offered polytechnic branch; no source fetched in this session."
+ },
+ {
+  "id": "dca",
+  "name": "Diploma in Computer Application (min. 6 months, Government-recognised institute)",
+  "level": "certificate",
+  "rank": null,
+  "category": "Certificate",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-04"
+  ],
+  "notes": "Add-on certificate required by some Kerala PSC posts; not a level on the school/degree ladder."
+ },
+ {
+  "id": "kgte_typewriting_eng_lower",
+  "name": "KGTE Typewriting English (Lower)",
+  "level": "certificate",
+  "rank": null,
+  "category": "Certificate / Licence",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-07"
+  ],
+  "notes": "Named in Kerala PSC notification(s); listed as an additional requirement, not an education level."
+ },
+ {
+  "id": "kgte_typewriting_eng_higher",
+  "name": "KGTE Typewriting English (Higher)",
+  "level": "certificate",
+  "rank": null,
+  "category": "Certificate / Licence",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-09",
+   "kpsc-14"
+  ],
+  "notes": "Named in Kerala PSC notification(s); listed as an additional requirement, not an education level."
+ },
+ {
+  "id": "kgte_typewriting_mal_lower",
+  "name": "KGTE Typewriting Malayalam (Lower)",
+  "level": "certificate",
+  "rank": null,
+  "category": "Certificate / Licence",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-07",
+   "kpsc-09",
+   "kpsc-14"
+  ],
+  "notes": "Named in Kerala PSC notification(s); listed as an additional requirement, not an education level."
+ },
+ {
+  "id": "kgte_shorthand_eng_lower",
+  "name": "KGTE Shorthand English (Lower)",
+  "level": "certificate",
+  "rank": null,
+  "category": "Certificate / Licence",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-09"
+  ],
+  "notes": "Named in Kerala PSC notification(s); listed as an additional requirement, not an education level."
+ },
+ {
+  "id": "computer_word_processing",
+  "name": "Certificate in Computer Word Processing",
+  "level": "certificate",
+  "rank": null,
+  "category": "Certificate / Licence",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-07",
+   "kpsc-14"
+  ],
+  "notes": "Named in Kerala PSC notification(s); listed as an additional requirement, not an education level."
+ },
+ {
+  "id": "kgte_book_binding_lower",
+  "name": "KGTE / MGTE Book Binding (Lower)",
+  "level": "certificate",
+  "rank": null,
+  "category": "Certificate / Licence",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-10",
+   "kpsc-13"
+  ],
+  "notes": "Named in Kerala PSC notification(s); listed as an additional requirement, not an education level."
+ },
+ {
+  "id": "lmv_licence_badge",
+  "name": "Light Motor Vehicle driving licence (3 years standing) with driver's badge",
+  "level": "certificate",
+  "rank": null,
+  "category": "Certificate / Licence",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-12"
+  ],
+  "notes": "Named in Kerala PSC notification(s); listed as an additional requirement, not an education level."
+ },
+ {
+  "id": "b_optom",
+  "name": "Bachelor of Optometry",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.Optom",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_mls",
+  "name": "Bachelor of Medical Laboratory Science",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.MLS",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_mls_histo",
+  "name": "Master of Medical Laboratory Science in Histology and Cytopathology",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.MLS (Histology and Cytopathology)",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_emt",
+  "name": "Bachelor of Emergency Medical Technologist (Paramedics)",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.EMT",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_acp",
+  "name": "Master of Advance Care Paramedics",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.ACP",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_aott",
+  "name": "Bachelor of Anaesthesia and Operation Theatre Technology",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.AOTT",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_aott",
+  "name": "Master of Anaesthesia and Operation Theatre Technology",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.AOTT",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_nd",
+  "name": "Bachelor of Nutrition and Dietetics (Honours)",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.ND",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_nd",
+  "name": "Master of Nutrition and Dietetics",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_psych",
+  "name": "Bachelor of Psychology",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_mpsw",
+  "name": "Bachelor of Medical and Psychiatric Social Work",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_msw_med",
+  "name": "Master of Medical Social Work",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_psw",
+  "name": "Master of Psychiatric Social Work",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_mrit",
+  "name": "Bachelor of Medical Radiology and Imaging Technology",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.MRIT",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_mrit_ct",
+  "name": "Master of Medical Radiology and Imaging Technology in C T Imaging Technology",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.MRIT (C T Imaging Technology)",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_mrit_mr",
+  "name": "Master of Medical Radiology and Imaging Technology in M R Imaging Technology",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.MRIT (M R Imaging Technology)",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_mrit_breast",
+  "name": "Master of Medical Radiology and Imaging Technology in Breast Imaging Technology",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.MRIT (Breast Imaging Technology)",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_rtt",
+  "name": "Bachelor of Radiation Therapy Technology",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.RTT",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_rtt",
+  "name": "Master of Radiation Therapy Technology",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.RTT",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "bsc_nmt",
+  "name": "Bachelor of Science in Nuclear Medicine Technology",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.Sc. (NMT)",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "msc_nmt",
+  "name": "Master of Science in Nuclear Medicine Technology",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.Sc. (NMT)",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "msc_med_physics",
+  "name": "Master of Science in Medical Physics",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.Sc. (Medical Physics)",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_pa",
+  "name": "Bachelor of Physician Associates",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.PA",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_pa",
+  "name": "Master of Physician Associates",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.PA",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_dtt",
+  "name": "Bachelor of Dialysis Therapy Technology",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.DTT",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_dt",
+  "name": "Master of Dialysis Therapy",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.DT",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "b_rt",
+  "name": "Bachelor of Respiratory Technology",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "B.RT",
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_rt_arc",
+  "name": "Master of Respiratory Technology in Adult Respiratory Care",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.RT (ARC)",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "m_rt_nprc",
+  "name": "Master of Respiratory Technology in Neonatal and Paediatric Respiratory Care",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "bsc_him",
+  "name": "Bachelor of Science in Health Information Management",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "10+2",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "msc_him",
+  "name": "Master of Science in Health Information Management",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "mpt_sports",
+  "name": "Master of Physiotherapy in Sports Sciences",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": "M.PT (Sports Sciences)",
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "mpt_paed",
+  "name": "Master of Physiotherapy in Pediatrics and Neonatal Sciences",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "mpt_obg",
+  "name": "Master of Physiotherapy in Obstetrics and Gynecology Sciences",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "mpt_onco",
+  "name": "Master of Physiotherapy in Oncology Sciences",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "mpt_comm_rehab",
+  "name": "Master of Physiotherapy in Community Rehabilitation Sciences",
+  "level": "pg",
+  "rank": 17,
+  "category": "Medical & Health (Allied)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ],
+  "short_name": null,
+  "entry_requirement": "Bachelor's",
+  "parent_id": null,
+  "notes": "Specified in the UGC Fifth Amendment (Gazette 27 Aug 2026, NCAHP degrees). Minimum duration not recorded (not legible in source text)."
+ },
+ {
+  "id": "bsrms",
+  "name": "Bachelor of Sowa-Rigpa Medicine and Surgery",
+  "level": "ug",
+  "rank": 15,
+  "category": "Medical & Health",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-3-4"
+  ],
+  "short_name": "B.S.R.M.S.",
+  "entry_requirement": "10+2",
+  "notes": "Specified in the UGC Third Amendment (Gazette 14 Oct 2021). Duration not legible in the OCR text."
+ }
+]

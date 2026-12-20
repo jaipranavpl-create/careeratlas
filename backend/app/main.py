@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 
@@ -12,7 +13,7 @@ from . import config
 from .config import CORS_ORIGINS, ENABLE_SBERT, FRONTEND_DIR, SBERT_MODEL
 from .database import IS_SQLITE, Base, SessionLocal, engine
 from .models import ensure_sqlite_columns
-from .routers import ai as ai_router, admin, applications, ats, auth, career, jobs, notifications, recruiter, resumes
+from .routers import ai as ai_router, admin, applications, ats, auth, career, jobs, kb, notifications, recruiter, resumes
 from .seed_data import seed_database
 from .services import mailer
 from .services.ai import service as ai_service
@@ -48,6 +49,20 @@ async def lifespan(app: FastAPI):
         seed_database(db)
     finally:
         db.close()
+    if os.getenv("KB_AUTO_IMPORT", "true").lower() in ("1", "true", "yes"):
+        # Education-to-career knowledge base: re-imported only when the dataset checksum changes.
+        from .services.kb_import import import_dataset
+
+        db = SessionLocal()
+        try:
+            rep = import_dataset(db)
+            if not rep["skipped"]:
+                log.info("Knowledge base dataset imported (%s)", rep["checksum"][:12])
+        except Exception:  # never block startup on reference data; the API then reports empty results
+            db.rollback()
+            log.exception("Knowledge base import failed")
+        finally:
+            db.close()
     yield
 
 
@@ -119,6 +134,8 @@ app.include_router(admin.router)
 app.include_router(career.router)
 app.include_router(ai_router.router)
 app.include_router(notifications.router)
+app.include_router(kb.router)
+app.include_router(kb.admin_router)
 
 
 @app.exception_handler(Exception)

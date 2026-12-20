@@ -155,6 +155,37 @@ end the user's sessions; demo roles fixed) · `GET /admin/jobs/private` · `POST
 `matching_weights` and `seniority_thresholds` are read-only → 400) · `GET/POST/DELETE
 /admin/sources[/{id}]`.
 
+## Education-to-career knowledge base (2026-12-20)
+
+Read-only and public (no token needed). Prefix `/api/kb`. Every record carries
+`verificationStatus` (official · multi_source · secondary · unverified · outdated · conflicting ·
+rejected) and a human label. Lists are paginated with `page` (≥1) and `limit` (≤200).
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /kb/stats` | Counts, status breakdown, dataset checksum and import time, label maps |
+| `GET /kb/qualifications?level&category&parent_id&q&verification_status&page&limit` | Search qualifications; `q` also matches aliases (e.g. SSLC). Returns `levels` counts |
+| `GET /kb/qualifications/{id}` | Detail: parent and children (branches/trades), specialisations, `nextSteps` / `previousSteps` (a branch inherits its parent's progression), mapped occupations with relation, `government` grouped into eligible / conditional / insufficient (checked without age or certificates), international pointers, evidence. 404 if unknown |
+| `GET /kb/occupations?q&industry&qualification_id&skill&page&limit` | Occupation search; `skill` accepts aliases |
+| `GET /kb/occupations/{id}?qualification_ids=a,b&skills=x,y` | Detail; with inputs adds `fit`: qualificationMatch, skillsMatched / skillsMissing, skillCoverage %, experience note. Salary is "Not verified" |
+| `GET /kb/recruitments?level&state&organisation&q&verification_status&window=open\|closed\|unknown&page&limit` | Government / bank / PSU references; `applicationWindow` computed from `lastDate` against today |
+| `GET /kb/recruitments/{id}` | Detail with named qualifications, min/max education level, structured requirements and quoted evidence |
+| `POST /kb/eligibility` | Body `{qualification_ids[1..10], age?, state?, experience_years?, held[], level?, only_state?, include_unverified?}`. Returns per record `result` (eligible · eligible_with_certification · eligible_with_experience · eligible_with_subject · not_eligible · insufficient_information), `met`, `unmet`, `missing`, `conditions`, `notes`, `evidence`, `verificationStatus`, `applicationWindow`; plus `summary` and `disclaimer`. Unverified, outdated or rejected records are excluded unless `include_unverified`, and then never yield a verdict (`provisionalResult` only). 422 on invalid input |
+| `GET /kb/skills?q&category` · `GET /kb/skills/resolve?name=` | Skill taxonomy; resolve an alias to its canonical id |
+| `GET /kb/international?country=GB` | Country pointers (links with their link-check result) and regulator pathways, with a no-automatic-recognition disclaimer |
+| `GET /kb/sources?source_type` | Source register with the number of records citing each source |
+
+**Admin** (`admin` role; 401 without a token, 403 for other roles), prefix `/api/admin/kb`:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /overview` | Stats, last 5 dataset versions with rejected records, last 30 audit entries |
+| `GET /records?entity=recruitment\|qualification\|occupation\|specialisation&verification_status&q&page&limit` | Review list |
+| `PATCH /records/{entity}/{id}` | Body `{status \| null, note (3–500 chars, required)}`. Sets or clears an admin override and writes an audit row. `official` needs a linked official source and `multi_source` needs ≥2 sources (otherwise 422); unknown record → 404 |
+| `POST /reimport` | Force a re-import of `backend/data/kb`; admin overrides are kept; audit row written |
+
+In the web app: **Explore → Education atlas** (`#/atlas`) and **Admin → Government → Knowledge base** (`#/admin/kb`).
+
 ## Health
 
 `GET /api/health` (public): status, database reachability and dialect, storage backend, demo /

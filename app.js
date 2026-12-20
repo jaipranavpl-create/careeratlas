@@ -406,7 +406,7 @@ function currentRoute() {
 }
 
 const RECRUITER_TABS = ["overview", "openings", "ranking", "compare", "pipeline"];
-const ADMIN_TABS = ["stats", "users", "private", "govt", "degrees", "skills", "rules", "sources"];
+const ADMIN_TABS = ["stats", "users", "private", "govt", "degrees", "skills", "rules", "sources", "kb"];
 
 // Sync tab state from the URL (deep links such as #/admin/users)
 function syncTabsFromHash() {
@@ -436,14 +436,14 @@ function homeRouteFor(role) {
 const NAV = {
   guest: [
     ["home", "Home", "house", "Home", ["home"]],
-    ["directory", "Explore", "compass", "Explore careers", ["directory"]],
+    ["directory", "Explore", "compass", "Explore careers", ["directory", "atlas"]],
     ["degrees", "Degrees", "graduation-cap", "Degrees to jobs", ["degrees"]],
     ["private", "Private", "building-2", "Private-sector jobs", ["private"]],
     ["government", "Government", "landmark", "Government jobs", ["government"]],
   ],
   candidate: [
     ["overview", "Home", "house", "Candidate dashboard", ["overview", "home"]],
-    ["directory", "Explore", "compass", "Explore careers", ["directory", "degrees", "private", "government"]],
+    ["directory", "Explore", "compass", "Explore careers", ["directory", "atlas", "degrees", "private", "government"]],
     ["matches", "My Jobs", "briefcase", "Matches, applications & roadmap", ["matches", "tracker", "skills", "roadmap", "assistant"]],
     ["analyze", "Resume", "file-text", "Resume analysis & ATS", ["analyze"]],
     ["profile", "Profile", "user-round", "Profile & account", ["profile", "settings"]],
@@ -459,20 +459,20 @@ const NAV = {
     ["admin/stats", "Dashboard", "layout-dashboard", "Platform dashboard", ["admin/stats", "home"]],
     ["admin/users", "Users", "users", "User management", ["admin/users"]],
     ["admin/private", "Jobs", "briefcase", "Job management", ["admin/private", "admin/degrees", "admin/skills"]],
-    ["admin/govt", "Government", "landmark", "Government recruitment", ["admin/govt", "admin/rules", "admin/sources"]],
+    ["admin/govt", "Government", "landmark", "Government recruitment", ["admin/govt", "admin/rules", "admin/sources", "admin/kb"]],
     ["settings", "Settings", "settings", "Account settings", ["settings"]],
   ],
 };
 
 // Section sub-navigation: [href, label, location key]
 const SUBNAV = {
-  explore: [["directory", "Career directory", "directory"], ["degrees", "Degrees to jobs", "degrees"], ["private", "Private jobs", "private"], ["government", "Government jobs", "government"]],
+  explore: [["directory", "Career directory", "directory"], ["atlas", "Education atlas", "atlas"], ["degrees", "Degrees to jobs", "degrees"], ["private", "Private jobs", "private"], ["government", "Government jobs", "government"]],
   myjobs: [["matches", "Matches", "matches"], ["tracker", "Applications", "tracker"], ["skills", "Skill gaps", "skills"], ["roadmap", "Roadmap", "roadmap"], ["assistant", "AI assistant", "assistant"]],
   profile: [["profile", "Profile", "profile"], ["settings", "Account settings", "settings"]],
   recJobs: [["recruiter/openings", "Openings", "recruiter/openings"], ["post", "Create posting", "post"]],
   recCands: [["recruiter/ranking", "Ranking", "recruiter/ranking"], ["recruiter/compare", "Compare", "recruiter/compare"]],
   admJobs: [["admin/private", "Private jobs", "admin/private"], ["admin/degrees", "Degrees", "admin/degrees"], ["admin/skills", "Skill catalogue", "admin/skills"]],
-  admGovt: [["admin/govt", "Notifications", "admin/govt"], ["admin/rules", "Eligibility rules", "admin/rules"], ["admin/sources", "Data sources", "admin/sources"]],
+  admGovt: [["admin/govt", "Notifications", "admin/govt"], ["admin/rules", "Eligibility rules", "admin/rules"], ["admin/sources", "Data sources", "admin/sources"], ["admin/kb", "Knowledge base", "admin/kb"]],
 };
 
 function navRole() {
@@ -483,15 +483,17 @@ function subnavFor(key) {
   const role = navRole();
   let group = null;
   if (role === "candidate") {
-    if (["directory", "degrees", "private", "government"].includes(key)) group = "explore";
+    if (["directory", "atlas", "degrees", "private", "government"].includes(key)) group = "explore";
     else if (["matches", "tracker", "skills", "roadmap", "assistant"].includes(key)) group = "myjobs";
     else if (["profile", "settings"].includes(key)) group = "profile";
+  } else if (role === "guest") {
+    if (["directory", "atlas"].includes(key)) group = "explore";
   } else if (role === "recruiter") {
     if (["recruiter/openings", "post"].includes(key)) group = "recJobs";
     else if (["recruiter/ranking", "recruiter/compare"].includes(key)) group = "recCands";
   } else if (role === "admin") {
     if (["admin/private", "admin/degrees", "admin/skills"].includes(key)) group = "admJobs";
-    else if (["admin/govt", "admin/rules", "admin/sources"].includes(key)) group = "admGovt";
+    else if (["admin/govt", "admin/rules", "admin/sources", "admin/kb"].includes(key)) group = "admGovt";
   }
   if (!group) return "";
   return `<nav class="subnav" aria-label="Section navigation">${SUBNAV[group].map(([href, label, k]) =>

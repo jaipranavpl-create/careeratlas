@@ -1576,6 +1576,7 @@ function pAdmin() {
     return pageHeader("Admin", "Administrator console", "") + signInCard("Administrator access required", "Sign in as an admin to manage users, jobs and government notifications.", "admin", "admin");
   }
   if (API_STATE.booted && !API_STATE.online) return pageHeader("Admin", "Administrator console", "") + offlineBlock("The admin console");
+  if (UI.adminTab === "kb") return pAdminKb();
   ensureAdminData();
   const st = API_STATE.adminStats;
   const tab = UI.adminTab;
@@ -2233,7 +2234,380 @@ async function submitDeleteAccount() {
 }
 
 // ------------------------------------------------------------- ROUTER --------
+// ------------------------------------------------------------- ATLAS ---------
+// Education-to-career knowledge base (backend /api/kb). Read-only for users; data never
+// hardcoded here. Every record shows its verification status and sources.
+const KB = { cache: {}, loading: new Set(), errors: {} };
+const KB_STATUS = {
+  official: ["ok", "Officially verified"], multi_source: ["ok", "Multiple reliable sources"],
+  secondary: ["info", "Secondary sources"], conflicting: ["warn", "Conflicting sources"],
+  unverified: ["", "Unverified"], outdated: ["no", "Outdated"], rejected: ["no", "Rejected"],
+};
+const KB_RESULT = {
+  eligible: "ok", eligible_with_certification: "warn", eligible_with_experience: "warn",
+  eligible_with_subject: "warn", not_eligible: "no", insufficient_information: "info",
+};
+const KB_LEVELS = [["", "All levels"], ["school", "School"], ["higher_secondary", "Plus Two"], ["iti", "ITI"], ["diploma", "Diploma"],
+  ["ug", "Undergraduate"], ["pg", "Postgraduate"], ["doctorate", "Doctorate"], ["professional", "Professional"], ["certificate", "Certificates"]];
+const ATLAS_TABS = [["education", "Education", "graduation-cap"], ["jobs", "Jobs", "briefcase"], ["eligibility", "Eligibility checker", "list-checks"],
+  ["government", "Government records", "landmark"], ["international", "Abroad", "globe"], ["sources", "Sources", "book-open"]];
+
+function atlasUI() {
+  if (!UI.atlas) UI.atlas = { tab: "education", level: "", q: "", qual: "", occQ: "", occInd: "", occ: "", recLevel: "", recState: "",
+    recStatus: "", recWin: "", recQ: "", rec: "", recPage: 1,
+    elig: { quals: [], age: "", state: "", exp: "", held: [], level: "", unverified: false }, eligRes: null, eligBusy: false, eligErr: "", eligPicked: false };
+  return UI.atlas;
+}
+function kbGet(path) {
+  if (KB.cache[path]) return KB.cache[path];
+  if (!API_STATE.online || KB.loading.has(path) || KB.errors[path]) return null;
+  KB.loading.add(path);
+  apiFetch(path).then(r => { KB.cache[path] = r; markFresh(); })
+    .catch(e => { KB.errors[path] = e.message || "Request failed"; })
+    .finally(() => { KB.loading.delete(path); render(); });
+  return null;
+}
+function kbRetry(path) { delete KB.errors[path]; render(); }
+function kbBlock(path, label) {
+  if (KB.errors[path]) return `<div class="card empty-state error-state"><div class="empty-icon">${icon("alert-triangle", "icon-lg")}</div><h3>Couldn't load ${esc(label)}</h3><p class="small">${esc(KB.errors[path])}</p><button class="btn" onclick="kbRetry('${jsq(path)}')">Retry</button></div>`;
+  return loadingBlock(`Loading ${label}…`, "list", 2);
+}
+function kbStatus(st) {
+  const [cls, label] = KB_STATUS[st] || ["", st || "Unknown"];
+  return `<span class="badge ${cls}" title="Verification status">${icon(cls === "ok" ? "badge-check" : cls === "no" ? "archive" : cls === "warn" ? "alert-triangle" : "circle-dashed")} ${esc(label)}</span>`;
+}
+function kbResult(code, label) { return `<span class="badge ${KB_RESULT[code] || ""}">${esc(label || code)}</span>`; }
+function kbLink(url, text) {
+  return /^https:\/\//.test(url || "") ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text || url)} ${icon("external-link")}</a>` : esc(text || "");
+}
+function kbEvidence(list) {
+  if (!list || !list.length) return `<p class="tiny muted">No source is linked to this record.</p>`;
+  return `<ul class="atlas-evidence">${list.map(e => `<li>${kbLink(e.url, e.title)} <span class="tiny muted">· ${esc(e.sourceType)} · accessed ${esc(e.accessed || "—")}${e.field && e.field !== "record" ? " · " + esc(e.field) : ""}</span>
+    ${e.excerpt ? `<blockquote class="tiny">${esc(e.excerpt)}</blockquote>` : ""}</li>`).join("")}</ul>`;
+}
+function atlasGo(tab, patch) { const a = atlasUI(); a.tab = tab; Object.assign(a, patch || {}); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+function atlasSet(patch) { Object.assign(atlasUI(), patch); render(); }
+
+function pAtlas() {
+  const a = atlasUI();
+  const head = pageHeader("Explore", `Education & career <em class="accent-word">atlas</em>`,
+    "What you can study next, which jobs and government posts accept your qualification, and the official evidence behind every rule.");
+  if (API_STATE.booted && !API_STATE.online) return head + offlineBlock("The education atlas");
+  const st = kbGet("/api/kb/stats");
+  const strip = st ? `<div class="atlas-strip small muted">
+      ${fmtNum(st.counts.qualifications)} qualifications · ${fmtNum(st.counts.occupations)} occupations · ${fmtNum(st.counts.recruitments)} government references
+      · ${fmtNum(st.counts.sources)} sources · <strong>${fmtNum((st.byStatus.recruitments || {}).official || 0)}</strong> officially verified notifications</div>` : "";
+  const tabs = `<div class="tabs" role="tablist" aria-label="Atlas sections">${ATLAS_TABS.map(([id, l, ic]) =>
+    `<button role="tab" aria-selected="${a.tab === id}" class="${a.tab === id ? "on" : ""}" onclick="atlasSet({tab:'${id}'})">${icon(ic)} ${esc(l)}</button>`).join("")}</div>`;
+  const body = { education: atlasEducation, jobs: atlasJobs, eligibility: atlasEligibility, government: atlasGovernment,
+    international: atlasInternational, sources: atlasSources }[a.tab] || atlasEducation;
+  return head + strip + tabs + `<div class="atlas-body">${body(a)}</div>`;
+}
+
+// ---- Education
+function atlasEducation(a) {
+  const p = new URLSearchParams({ limit: "200" });
+  if (a.level) p.set("level", a.level);
+  if (a.q) p.set("q", a.q);
+  const path = "/api/kb/qualifications?" + p.toString();
+  const list = kbGet(path);
+  const chips = `<div class="atlas-chips" role="tablist" aria-label="Education level">${KB_LEVELS.map(([id, l]) =>
+    `<button class="chip ${a.level === id ? "have" : ""}" aria-pressed="${a.level === id}" onclick="atlasSet({level:'${id}'})">${esc(l)}${list && list.levels && id ? ` <span class="muted">${fmtNum(list.levels[id] || 0)}</span>` : ""}</button>`).join("")}</div>`;
+  const search = `<div class="filter-bar" role="search"><div class="search-input">${icon("search")}<input id="atlas_q" class="input" aria-label="Search qualifications" placeholder="Search a course, degree, trade or alias (e.g. SSLC, B.Optom, Electrician)…" value="${esc(a.q)}" onchange="atlasSet({q:this.value})"></div></div>`;
+  const items = list ? list.items : null;
+  const listHtml = !items ? kbBlock(path, "qualifications") : !items.length ? emptyBlock("No qualifications found", "Try another level or search term.", "search") :
+    `<div class="atlas-list" role="list">${items.map(q => `<button role="listitem" class="atlas-item ${a.qual === q.id ? "on" : ""}" onclick="atlasSet({qual:'${jsq(q.id)}'})">
+        <span class="atlas-item-title">${esc(q.name)}</span>
+        <span class="tiny muted">${esc(q.category)}${q.duration ? " · " + esc(q.duration) : ""}</span>
+        ${kbStatus(q.verificationStatus)}</button>`).join("")}</div>`;
+  return chips + search + `<div class="atlas-grid"><div>${listHtml}</div><div>${a.qual ? atlasQualDetail(a.qual) :
+    emptyBlock("Pick a qualification", "Select any qualification to see what to study next, related jobs, government posts and the sources behind them.", "graduation-cap")}</div></div>`;
+}
+
+function atlasQualDetail(id) {
+  const path = "/api/kb/qualifications/" + encodeURIComponent(id);
+  const d = kbGet(path);
+  if (!d) return kbBlock(path, "qualification details");
+  const q = d.qualification;
+  const step = s => `<button class="chip" onclick="atlasSet({qual:'${jsq(s.id)}'})" title="${esc(s.condition || "")}">${esc(s.name)}${s.kind === "lateral_entry" ? " · lateral entry" : ""}${s.verificationStatus === "official" ? " ✓" : ""}</button>`;
+  const govRow = g => `<li><button class="link-btn" onclick="atlasGo('government',{rec:'${jsq(g.recruitmentId)}'})">${esc(g.title)}</button>
+      <span class="tiny muted">· ${esc(g.organisation)}${g.state ? " · " + esc(g.state) : ""}${g.applicationWindow === "closed" ? " · closed (reference)" : ""}</span>
+      ${kbResult(g.result, g.resultLabel)}${g.provisionalLabel ? ` <span class="tiny muted">provisional: ${esc(g.provisionalLabel)}</span>` : ""}</li>`;
+  const gov = d.government;
+  const nGov = gov.eligible.length + gov.conditional.length + gov.insufficient.length;
+  return `<article class="card atlas-detail">
+    <div class="job-tags" style="margin-bottom:8px">${kbStatus(q.verificationStatus)}<span class="badge info">${esc(q.category)}</span></div>
+    <h3>${esc(q.name)}${q.shortName ? ` <span class="muted">(${esc(q.shortName)})</span>` : ""}</h3>
+    <div class="career-grid">
+      <div>
+        ${q.duration ? `<div class="kv"><span class="k">Duration</span><span class="v">${esc(q.duration)}</span></div>` : ""}
+        ${q.entryRequirement ? `<div class="kv"><span class="k">Entry requirement</span><span class="v">${esc(q.entryRequirement)}</span></div>` : ""}
+        ${q.nsqfLevel ? `<div class="kv"><span class="k">NSQF level</span><span class="v">${esc(q.nsqfLevel)}</span></div>` : ""}
+        ${q.awardingBody ? `<div class="kv"><span class="k">Awarding body</span><span class="v">${esc(q.awardingBody)}</span></div>` : ""}
+        ${q.sector ? `<div class="kv"><span class="k">Sector</span><span class="v">${esc(q.sector)}</span></div>` : ""}
+        ${q.aliases && q.aliases.length ? `<div class="kv"><span class="k">Also known as</span><span class="v">${esc(q.aliases.join(", "))}</span></div>` : ""}
+        ${d.parent ? `<div class="kv"><span class="k">Part of</span><span class="v"><button class="link-btn" onclick="atlasSet({qual:'${jsq(d.parent.id)}'})">${esc(d.parent.name)}</button></span></div>` : ""}
+        ${q.notes ? `<p class="tiny muted">${esc(q.notes)}</p>` : ""}
+      </div>
+      <div>
+        <div class="eyebrow-text" style="margin-bottom:8px">Study next</div>
+        <div class="atlas-chips">${d.nextSteps.length ? d.nextSteps.map(step).join("") : `<span class="tiny muted">No progression recorded yet.</span>`}</div>
+        ${d.previousSteps.length ? `<div class="eyebrow-text" style="margin:12px 0 8px">Usually comes after</div><div class="atlas-chips">${d.previousSteps.map(step).join("")}</div>` : ""}
+        ${d.children.length ? `<div class="eyebrow-text" style="margin:12px 0 8px">Branches / trades (${d.children.length})</div><div class="atlas-chips">${d.children.map(c => `<button class="chip" onclick="atlasSet({qual:'${jsq(c.id)}'})">${esc(c.name)}</button>`).join("")}</div>` : ""}
+        ${d.specialisations.length ? `<div class="eyebrow-text" style="margin:12px 0 8px">Specialisations <span class="tiny muted">(unverified list)</span></div><div class="atlas-chips">${d.specialisations.map(s => s.legacyDegreeId ? `<button class="chip" onclick="atlasSet({qual:'${jsq(s.legacyDegreeId)}'})">${esc(s.name)}</button>` : `<span class="chip">${esc(s.name)}</span>`).join("")}</div>` : ""}
+      </div>
+    </div>
+    <p class="tiny muted">${icon("info")} Progression marked ✓ is officially sourced; others are common routes whose admission rules vary.</p>
+
+    <h4 class="atlas-h">Private-sector occupations (${d.occupations.length})</h4>
+    ${d.occupations.length ? `<div class="atlas-chips">${d.occupations.slice(0, 40).map(o => `<button class="chip" onclick="atlasGo('jobs',{occ:'${jsq(o.id)}'})" title="${esc(o.industry)}">${esc(o.title)}</button>`).join("")}</div>
+      <p class="tiny muted">Reference occupations where employers commonly prefer this qualification — not legal requirements and not live vacancies. Salaries are not verified.</p>` : `<p class="tiny muted">No occupations are mapped to this qualification yet.</p>`}
+
+    <h4 class="atlas-h">Government recruitment references (${nGov})</h4>
+    ${nGov ? `${[["eligible", "Eligible on the recorded rules"], ["conditional", "Eligible with conditions"], ["insufficient", "Cannot be determined"]].map(([k, l]) => gov[k].length ? `
+      <div class="eyebrow-text" style="margin:10px 0 6px">${esc(l)} (${gov[k].length})</div><ul class="atlas-rows">${gov[k].slice(0, 25).map(govRow).join("")}</ul>` : "").join("")}
+      <p class="tiny muted">${esc(d.governmentNote)}</p>` : `<p class="tiny muted">No recorded government post accepts this qualification on its own.</p>`}
+
+    ${d.international.length ? `<h4 class="atlas-h">Working abroad</h4><ul class="atlas-rows">${d.international.map(x => `<li><strong>${esc(x.country)}</strong> · ${esc(x.occupation)} · ${kbLink(x.regulator.url, x.regulator.label)}</li>`).join("")}</ul>
+      <p class="tiny muted">Pointers to official regulators only. No recognition, registration or visa outcome is implied.</p>` : ""}
+    <h4 class="atlas-h">Sources</h4>${kbEvidence(d.evidence)}
+  </article>`;
+}
+
+// ---- Jobs
+function atlasJobs(a) {
+  const p = new URLSearchParams({ limit: "200" });
+  if (a.occQ) p.set("q", a.occQ);
+  if (a.occInd) p.set("industry", a.occInd);
+  const path = "/api/kb/occupations?" + p.toString();
+  const list = kbGet(path);
+  const filters = `<div class="filter-bar" role="search"><div class="search-input">${icon("search")}<input id="atlas_occq" class="input" aria-label="Search occupations" placeholder="Search a job title…" value="${esc(a.occQ)}" onchange="atlasSet({occQ:this.value})"></div>
+    <select id="atlas_ind" class="input" aria-label="Industry" onchange="atlasSet({occInd:this.value})"><option value="">All industries</option>${(list ? list.industries : []).map(i => `<option ${i === a.occInd ? "selected" : ""}>${esc(i)}</option>`).join("")}</select></div>`;
+  const listHtml = !list ? kbBlock(path, "occupations") : !list.items.length ? emptyBlock("No occupations found", "", "search") :
+    `<div class="atlas-list" role="list">${list.items.map(o => `<button role="listitem" class="atlas-item ${a.occ === o.id ? "on" : ""}" onclick="atlasSet({occ:'${jsq(o.id)}'})">
+      <span class="atlas-item-title">${esc(o.title)}</span><span class="tiny muted">${esc(o.industry)}${o.seniority ? " · " + esc(o.seniority) : ""}</span></button>`).join("")}</div>`;
+  return filters + `<div class="atlas-grid"><div>${listHtml}</div><div>${a.occ ? atlasOccDetail(a.occ) :
+    emptyBlock("Pick an occupation", "See which qualifications employers commonly prefer, the skills involved, and how your profile fits.", "briefcase")}</div></div>`;
+}
+
+function atlasOccDetail(id) {
+  const prof = S.profile;
+  const p = new URLSearchParams();
+  if (prof && prof.degrees && prof.degrees.length) p.set("qualification_ids", prof.degrees.join(","));
+  if (prof && prof.skills && prof.skills.length) p.set("skills", prof.skills.slice(0, 80).join(","));
+  const path = "/api/kb/occupations/" + encodeURIComponent(id) + (p.toString() ? "?" + p.toString() : "");
+  const d = kbGet(path);
+  if (!d) return kbBlock(path, "occupation details");
+  const o = d.occupation, f = d.fit;
+  return `<article class="card atlas-detail">
+    <div class="job-tags" style="margin-bottom:8px">${kbStatus(o.verificationStatus)}<span class="badge info">${esc(o.industry)}</span></div>
+    <h3>${esc(o.title)}</h3>
+    <div class="career-grid">
+      <div><div class="kv"><span class="k">Seniority</span><span class="v">${esc(o.seniority || "—")}</span></div>
+        <div class="kv"><span class="k">Typical minimum experience</span><span class="v">${o.minExperience != null ? esc(o.minExperience) + " years" : "Not recorded"}</span></div>
+        <div class="kv"><span class="k">Salary</span><span class="v">${esc(o.salary)}</span></div></div>
+      <div><div class="eyebrow-text" style="margin-bottom:8px">Skills</div><div class="atlas-chips">${d.skills.map(s => `<span class="chip ${f && f.skillsMatched.includes(s) ? "have" : ""}">${esc(s)}</span>`).join("")}</div></div>
+    </div>
+    <h4 class="atlas-h">Qualifications employers commonly prefer</h4>
+    <div class="atlas-chips">${d.qualifications.map(q => `<button class="chip ${f && f.qualificationMatch.includes(q.id) ? "have" : ""}" onclick="atlasGo('education',{qual:'${jsq(q.id)}'})">${esc(q.name)}</button>`).join("")}</div>
+    <p class="tiny muted">${esc(d.relationNote)}</p>
+    ${f ? `<h4 class="atlas-h">Your fit (from your resume)</h4>
+      <div class="kv"><span class="k">Qualification</span><span class="v">${esc(f.qualificationNote)}</span></div>
+      <div class="kv"><span class="k">Skills</span><span class="v">${f.skillCoverage != null ? esc(f.skillCoverage) + "% of listed skills" : "—"}${f.skillsMissing.length ? " · missing: " + esc(f.skillsMissing.join(", ")) : ""}</span></div>
+      <div class="kv"><span class="k">Experience</span><span class="v">${esc(f.experienceNote)}</span></div>` :
+      `<p class="small muted">${icon("sparkles")} Upload a resume to see which of these skills and qualifications you already have.</p>`}
+    <p class="tiny muted">${esc(o.notes)}</p>
+  </article>`;
+}
+
+// ---- Eligibility checker
+function atlasEligibility(a) {
+  const e = a.elig;
+  if (!a.eligPicked && S.profile) {
+    a.eligPicked = true;
+    if (!e.quals.length && S.profile.degrees) e.quals = S.profile.degrees.slice(0, 5);
+    if (!e.age && S.profile.age) e.age = String(S.profile.age);
+  }
+  const all = kbGet("/api/kb/qualifications?limit=200&page=1");
+  const certs = kbGet("/api/kb/qualifications?level=certificate&limit=200");
+  if (!all || !certs) return kbBlock(!all ? "/api/kb/qualifications?limit=200&page=1" : "/api/kb/qualifications?level=certificate&limit=200", "qualifications");
+  const byId = Object.fromEntries(all.items.map(q => [q.id, q]));
+  const groups = KB_LEVELS.filter(([id]) => id && id !== "certificate").map(([id, l]) =>
+    `<optgroup label="${esc(l)}">${all.items.filter(q => q.level === id).map(q => `<option value="${esc(q.id)}">${esc(q.name)}</option>`).join("")}</optgroup>`).join("");
+  const res = a.eligRes;
+  return `<div class="card" style="padding:20px">
+    <form onsubmit="event.preventDefault();runEligibility()" class="atlas-form">
+      <div class="field"><label for="el_add">Your qualifications</label>
+        <div class="atlas-chips" id="el_quals">${e.quals.map(id => `<span class="chip have">${esc((byId[id] || {}).name || id)} <button type="button" class="link-btn" aria-label="Remove ${esc((byId[id] || {}).name || id)}" onclick="atlasUI().elig.quals=atlasUI().elig.quals.filter(x=>x!=='${jsq(id)}');render()">×</button></span>`).join("") || `<span class="tiny muted">Add at least one.</span>`}</div>
+        <select id="el_add" class="input" onchange="if(this.value&&!atlasUI().elig.quals.includes(this.value)){atlasUI().elig.quals.push(this.value)};render()"><option value="">+ Add a qualification…</option>${groups}</select></div>
+      <div class="atlas-form-row">
+        <div class="field"><label for="el_age">Age</label><input id="el_age" class="input" type="number" min="10" max="80" value="${esc(e.age)}" onchange="atlasUI().elig.age=this.value"></div>
+        <div class="field"><label for="el_exp">Experience (years)</label><input id="el_exp" class="input" type="number" min="0" max="60" step="0.5" value="${esc(e.exp)}" onchange="atlasUI().elig.exp=this.value"></div>
+        <div class="field"><label for="el_state">State</label><input id="el_state" class="input" placeholder="e.g. Kerala" value="${esc(e.state)}" onchange="atlasUI().elig.state=this.value"></div>
+        <div class="field"><label for="el_level">Recruitment type</label><select id="el_level" class="input" onchange="atlasUI().elig.level=this.value">
+          ${[["", "All"], ["central", "Central"], ["state", "State"], ["bank", "Banking"], ["psu", "PSU"]].map(([v, l]) => `<option value="${v}" ${e.level === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      </div>
+      <fieldset class="field"><legend>Certificates and licences you hold</legend><div class="atlas-checks">
+        ${certs.items.map(c => `<label class="small"><input type="checkbox" ${e.held.includes(c.id) ? "checked" : ""} onchange="const h=atlasUI().elig.held;this.checked?h.push('${jsq(c.id)}'):h.splice(h.indexOf('${jsq(c.id)}'),1)"> ${esc(c.name)}</label>`).join("")}</div></fieldset>
+      <label class="small"><input type="checkbox" id="el_unv" ${e.unverified ? "checked" : ""} onchange="atlasUI().elig.unverified=this.checked"> Also show unverified legacy references (no verdict is given for them)</label>
+      <div class="row" style="margin-top:12px"><button class="btn" type="submit" ${a.eligBusy || !e.quals.length ? "disabled" : ""}>${icon("list-checks")} ${a.eligBusy ? "Checking…" : "Check eligibility"}</button></div>
+      ${a.eligErr ? `<p class="small" role="alert" style="color:var(--danger)">${esc(a.eligErr)}</p>` : ""}
+    </form></div>
+  ${res ? atlasEligResults(res) : ""}`;
+}
+
+async function runEligibility() {
+  const a = atlasUI(), e = a.elig;
+  a.eligBusy = true; a.eligErr = ""; render();
+  try {
+    const body = { qualification_ids: e.quals, held: e.held, include_unverified: e.unverified };
+    if (e.age) body.age = Number(e.age);
+    if (e.exp) body.experience_years = Number(e.exp);
+    if (e.state) body.state = e.state;
+    if (e.level) body.level = e.level;
+    a.eligRes = await apiFetch("/api/kb/eligibility", { method: "POST", json: body });
+    markFresh();
+  } catch (err) { a.eligErr = err.message || "Could not check eligibility."; }
+  finally { a.eligBusy = false; render(); }
+}
+
+function atlasEligResults(res) {
+  if (!res.results.length) return emptyBlock("No recruitment references to check", "Try including all recruitment types.", "search");
+  const order = Object.keys(res.labels);
+  const li = (arr, cls) => arr.length ? `<ul class="atlas-reasons ${cls}">${arr.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  return `<div class="row" style="flex-wrap:wrap;gap:8px;margin:16px 0">${order.filter(k => res.summary[k]).map(k => `${kbResult(k, res.labels[k])} <span class="small">${res.summary[k]}</span>`).join(" ")}</div>
+    <p class="tiny muted">${icon("info")} ${esc(res.disclaimer)} Checked on ${esc(res.checkedOn)}.</p>
+    <div class="job-list">${res.results.map(r => `<details class="card atlas-result">
+      <summary><span>${kbResult(r.result, r.resultLabel)} <strong>${esc(r.title)}</strong></span>
+        <span class="tiny muted">${esc(r.organisation)}${r.state ? " · " + esc(r.state) : ""} · ${esc(r.applicationWindowLabel)}${r.lastDate ? " (last date " + esc(r.lastDate) + ")" : ""}</span></summary>
+      <div class="job-tags" style="margin:8px 0">${kbStatus(r.verificationStatus)}${r.provisionalLabel ? `<span class="badge">Provisional: ${esc(r.provisionalLabel)}</span>` : ""}${r.cycle ? `<span class="badge info">Cycle ${esc(r.cycle)}</span>` : ""}</div>
+      ${li(r.met, "met")}${li(r.unmet, "unmet")}
+      ${r.missing.length ? `<div class="kv"><span class="k">Still needed</span></div>${li(r.missing, "missing")}` : ""}
+      ${r.conditions.length ? `<div class="kv"><span class="k">Conditions to confirm</span></div>${li(r.conditions, "cond")}` : ""}
+      ${r.notes.length ? `<div class="kv"><span class="k">Notes</span></div>${li(r.notes, "notes")}` : ""}
+      <div class="kv"><span class="k">Evidence</span></div>${kbEvidence(r.evidence)}
+      <button class="btn text sm" onclick="atlasGo('government',{rec:'${jsq(r.recruitmentId)}'})">Open full record ${icon("arrow-right")}</button>
+    </details>`).join("")}</div>`;
+}
+
+// ---- Government records
+function atlasGovernment(a) {
+  const p = new URLSearchParams({ limit: "20", page: String(a.recPage) });
+  for (const [k, v] of [["level", a.recLevel], ["state", a.recState], ["verification_status", a.recStatus], ["window", a.recWin], ["q", a.recQ]]) if (v) p.set(k, v);
+  const path = "/api/kb/recruitments?" + p.toString();
+  const list = kbGet(path);
+  const sel = (id, label, val, opts, key) => `<select id="${id}" class="input" aria-label="${label}" onchange="atlasSet({${key}:this.value,recPage:1})">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const filters = `<div class="filter-bar" role="search"><div class="search-input">${icon("search")}<input id="atlas_recq" class="input" aria-label="Search government records" placeholder="Search post, organisation or qualification…" value="${esc(a.recQ)}" onchange="atlasSet({recQ:this.value,recPage:1})"></div>
+    ${sel("atlas_rlevel", "Recruitment type", a.recLevel, [["", "All types"], ["central", "Central"], ["state", "State"], ["bank", "Banking"], ["psu", "PSU"]], "recLevel")}
+    ${sel("atlas_rstate", "State", a.recState, [["", "All states"]].concat((list ? list.states : []).map(s => [s, s])), "recState")}
+    ${sel("atlas_rstatus", "Verification", a.recStatus, [["", "Any verification"]].concat(Object.entries(KB_STATUS).map(([k, v]) => [k, v[1]])), "recStatus")}
+    ${sel("atlas_rwin", "Application window", a.recWin, [["", "Any dates"], ["open", "Last date not passed"], ["closed", "Closed (reference)"], ["unknown", "Dates not verified"]], "recWin")}</div>`;
+  let listHtml;
+  if (!list) listHtml = kbBlock(path, "government records");
+  else if (!list.items.length) listHtml = emptyBlock("No records match", "Change the filters.", "search");
+  else {
+    const pages = Math.max(1, Math.ceil(list.total / list.limit));
+    listHtml = `<p class="tiny muted">${fmtNum(list.total)} records · page ${list.page} of ${pages}</p><div class="atlas-list" role="list">${list.items.map(r => `<button role="listitem" class="atlas-item ${a.rec === r.id ? "on" : ""}" onclick="atlasSet({rec:'${jsq(r.id)}'})">
+      <span class="atlas-item-title">${esc(r.title)}</span><span class="tiny muted">${esc(r.organisation)}${r.categoryNumber ? " · Cat. " + esc(r.categoryNumber) : ""}${r.applicationWindow === "closed" ? " · closed" : ""}</span>${kbStatus(r.verificationStatus)}</button>`).join("")}</div>
+      <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn text sm" ${list.page <= 1 ? "disabled" : ""} onclick="atlasSet({recPage:${list.page - 1}})">${icon("chevron-left")} Previous</button>
+        <button class="btn text sm" ${list.page >= pages ? "disabled" : ""} onclick="atlasSet({recPage:${list.page + 1}})">Next ${icon("chevron-right")}</button></div>`;
+  }
+  return filters + `<div class="atlas-grid"><div>${listHtml}</div><div>${a.rec ? atlasRecDetail(a.rec) :
+    emptyBlock("Pick a record", "Each record shows the qualification and age rules as published, the notification dates and the quoted source text.", "landmark")}</div></div>`;
+}
+
+function atlasRecDetail(id) {
+  const path = "/api/kb/recruitments/" + encodeURIComponent(id);
+  const d = kbGet(path);
+  if (!d) return kbBlock(path, "the record");
+  const r = d.recruitment;
+  const kv = (k, v) => v ? `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>` : "";
+  return `<article class="card atlas-detail">
+    <div class="job-tags" style="margin-bottom:8px">${kbStatus(r.verificationStatus)}<span class="badge ${r.applicationWindow === "open" ? "ok" : ""}">${r.applicationWindow === "closed" ? "Closed — reference only" : r.applicationWindow === "open" ? "Last date not passed" : "Dates not verified"}</span></div>
+    <h3>${esc(r.title)}</h3><p class="small muted">${esc(r.organisation)}${r.recruitingFor ? " · " + esc(r.recruitingFor) : ""}</p>
+    <div class="career-grid"><div>
+      ${kv("Category number", r.categoryNumber)}${kv("Examination", r.examName)}${kv("Type", r.notificationKind)}${kv("Open only to", r.restrictedTo)}${kv("Pay", r.pay)}
+      ${kv("Age", r.ageMin != null || r.ageMax != null ? `${r.ageMin ?? "—"} – ${r.ageMax ?? "no upper limit"}` : "")}${kv("Age rule as published", r.ageText)}
+      ${kv("Last date for applications", r.lastDate)}${kv("Cycle", r.cycle)}</div>
+      <div>${kv("Qualification as published", r.qualificationText || "Not recorded")}
+      ${d.acceptedQualifications.length ? `<div class="kv"><span class="k">Named qualifications</span><span class="v">${d.acceptedQualifications.map(q => esc(q.name)).join(", ")}</span></div>` : ""}
+      ${d.requirements.length ? `<div class="kv"><span class="k">Other requirements</span></div><ul class="atlas-reasons">${d.requirements.map(x => `<li>${esc(x.text)} <span class="tiny muted">(${esc(x.kind)})</span></li>`).join("")}</ul>` : ""}
+      ${r.officialPortal ? `<div class="kv"><span class="k">Official portal</span><span class="v">${kbLink(r.officialPortal)}</span></div>` : ""}</div></div>
+    ${r.notes ? `<p class="tiny muted">${esc(r.notes)}</p>` : ""}
+    <h4 class="atlas-h">Sources and quoted evidence</h4>${kbEvidence(d.evidence)}
+    <button class="btn sm" onclick="atlasGo('eligibility')">${icon("list-checks")} Check my eligibility</button>
+  </article>`;
+}
+
+// ---- International and sources
+function atlasInternational() {
+  const d = kbGet("/api/kb/international");
+  if (!d) return kbBlock("/api/kb/international", "international pointers");
+  return `<div class="card" style="padding:16px;margin-bottom:14px"><p class="small" style="margin:0">${icon("alert-triangle")} ${esc(d.disclaimer)}</p></div>
+    <div class="atlas-countries">${d.countries.map(c => `<article class="card atlas-detail"><h3>${esc(c.name)}</h3>
+      <ul class="atlas-rows">${c.links.map(l => `<li>${kbLink(l.url, l.label)} <span class="tiny muted">· link check: ${esc(l.url_check)}</span></li>`).join("")}</ul>
+      ${d.pathways.filter(p => p.country === c.code).map(p => `<div class="kv"><span class="k">${esc(p.occupation)}</span><span class="v">${kbLink(p.regulator.url, p.regulator.label)}</span></div>`).join("")}
+      <p class="tiny muted">${esc(c.notes)}</p></article>`).join("")}</div>`;
+}
+
+function atlasSources() {
+  const d = kbGet("/api/kb/sources");
+  if (!d) return kbBlock("/api/kb/sources", "the source register");
+  return `<p class="small muted">Every record links to these sources. Official sources were read directly; secondary ones are labelled and never make a record "officially verified".</p>
+    <div class="job-list">${d.items.map(s => `<article class="card atlas-detail"><div class="job-tags" style="margin-bottom:6px"><span class="badge ${s.sourceType === "official" ? "ok" : s.sourceType === "secondary" ? "info" : ""}">${esc(s.sourceType)}</span><span class="tiny muted">cited by ${fmtNum(s.recordsCiting)} records</span></div>
+      <strong>${esc(s.organisation)}</strong> — ${s.url ? kbLink(s.url, s.title) : esc(s.title)}
+      <p class="tiny muted" style="margin:6px 0 0">${s.published ? "Published " + esc(s.published) + " · " : ""}Accessed ${esc(s.accessed)}${s.notes ? " · " + esc(s.notes) : ""}</p></article>`).join("")}</div>`;
+}
+
+// ---- Admin: knowledge base
+function pAdminKb() {
+  const head = pageHeader("Admin", `Knowledge <em class="accent-word">base</em>`, "Dataset versions, verification review and the audit trail for education and recruitment reference data.");
+  const ov = kbGet("/api/admin/kb/overview");
+  const a = atlasUI();
+  if (!a.adm) a.adm = { entity: "recruitment", status: "unverified", q: "", page: 1, edits: {} };
+  const m = a.adm;
+  const p = new URLSearchParams({ entity: m.entity, page: String(m.page), limit: "25" });
+  if (m.status) p.set("verification_status", m.status);
+  if (m.q) p.set("q", m.q);
+  const path = "/api/admin/kb/records?" + p.toString();
+  const recs = kbGet(path);
+  const stats = ov ? `<div class="card" style="padding:18px"><div class="row" style="flex-wrap:wrap;gap:16px">
+      ${Object.entries(ov.stats.counts).map(([k, v]) => `<div><div class="tiny muted">${esc(k)}</div><strong>${fmtNum(v)}</strong></div>`).join("")}</div>
+      <p class="tiny muted" style="margin:10px 0 0">Dataset ${esc((ov.stats.datasetChecksum || "").slice(0, 12))} · imported ${esc(ov.stats.importedAt || "—")}
+      · rejected at last import: ${fmtNum(ov.versions[0] ? ov.versions[0].rejected.length : 0)}</p>
+      <button class="btn sm" style="margin-top:10px" onclick="adminKbReimport()">${icon("refresh-cw")} Re-import dataset</button></div>` : kbBlock("/api/admin/kb/overview", "the overview");
+  const statusOpts = Object.entries(KB_STATUS).map(([k, v]) => [k, v[1]]);
+  const table = !recs ? kbBlock(path, "records") : `<p class="tiny muted">${fmtNum(recs.total)} records</p>
+    <div class="table-wrap"><table><thead><tr><th>Record</th><th>Imported</th><th>Current</th><th>Change to</th><th>Reason (required)</th><th></th></tr></thead><tbody>
+    ${recs.items.map(r => `<tr><td>${esc(r.name)}<div class="tiny muted">${esc(r.id)}</div></td><td>${kbStatus(r.importedStatus)}</td><td>${kbStatus(r.status)}</td>
+      <td><select class="input" id="kbst_${esc(r.id)}" aria-label="New status for ${esc(r.name)}"><option value="">(clear override)</option>${statusOpts.map(([k, l]) => `<option value="${k}" ${k === r.status ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></td>
+      <td><input class="input" id="kbnote_${esc(r.id)}" placeholder="Why?" aria-label="Reason for ${esc(r.name)}"></td>
+      <td><button class="btn sm" onclick="adminKbSave('${jsq(r.id)}')">Save</button></td></tr>`).join("")}</tbody></table></div>
+    <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn text sm" ${m.page <= 1 ? "disabled" : ""} onclick="atlasUI().adm.page--;render()">Previous</button><button class="btn text sm" ${m.page * 25 >= recs.total ? "disabled" : ""} onclick="atlasUI().adm.page++;render()">Next</button></div>`;
+  const audit = ov ? `<div class="card" style="padding:18px;margin-top:16px"><h3>Audit trail</h3>${ov.audit.length ? `<ul class="atlas-rows">${ov.audit.map(x => `<li><span class="tiny muted">${esc(x.at)}</span> · ${esc(x.action)} · ${esc(x.entityType)} ${esc(x.entityId)} <span class="tiny muted">${esc(x.detail)}</span></li>`).join("")}</ul>` : `<p class="tiny muted">No changes yet.</p>`}</div>` : "";
+  return head + stats + `<div class="filter-bar" style="margin-top:16px">
+      <select class="input" aria-label="Record type" onchange="atlasUI().adm.entity=this.value;atlasUI().adm.page=1;render()">${["recruitment", "qualification", "occupation", "specialisation"].map(x => `<option ${x === m.entity ? "selected" : ""}>${x}</option>`).join("")}</select>
+      <select class="input" aria-label="Status filter" onchange="atlasUI().adm.status=this.value;atlasUI().adm.page=1;render()"><option value="">Any status</option>${statusOpts.map(([k, l]) => `<option value="${k}" ${k === m.status ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+      <div class="search-input">${icon("search")}<input class="input" aria-label="Search records" value="${esc(m.q)}" placeholder="Search…" onchange="atlasUI().adm.q=this.value;atlasUI().adm.page=1;render()"></div></div>` + table + audit;
+}
+
+function kbInvalidate() { Object.keys(KB.cache).forEach(k => { if (k.startsWith("/api/kb") || k.startsWith("/api/admin/kb")) delete KB.cache[k]; }); }
+async function adminKbSave(id) {
+  const m = atlasUI().adm;
+  const st = document.getElementById("kbst_" + id), note = document.getElementById("kbnote_" + id);
+  try {
+    await apiFetch(`/api/admin/kb/records/${encodeURIComponent(m.entity)}/${encodeURIComponent(id)}`, { method: "PATCH", json: { status: st.value || null, note: note.value } });
+    toast("Status saved and logged");
+    kbInvalidate(); render();
+  } catch (e) { toast(e.message || "Could not save"); }
+}
+async function adminKbReimport() {
+  try { const r = await apiFetch("/api/admin/kb/reimport", { method: "POST" }); toast(`Re-imported · ${r.rejected.length} rejected`); kbInvalidate(); render(); }
+  catch (e) { toast(e.message || "Re-import failed"); }
+}
+
 const ROUTES = {
+  atlas: pAtlas,
   home: pHome,
   overview: pOverview,
   profile: pProfile,

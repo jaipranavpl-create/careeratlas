@@ -1,0 +1,778 @@
+[
+ {
+  "from_id": "10th",
+  "to_id": "12th_sci",
+  "kind": "next_study",
+  "condition_text": "Plus Two / Higher Secondary stream",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "10th",
+  "to_id": "12th_com",
+  "kind": "next_study",
+  "condition_text": "Plus Two / Higher Secondary stream",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "10th",
+  "to_id": "12th_arts",
+  "kind": "next_study",
+  "condition_text": "Plus Two / Higher Secondary stream",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "10th",
+  "to_id": "vhse",
+  "kind": "next_study",
+  "condition_text": "Plus Two / Higher Secondary stream",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "10th",
+  "to_id": "iti",
+  "kind": "next_study",
+  "condition_text": "Most CTS trades require Class 10 (some require Science & Maths); see each trade's entry requirement",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ]
+ },
+ {
+  "from_id": "std8",
+  "to_id": "iti",
+  "kind": "next_study",
+  "condition_text": "Some CTS trades (e.g. Welder, Plumber, Wireman) admit Class 8 pass candidates",
+  "verification_status": "official",
+  "source_ids": [
+   "dgt-cts"
+  ]
+ },
+ {
+  "from_id": "10th",
+  "to_id": "diploma_eng",
+  "kind": "next_study",
+  "condition_text": "Polytechnic diploma after Class 10 (state admission rules vary)",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "diploma_eng",
+  "to_id": "btech_generic",
+  "kind": "lateral_entry",
+  "condition_text": "Lateral entry to the second year of B.E./B.Tech is offered by many states/universities; rules vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "iti",
+  "to_id": "diploma_eng",
+  "kind": "lateral_entry",
+  "condition_text": "Some states allow ITI holders lateral entry to polytechnic diplomas; rules vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_sci",
+  "to_id": "btech_generic",
+  "kind": "next_study",
+  "condition_text": "Usually needs Physics/Chemistry with Mathematics or Biology; entrance exams (e.g. JEE/NEET/state exams) apply for many programmes",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_sci",
+  "to_id": "bsc",
+  "kind": "next_study",
+  "condition_text": "Usually needs Physics/Chemistry with Mathematics or Biology; entrance exams (e.g. JEE/NEET/state exams) apply for many programmes",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_sci",
+  "to_id": "bca",
+  "kind": "next_study",
+  "condition_text": "Usually needs Physics/Chemistry with Mathematics or Biology; entrance exams (e.g. JEE/NEET/state exams) apply for many programmes",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_sci",
+  "to_id": "barch",
+  "kind": "next_study",
+  "condition_text": "Usually needs Physics/Chemistry with Mathematics or Biology; entrance exams (e.g. JEE/NEET/state exams) apply for many programmes",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_sci",
+  "to_id": "mbbs",
+  "kind": "next_study",
+  "condition_text": "Usually needs Physics/Chemistry with Mathematics or Biology; entrance exams (e.g. JEE/NEET/state exams) apply for many programmes",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_sci",
+  "to_id": "bds",
+  "kind": "next_study",
+  "condition_text": "Usually needs Physics/Chemistry with Mathematics or Biology; entrance exams (e.g. JEE/NEET/state exams) apply for many programmes",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_sci",
+  "to_id": "bpharm",
+  "kind": "next_study",
+  "condition_text": "Usually needs Physics/Chemistry with Mathematics or Biology; entrance exams (e.g. JEE/NEET/state exams) apply for many programmes",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_sci",
+  "to_id": "bpt",
+  "kind": "next_study",
+  "condition_text": "Usually needs Physics/Chemistry with Mathematics or Biology; entrance exams (e.g. JEE/NEET/state exams) apply for many programmes",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_sci",
+  "to_id": "bsc_nursing",
+  "kind": "next_study",
+  "condition_text": "Usually needs Physics/Chemistry with Mathematics or Biology; entrance exams (e.g. JEE/NEET/state exams) apply for many programmes",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_sci",
+  "to_id": "bsc_agri",
+  "kind": "next_study",
+  "condition_text": "Usually needs Physics/Chemistry with Mathematics or Biology; entrance exams (e.g. JEE/NEET/state exams) apply for many programmes",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_com",
+  "to_id": "bcom",
+  "kind": "next_study",
+  "condition_text": "Commerce stream progression; professional courses have their own registration rules",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_com",
+  "to_id": "bba",
+  "kind": "next_study",
+  "condition_text": "Commerce stream progression; professional courses have their own registration rules",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_com",
+  "to_id": "ca",
+  "kind": "next_study",
+  "condition_text": "Commerce stream progression; professional courses have their own registration rules",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_com",
+  "to_id": "cs",
+  "kind": "next_study",
+  "condition_text": "Commerce stream progression; professional courses have their own registration rules",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_com",
+  "to_id": "cma",
+  "kind": "next_study",
+  "condition_text": "Commerce stream progression; professional courses have their own registration rules",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_com",
+  "to_id": "ba",
+  "kind": "next_study",
+  "condition_text": "Commerce stream progression; professional courses have their own registration rules",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_com",
+  "to_id": "llb",
+  "kind": "next_study",
+  "condition_text": "Commerce stream progression; professional courses have their own registration rules",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_arts",
+  "to_id": "ba",
+  "kind": "next_study",
+  "condition_text": "Humanities stream progression; some programmes have entrance tests",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_arts",
+  "to_id": "bjmc",
+  "kind": "next_study",
+  "condition_text": "Humanities stream progression; some programmes have entrance tests",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_arts",
+  "to_id": "llb",
+  "kind": "next_study",
+  "condition_text": "Humanities stream progression; some programmes have entrance tests",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_arts",
+  "to_id": "bdes",
+  "kind": "next_study",
+  "condition_text": "Humanities stream progression; some programmes have entrance tests",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_arts",
+  "to_id": "bhm",
+  "kind": "next_study",
+  "condition_text": "Humanities stream progression; some programmes have entrance tests",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_arts",
+  "to_id": "bba",
+  "kind": "next_study",
+  "condition_text": "Humanities stream progression; some programmes have entrance tests",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_optom",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_mls",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_emt",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_aott",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_nd",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_psych",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_mpsw",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_mrit",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_rtt",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "bsc_nmt",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_pa",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_dtt",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "b_rt",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "bsc_him",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "12th_any",
+  "to_id": "bsrms",
+  "kind": "next_study",
+  "condition_text": "Entry qualification '10+2' as specified in the UGC gazette (subject conditions not stated in the extracted text)",
+  "verification_status": "official",
+  "source_ids": [
+   "ugc-amd-3-4"
+  ]
+ },
+ {
+  "from_id": "b_mls",
+  "to_id": "m_mls_histo",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_emt",
+  "to_id": "m_acp",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_aott",
+  "to_id": "m_aott",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_nd",
+  "to_id": "m_nd",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_mrit",
+  "to_id": "m_mrit_ct",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_mrit",
+  "to_id": "m_mrit_mr",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_mrit",
+  "to_id": "m_mrit_breast",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_rtt",
+  "to_id": "m_rtt",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "bsc_nmt",
+  "to_id": "msc_nmt",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_pa",
+  "to_id": "m_pa",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_dtt",
+  "to_id": "m_dt",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_rt",
+  "to_id": "m_rt_arc",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "b_rt",
+  "to_id": "m_rt_nprc",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "bsc_him",
+  "to_id": "msc_him",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "bpt",
+  "to_id": "mpt_sports",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "bpt",
+  "to_id": "mpt_paed",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "bpt",
+  "to_id": "mpt_obg",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "bpt",
+  "to_id": "mpt_onco",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "bpt",
+  "to_id": "mpt_comm_rehab",
+  "kind": "next_study",
+  "condition_text": "Master's entry qualification 'Bachelor's' per the UGC gazette; the specific bachelor's required was not legible in the extracted text — confirm with the university",
+  "verification_status": "unverified",
+  "source_ids": [
+   "ugc-amd-5"
+  ]
+ },
+ {
+  "from_id": "btech_generic",
+  "to_id": "mtech",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "btech_generic",
+  "to_id": "mba",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "bca",
+  "to_id": "mca",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "bsc",
+  "to_id": "msc",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "bsc_cs",
+  "to_id": "mca",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "bcom",
+  "to_id": "mcom",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "bcom",
+  "to_id": "mba",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "bba",
+  "to_id": "mba",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "ba",
+  "to_id": "ma",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "llb",
+  "to_id": "llm",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "mbbs",
+  "to_id": "md",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "ba",
+  "to_id": "bed",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "bsc",
+  "to_id": "bed",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "bcom",
+  "to_id": "bed",
+  "kind": "next_study",
+  "condition_text": "Common progression; admission rules and entrance tests vary",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "mtech",
+  "to_id": "phd",
+  "kind": "next_study",
+  "condition_text": "Doctoral admission per UGC/university rules (not verified here)",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "msc",
+  "to_id": "phd",
+  "kind": "next_study",
+  "condition_text": "Doctoral admission per UGC/university rules (not verified here)",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "ma",
+  "to_id": "phd",
+  "kind": "next_study",
+  "condition_text": "Doctoral admission per UGC/university rules (not verified here)",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "mcom",
+  "to_id": "phd",
+  "kind": "next_study",
+  "condition_text": "Doctoral admission per UGC/university rules (not verified here)",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "mba",
+  "to_id": "phd",
+  "kind": "next_study",
+  "condition_text": "Doctoral admission per UGC/university rules (not verified here)",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "mca",
+  "to_id": "phd",
+  "kind": "next_study",
+  "condition_text": "Doctoral admission per UGC/university rules (not verified here)",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "llm",
+  "to_id": "phd",
+  "kind": "next_study",
+  "condition_text": "Doctoral admission per UGC/university rules (not verified here)",
+  "verification_status": "unverified",
+  "source_ids": []
+ },
+ {
+  "from_id": "md",
+  "to_id": "phd",
+  "kind": "next_study",
+  "condition_text": "Doctoral admission per UGC/university rules (not verified here)",
+  "verification_status": "unverified",
+  "source_ids": []
+ }
+]

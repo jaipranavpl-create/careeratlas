@@ -1,0 +1,268 @@
+{
+ "countries": [
+  {
+   "code": "US",
+   "name": "United States",
+   "official_links": [
+    {
+     "label": "U.S. Citizenship and Immigration Services",
+     "url": "https://www.uscis.gov/",
+     "url_check": "HTTP 200 on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  },
+  {
+   "code": "GB",
+   "name": "United Kingdom",
+   "official_links": [
+    {
+     "label": "GOV.UK – Visas and immigration",
+     "url": "https://www.gov.uk/browse/visas-immigration",
+     "url_check": "HTTP 200 on 2026-12-20"
+    },
+    {
+     "label": "UK ENIC (qualification recognition)",
+     "url": "https://www.enic.org.uk/",
+     "url_check": "HTTP 200 on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  },
+  {
+   "code": "CA",
+   "name": "Canada",
+   "official_links": [
+    {
+     "label": "Immigration, Refugees and Citizenship Canada",
+     "url": "https://www.canada.ca/en/immigration-refugees-citizenship.html",
+     "url_check": "not confirmed (ReadTimeout) on 2026-12-20"
+    },
+    {
+     "label": "IRCC – Educational Credential Assessment",
+     "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/education-assessed.html",
+     "url_check": "not confirmed (ReadTimeout) on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  },
+  {
+   "code": "AU",
+   "name": "Australia",
+   "official_links": [
+    {
+     "label": "Department of Home Affairs – Immigration and citizenship",
+     "url": "https://immi.homeaffairs.gov.au/",
+     "url_check": "HTTP 200 on 2026-12-20"
+    },
+    {
+     "label": "Home Affairs – Skills assessment",
+     "url": "https://immi.homeaffairs.gov.au/visas/working-in-australia/skills-assessment",
+     "url_check": "HTTP 200 on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  },
+  {
+   "code": "DE",
+   "name": "Germany",
+   "official_links": [
+    {
+     "label": "Make it in Germany (Federal Government portal)",
+     "url": "https://www.make-it-in-germany.com/en/",
+     "url_check": "HTTP 200 on 2026-12-20"
+    },
+    {
+     "label": "anabin (KMK recognition database)",
+     "url": "https://anabin.kmk.org/",
+     "url_check": "HTTP 200 on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  },
+  {
+   "code": "IE",
+   "name": "Ireland",
+   "official_links": [
+    {
+     "label": "Irish Immigration Service",
+     "url": "https://www.irishimmigration.ie/",
+     "url_check": "HTTP 403 on 2026-12-20"
+    },
+    {
+     "label": "Department of Enterprise – Employment permits",
+     "url": "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/",
+     "url_check": "HTTP 200 on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  },
+  {
+   "code": "SG",
+   "name": "Singapore",
+   "official_links": [
+    {
+     "label": "Ministry of Manpower – Work passes and permits",
+     "url": "https://www.mom.gov.sg/passes-and-permits",
+     "url_check": "HTTP 200 on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  },
+  {
+   "code": "AE",
+   "name": "United Arab Emirates",
+   "official_links": [
+    {
+     "label": "UAE Government portal – Visa and Emirates ID",
+     "url": "https://u.ae/en/information-and-services/visa-and-emirates-id",
+     "url_check": "HTTP 200 on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  },
+  {
+   "code": "SA",
+   "name": "Saudi Arabia",
+   "official_links": [
+    {
+     "label": "Ministry of Foreign Affairs – Visa platform",
+     "url": "https://visa.mofa.gov.sa/",
+     "url_check": "HTTP 200 on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  },
+  {
+   "code": "QA",
+   "name": "Qatar",
+   "official_links": [
+    {
+     "label": "Ministry of Interior portal",
+     "url": "https://portal.moi.gov.qa/",
+     "url_check": "HTTP 200 on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  },
+  {
+   "code": "NZ",
+   "name": "New Zealand",
+   "official_links": [
+    {
+     "label": "Immigration New Zealand",
+     "url": "https://www.immigration.govt.nz/",
+     "url_check": "HTTP 200 on 2026-12-20"
+    },
+    {
+     "label": "NZQA (qualification recognition)",
+     "url": "https://www.nzqa.govt.nz/",
+     "url_check": "HTTP 200 on 2026-12-20"
+    }
+   ],
+   "verification_status": "unverified",
+   "notes": "Pointer to official portals only. Requirements were not extracted. Indian qualifications are not automatically recognised; education equivalence, professional registration and immigration eligibility are separate decisions made by different bodies."
+  }
+ ],
+ "pathways": [
+  {
+   "id": "intl-uk-nursing",
+   "country": "GB",
+   "occupation": "Registered Nurse",
+   "indian_qualifications": [
+    "bsc_nursing"
+   ],
+   "regulator": {
+    "label": "Nursing and Midwifery Council – Joining the register",
+    "url": "https://www.nmc.org.uk/registration/joining-the-register/",
+    "url_check": "HTTP 200 on 2026-12-20"
+   },
+   "requirement_summary": null,
+   "verification_status": "unverified",
+   "notes": "Regulator pointer only. Licensing exams, language tests, credential evaluation and work authorisation must be read from the regulator and immigration portal. No recognition, registration or visa outcome is implied."
+  },
+  {
+   "id": "intl-uk-doctor",
+   "country": "GB",
+   "occupation": "Doctor (medical practitioner)",
+   "indian_qualifications": [
+    "mbbs"
+   ],
+   "regulator": {
+    "label": "General Medical Council – PLAB",
+    "url": "https://www.gmc-uk.org/registration-and-licensing/join-the-register/plab",
+    "url_check": "HTTP 403 on 2026-12-20"
+   },
+   "requirement_summary": null,
+   "verification_status": "unverified",
+   "notes": "Regulator pointer only. Licensing exams, language tests, credential evaluation and work authorisation must be read from the regulator and immigration portal. No recognition, registration or visa outcome is implied."
+  },
+  {
+   "id": "intl-ca-nursing",
+   "country": "CA",
+   "occupation": "Registered Nurse",
+   "indian_qualifications": [
+    "bsc_nursing"
+   ],
+   "regulator": {
+    "label": "National Nursing Assessment Service",
+    "url": "https://www.nnas.ca/",
+    "url_check": "HTTP 200 on 2026-12-20"
+   },
+   "requirement_summary": null,
+   "verification_status": "unverified",
+   "notes": "Regulator pointer only. Licensing exams, language tests, credential evaluation and work authorisation must be read from the regulator and immigration portal. No recognition, registration or visa outcome is implied."
+  },
+  {
+   "id": "intl-au-health",
+   "country": "AU",
+   "occupation": "Registered health practitioner (nursing, medicine, physiotherapy and other regulated professions)",
+   "indian_qualifications": [
+    "bsc_nursing",
+    "mbbs",
+    "bpt"
+   ],
+   "regulator": {
+    "label": "Ahpra",
+    "url": "https://www.ahpra.gov.au/",
+    "url_check": "HTTP 200 on 2026-12-20"
+   },
+   "requirement_summary": null,
+   "verification_status": "unverified",
+   "notes": "Regulator pointer only. Licensing exams, language tests, credential evaluation and work authorisation must be read from the regulator and immigration portal. No recognition, registration or visa outcome is implied."
+  },
+  {
+   "id": "intl-au-engineer",
+   "country": "AU",
+   "occupation": "Professional Engineer (skills assessment for migration)",
+   "indian_qualifications": [
+    "btech_cse",
+    "btech_it",
+    "btech_ece",
+    "btech_eee",
+    "btech_mech",
+    "btech_civil",
+    "btech_chem",
+    "btech_aero"
+   ],
+   "regulator": {
+    "label": "Engineers Australia",
+    "url": "https://www.engineersaustralia.org.au/",
+    "url_check": "HTTP 200 on 2026-12-20"
+   },
+   "requirement_summary": null,
+   "verification_status": "unverified",
+   "notes": "Regulator pointer only. Licensing exams, language tests, credential evaluation and work authorisation must be read from the regulator and immigration portal. No recognition, registration or visa outcome is implied."
+  }
+ ]
+}

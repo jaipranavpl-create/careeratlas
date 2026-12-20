@@ -195,7 +195,7 @@ test("admin console: every tab renders", async ({ page }) => {
   const p = watch(page);
   await page.goto("/");
   await page.evaluate(() => (window as any).demoLogin("admin"));
-  for (const tab of ["stats", "users", "private", "govt", "degrees", "skills", "rules", "sources"]) {
+  for (const tab of ["stats", "users", "private", "govt", "degrees", "skills", "rules", "sources", "kb"]) {
     await gotoRoute(page, `admin/${tab}`);
   }
   clean(p);
@@ -449,5 +449,63 @@ test("account deletion: shared demo accounts cannot be deleted", async ({ page }
   await expect(page.getByRole("button", { name: /Delete account/ })).toBeDisabled();
   await expect(page.locator(".danger-zone")).toContainText("demo accounts can't be deleted");
   await noHorizontalOverflow(page);
+  clean(p);
+});
+
+// ------------------------------------------------- education & career atlas ---
+test("atlas: browse education, open a degree, check eligibility, view evidence; no overflow", async ({ page, viewport }, info) => {
+  const p = watch(page);
+  await page.goto("/#/atlas");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("atlas");
+  await expect(page.locator(".atlas-strip")).toContainText("officially verified notifications");
+
+  // Education: filter ITI, open a trade with an official source
+  await page.locator(".atlas-chips button", { hasText: /^ITI/ }).first().click();
+  await page.locator(".atlas-item", { hasText: "ITI Electrician" }).click();
+  const detail = page.locator(".atlas-detail");
+  await expect(detail.getByRole("heading", { name: /ITI Electrician/ })).toBeVisible();
+  await expect(detail).toContainText("Officially verified");
+  await expect(detail.locator(".atlas-evidence a").first()).toHaveAttribute("href", /^https:\/\/dgt\.gov\.in/);
+  if (info.project.name === "chromium-desktop") await page.screenshot({ path: "test-results/atlas-education-desktop.png", fullPage: false });
+
+  // Eligibility checker: SSLC, age 25, no certificates -> needs certification for the Kerala typist post
+  await page.getByRole("tab", { name: /Eligibility checker/ }).click();
+  await page.selectOption("#el_add", "10th");
+  await page.fill("#el_age", "25");
+  await page.locator("#el_age").blur();
+  await page.getByRole("button", { name: /Check eligibility/ }).click();
+  const typist = page.locator(".atlas-result", { hasText: "Lower Division Typist" });
+  await expect(typist).toContainText("Eligible with additional certification");
+  await expect(typist).toContainText("Closed — reference only");
+  await typist.locator("summary").click();
+  await expect(typist.locator("blockquote", { hasText: "SSLC" }).first()).toBeVisible();
+  if (/small-safari|mobile-chrome/.test(info.project.name)) await page.screenshot({ path: `test-results/atlas-eligibility-${info.project.name}.png`, fullPage: false });
+
+  // no card content is clipped (cards must not be wider than their own box)
+  const clipped = await page.evaluate(() => [...document.querySelectorAll(".atlas-result, .atlas-detail")]
+    .filter(el => el.scrollWidth - el.clientWidth > 1).length);
+  expect(clipped, "clipped atlas cards").toBe(0);
+
+  // Government records: open the record from the result
+  await typist.getByRole("button", { name: /Open full record/ }).click();
+  await expect(page.locator(".atlas-detail")).toContainText("Qualification as published");
+
+  // nothing wider than the viewport
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, `horizontal overflow at ${viewport?.width}px`).toBeLessThanOrEqual(1);
+  clean(p);
+});
+
+test("atlas admin: candidate is refused, admin can review and change a status with a reason", async ({ page, request }) => {
+  const p = watch(page);
+  const cand = (await (await request.post("/api/auth/demo-login", { data: { role: "candidate" } })).json()).access_token;
+  const r = await request.patch("/api/admin/kb/records/recruitment/kpsc-831-2025", { data: { status: "outdated", note: "test" }, headers: { Authorization: `Bearer ${cand}` } });
+  expect(r.status()).toBe(403);
+  await page.goto("/");
+  await page.evaluate(() => (window as any).demoLogin("admin"));
+  await expect(page.locator("#root h1").first()).toBeVisible();
+  await page.evaluate(() => { location.hash = "#/admin/kb"; });
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Knowledge");
+  await expect(page.locator("table")).toContainText("legacy-");
   clean(p);
 });

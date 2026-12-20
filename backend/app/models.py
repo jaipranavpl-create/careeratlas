@@ -294,3 +294,221 @@ def ensure_sqlite_columns(engine) -> None:
         if prcols and "discoverable_at" not in prcols:
             # Existing rows get NULL: nobody is discoverable until they opt in again
             conn.execute(text("ALTER TABLE user_preferences ADD COLUMN discoverable_at DATETIME"))
+
+
+# ---------------------------------------------------------------------------------------------
+# Education-to-career knowledge base (kb_*). Loaded from backend/data/kb by services/kb_import.
+# Every factual row carries verification_status; admin_status (if set) overrides it and is never
+# touched by re-imports. Allowed statuses: official | multi_source | secondary | unverified |
+# outdated | conflicting | rejected.
+# ---------------------------------------------------------------------------------------------
+
+class KBSource(Base):
+    __tablename__ = "kb_sources"
+
+    id = Column(String(64), primary_key=True)
+    organisation = Column(String(200), nullable=False)
+    title = Column(String(400), nullable=False)
+    url = Column(String(500), default="", nullable=False)
+    source_type = Column(String(20), nullable=False)  # official | secondary | internal
+    publication_date = Column(String(10), nullable=True)
+    accessed_date = Column(String(10), nullable=False)
+    content_sha256_prefix = Column(String(64), nullable=True)
+    notes = Column(Text, default="", nullable=False)
+
+
+class KBQualification(Base):
+    __tablename__ = "kb_qualifications"
+
+    id = Column(String(64), primary_key=True)
+    name = Column(String(240), nullable=False)
+    short_name = Column(String(80), nullable=True)
+    level = Column(String(24), nullable=False, index=True)  # school | higher_secondary | iti | diploma | ug | pg | doctorate | professional | certificate
+    rank = Column(Integer, nullable=True)
+    category = Column(String(80), nullable=False, index=True)
+    parent_id = Column(String(64), ForeignKey("kb_qualifications.id"), nullable=True, index=True)
+    duration_text = Column(String(80), nullable=True)
+    entry_requirement = Column(String(300), nullable=True)
+    nsqf_level = Column(Float, nullable=True)
+    sector = Column(String(120), nullable=True)
+    trade_type = Column(String(40), nullable=True)
+    awarding_body = Column(String(200), nullable=True)
+    aliases_json = Column(Text, default="[]", nullable=False)
+    notes = Column(Text, default="", nullable=False)
+    verification_status = Column(String(20), nullable=False, index=True)
+    admin_status = Column(String(20), nullable=True)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class KBSpecialisation(Base):
+    __tablename__ = "kb_specialisations"
+
+    id = Column(String(120), primary_key=True)
+    qualification_id = Column(String(64), ForeignKey("kb_qualifications.id"), nullable=False, index=True)
+    name = Column(String(160), nullable=False)
+    field = Column(String(80), nullable=True)
+    legacy_degree_id = Column(String(64), ForeignKey("kb_qualifications.id"), nullable=True)
+    verification_status = Column(String(20), nullable=False)
+    admin_status = Column(String(20), nullable=True)
+
+
+class KBPathway(Base):
+    __tablename__ = "kb_pathways"
+    __table_args__ = (UniqueConstraint("from_id", "to_id", "kind", name="uq_kb_pathway"),)
+
+    id = Column(Integer, primary_key=True)
+    from_id = Column(String(64), ForeignKey("kb_qualifications.id"), nullable=False, index=True)
+    to_id = Column(String(64), ForeignKey("kb_qualifications.id"), nullable=False, index=True)
+    kind = Column(String(24), nullable=False)  # next_study | lateral_entry
+    condition_text = Column(Text, default="", nullable=False)
+    verification_status = Column(String(20), nullable=False)
+
+
+class KBSkill(Base):
+    __tablename__ = "kb_skills"
+
+    id = Column(String(80), primary_key=True)
+    name = Column(String(120), nullable=False)
+    category = Column(String(60), nullable=False, index=True)
+    verification_status = Column(String(20), nullable=False)
+
+
+class KBSkillAlias(Base):
+    __tablename__ = "kb_skill_aliases"
+
+    alias = Column(String(120), primary_key=True)
+    skill_id = Column(String(80), ForeignKey("kb_skills.id"), nullable=False, index=True)
+
+
+class KBOccupation(Base):
+    __tablename__ = "kb_occupations"
+
+    id = Column(String(120), primary_key=True)
+    title = Column(String(200), nullable=False, index=True)
+    sector = Column(String(24), nullable=False, index=True)  # private
+    industry = Column(String(100), nullable=False, index=True)
+    seniority = Column(String(60), nullable=True)
+    min_experience = Column(Float, nullable=True)
+    description = Column(Text, default="", nullable=False)
+    salary_text = Column(String(120), default="Not verified", nullable=False)
+    notes = Column(Text, default="", nullable=False)
+    verification_status = Column(String(20), nullable=False, index=True)
+    admin_status = Column(String(20), nullable=True)
+
+
+class KBOccupationQualification(Base):
+    __tablename__ = "kb_occupation_qualifications"
+
+    occupation_id = Column(String(120), ForeignKey("kb_occupations.id", ondelete="CASCADE"), primary_key=True)
+    qualification_id = Column(String(64), ForeignKey("kb_qualifications.id"), primary_key=True, index=True)
+    relation = Column(String(24), nullable=False)  # mandatory | accepted | commonly_preferred | substitutable
+
+
+class KBOccupationSkill(Base):
+    __tablename__ = "kb_occupation_skills"
+
+    occupation_id = Column(String(120), ForeignKey("kb_occupations.id", ondelete="CASCADE"), primary_key=True)
+    skill_id = Column(String(80), ForeignKey("kb_skills.id"), primary_key=True, index=True)
+
+
+class KBRecruitment(Base):
+    __tablename__ = "kb_recruitments"
+
+    id = Column(String(64), primary_key=True)
+    title = Column(String(300), nullable=False)
+    organisation = Column(String(200), nullable=False, index=True)
+    recruiting_for = Column(String(300), nullable=True)
+    level = Column(String(16), nullable=False, index=True)  # central | state | bank | psu
+    state = Column(String(60), nullable=True, index=True)
+    exam_name = Column(String(200), nullable=True)
+    category_number = Column(String(40), nullable=True)
+    notification_kind = Column(String(120), nullable=True)
+    restricted_to = Column(Text, nullable=True)
+    pay_text = Column(String(160), nullable=True)
+    age_min = Column(Integer, nullable=True)
+    age_max = Column(Integer, nullable=True)
+    age_text = Column(Text, nullable=True)
+    qualification_text = Column(Text, nullable=True)
+    min_rank = Column(Integer, nullable=True)
+    max_rank = Column(Integer, nullable=True)
+    last_date = Column(String(10), nullable=True, index=True)
+    cycle = Column(String(20), nullable=True)
+    official_portal = Column(String(300), nullable=True)
+    notes = Column(Text, default="", nullable=False)
+    verification_status = Column(String(20), nullable=False, index=True)
+    admin_status = Column(String(20), nullable=True)
+
+
+class KBRecruitmentQualification(Base):
+    __tablename__ = "kb_recruitment_qualifications"
+
+    recruitment_id = Column(String(64), ForeignKey("kb_recruitments.id", ondelete="CASCADE"), primary_key=True)
+    qualification_id = Column(String(64), ForeignKey("kb_qualifications.id"), primary_key=True, index=True)
+
+
+class KBRecruitmentRequirement(Base):
+    __tablename__ = "kb_recruitment_requirements"
+
+    id = Column(Integer, primary_key=True)
+    recruitment_id = Column(String(64), ForeignKey("kb_recruitments.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(24), nullable=False)  # certificate | licence | experience | language | subject | physical | nationality | degree | other
+    text = Column(Text, nullable=False)
+    ref = Column(String(64), nullable=True)  # qualification id for certificate/licence
+    years = Column(Float, nullable=True)
+
+
+class KBCountry(Base):
+    __tablename__ = "kb_countries"
+
+    code = Column(String(2), primary_key=True)
+    name = Column(String(80), nullable=False)
+    links_json = Column(Text, default="[]", nullable=False)
+    notes = Column(Text, default="", nullable=False)
+    verification_status = Column(String(20), nullable=False)
+
+
+class KBInternationalPathway(Base):
+    __tablename__ = "kb_international_pathways"
+
+    id = Column(String(64), primary_key=True)
+    country_code = Column(String(2), ForeignKey("kb_countries.code"), nullable=False, index=True)
+    occupation = Column(String(200), nullable=False)
+    regulator_json = Column(Text, default="{}", nullable=False)
+    qualification_ids_json = Column(Text, default="[]", nullable=False)
+    notes = Column(Text, default="", nullable=False)
+    verification_status = Column(String(20), nullable=False)
+
+
+class KBRecordSource(Base):
+    """Evidence: which source supports which field of which record (with a short excerpt)."""
+    __tablename__ = "kb_record_sources"
+    __table_args__ = (UniqueConstraint("entity_type", "entity_id", "source_id", "field", name="uq_kb_record_source"),)
+
+    id = Column(Integer, primary_key=True)
+    entity_type = Column(String(24), nullable=False)
+    entity_id = Column(String(120), nullable=False)
+    source_id = Column(String(64), ForeignKey("kb_sources.id"), nullable=False, index=True)
+    field = Column(String(40), default="record", nullable=False)
+    excerpt = Column(Text, default="", nullable=False)
+
+
+class KBDatasetVersion(Base):
+    __tablename__ = "kb_dataset_versions"
+
+    id = Column(Integer, primary_key=True)
+    checksum = Column(String(64), nullable=False, index=True)
+    counts_json = Column(Text, default="{}", nullable=False)
+    rejected_json = Column(Text, default="[]", nullable=False)
+    imported_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class KBAuditLog(Base):
+    __tablename__ = "kb_audit_log"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    entity_type = Column(String(24), nullable=False)
+    entity_id = Column(String(120), nullable=False)
+    action = Column(String(40), nullable=False)
+    detail = Column(Text, default="", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)

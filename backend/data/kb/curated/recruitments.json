@@ -1,0 +1,1056 @@
+[
+ {
+  "id": "kpsc-121-2026",
+  "title": "Clerk (Kannada & Malayalam Knowing)",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Various",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "121/2026-123/2026",
+  "notification_kind": "NCA (fourth)",
+  "restricted_to": "Latin Catholic/Anglo Indian, Hindu Nadar and SIUC Nadar candidates only; Kasaragod district",
+  "pay_text": "₹26,500–60,700",
+  "age_min": 18,
+  "age_max": 43,
+  "age_text": "18-43 Only Candidates born between 02.01.1983 and 01.01.2008 (both dates included) are eligible to apply for this post (Including the relaxation as per para 2(i) of General conditions) Note:- For concessions allowed in upper age l",
+  "qualification_text": "1 A Pass in SSLC or its equivalent examination. 2 Working Knowledge of both Kannada and Malayalam languages. (G.O(Ms) No. 68 dated 15.01.1965)",
+  "qual_rule": {
+   "min_rank": 10,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "language",
+     "text": "Working knowledge of both Kannada and Malayalam",
+     "ref": null
+    }
+   ]
+  },
+  "last_date": "2026-09-02",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-00"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-00",
+    "field": "qualification",
+    "excerpt": "1 A Pass in SSLC or its equivalent examination. 2 Working Knowledge of both Kannada and Malayalam languages. (G.O(Ms) No. 68 dated 15.01.1965)"
+   },
+   {
+    "source_id": "kpsc-00",
+    "field": "age",
+    "excerpt": "18-43 Only Candidates born between 02.01.1983 and 01.01.2008 (both dates included) are eligible to apply for this post (Including the relaxation as per para 2(i) of General conditions) Note:- For concessions allowed in upper age l"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-113-2026",
+  "title": "Lower Division Clerk (Society Category)",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": null,
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "113/2026",
+  "notification_kind": "NCA (fourth)",
+  "restricted_to": "Employees of member societies of the Kerala State Co-operative Coir Marketing Federation",
+  "pay_text": "₹14,140–27,940",
+  "age_min": 18,
+  "age_max": 50,
+  "age_text": "18- 50 years. Candidates born between 02.01.1976 and 01.01.2008 (Both dates included) are eligible to apply for this post. Conditions of relaxation of upper age as mentioned in paragraph 2 of General Conditions not applicable. 8.",
+  "qualification_text": "(1) Must have 3 years regular service in any cadre in the Member Societies affiliated to the Kerala State Co-operative Coir Marketing Federation Limited. Candidates selected under this category should be in service of the Member Society not only on the date of application but also on the date of appointment to the new post. (2) (A) A Degree in Commerce or Degree of a recognized University with Co-operation as Special",
+  "qual_rule": {
+   "min_rank": null,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "experience",
+     "text": "3 years regular service in any cadre in a member society of the Kerala State Co-operative Coir Marketing Federation",
+     "ref": 3
+    }
+   ]
+  },
+  "last_date": "2026-09-02",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-01"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-01",
+    "field": "qualification",
+    "excerpt": "(1) Must have 3 years regular service in any cadre in the Member Societies affiliated to the Kerala State Co-operative Coir Marketing Federation Limited. Candidates selected under this category should be in service of the Member Society not only on the date of application but also on the date of appointment to the new post. (2) (A) A Degree in Commerce or Degree of a recognized University with Co-operation as Special"
+   },
+   {
+    "source_id": "kpsc-01",
+    "field": "age",
+    "excerpt": "18- 50 years. Candidates born between 02.01.1976 and 01.01.2008 (Both dates included) are eligible to apply for this post. Conditions of relaxation of upper age as mentioned in paragraph 2 of General Conditions not applicable. 8."
+   }
+  ]
+ },
+ {
+  "id": "kpsc-831-2025",
+  "title": "Lower Division Clerk",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": null,
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "831/2025",
+  "notification_kind": "NCA (first)",
+  "restricted_to": "Latin Catholic/Anglo Indian candidates only",
+  "pay_text": "₹27,200–73,600",
+  "age_min": 18,
+  "age_max": 39,
+  "age_text": "18-39. Only candidates born between 02.01.1986 and 01.01.2007 (both dates included) are eligible to apply for this post. (Including age relaxation as per para 2 (i) of General Conditions.) Note:- (i) The Provisional hands working",
+  "qualification_text": "Degree in any Descipline",
+  "qual_rule": {
+   "min_rank": 15,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": []
+  },
+  "last_date": "2026-02-04",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-02"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-02",
+    "field": "qualification",
+    "excerpt": "Degree in any Descipline"
+   },
+   {
+    "source_id": "kpsc-02",
+    "field": "age",
+    "excerpt": "18-39. Only candidates born between 02.01.1986 and 01.01.2007 (both dates included) are eligible to apply for this post. (Including age relaxation as per para 2 (i) of General Conditions.) Note:- (i) The Provisional hands working"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-02-2026",
+  "title": "I Grade Overseer / I Grade Draftsman (Civil)",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Public Works Department",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "02/2026",
+  "notification_kind": "Recruitment from among serving staff",
+  "restricted_to": "Serving Second Grade Overseers/Draftsmen and other listed cadres only",
+  "pay_text": "₹37,400–79,000",
+  "age_min": 18,
+  "age_max": null,
+  "age_text": "Must have completed 18 years as on 01.01.2026. The upper age limit is not applicable to this selection. 7. Qualifications:- 1. Diploma in Civil Engineering of the Kerala University or Diploma recognised by Government as equivalent",
+  "qualification_text": "1. Diploma in Civil Engineering of the Kerala University or Diploma recognised by Government as equivalent thereto. In addition to the above, in the case of Second Grade Overseers/Draftsman, Third Grade Overseers / Tracers , Clerks, Typist, Typist – Clerk and Confidential Assistants they should have rendered not less than 2 years service in the respective categories in the Public Works Department. GO (MS)1390 Dated 2",
+  "qual_rule": {
+   "min_rank": null,
+   "max_rank": null,
+   "accepted": [
+    "diploma_civil"
+   ],
+   "requirements": [
+    {
+     "kind": "experience",
+     "text": "Prescribed service in the listed feeder cadres (see notification)",
+     "ref": null
+    }
+   ]
+  },
+  "last_date": "2026-04-01",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-03"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-03",
+    "field": "qualification",
+    "excerpt": "1. Diploma in Civil Engineering of the Kerala University or Diploma recognised by Government as equivalent thereto. In addition to the above, in the case of Second Grade Overseers/Draftsman, Third Grade Overseers / Tracers , Clerks, Typist, Typist – Clerk and Confidential Assistants they should have rendered not less than 2 years service in the respective categories in the Public Works Department. GO (MS)1390 Dated 2"
+   },
+   {
+    "source_id": "kpsc-03",
+    "field": "age",
+    "excerpt": "Must have completed 18 years as on 01.01.2026. The upper age limit is not applicable to this selection. 7. Qualifications:- 1. Diploma in Civil Engineering of the Kerala University or Diploma recognised by Government as equivalent"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-20-2026",
+  "title": "Junior Assistant",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": null,
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "20/2026",
+  "notification_kind": "Direct recruitment",
+  "restricted_to": null,
+  "pay_text": "As prescribed by the company",
+  "age_min": 18,
+  "age_max": 40,
+  "age_text": "18 – 40; Only candidates born between 02.01.1986 and 01.01.2008 (both dates included) are eligible to apply for this post. Other Backward Communities and SC/ST candidates are eligible for usual age relaxation. In no case the maxim",
+  "qualification_text": "i) Degree in any discipline from a recognised University. ii) Diploma in Computer Application of minimum six months duration from a Government recognized Institute.",
+  "qual_rule": {
+   "min_rank": 15,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "certificate",
+     "text": "Diploma in Computer Application of minimum six months from a Government-recognised institute",
+     "ref": "dca"
+    }
+   ]
+  },
+  "last_date": "2026-06-03",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-04"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-04",
+    "field": "qualification",
+    "excerpt": "i) Degree in any discipline from a recognised University. ii) Diploma in Computer Application of minimum six months duration from a Government recognized Institute."
+   },
+   {
+    "source_id": "kpsc-04",
+    "field": "age",
+    "excerpt": "18 – 40; Only candidates born between 02.01.1986 and 01.01.2008 (both dates included) are eligible to apply for this post. Other Backward Communities and SC/ST candidates are eligible for usual age relaxation. In no case the maxim"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-16-2026",
+  "title": "Guard",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": null,
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "16/2026",
+  "notification_kind": "NCA (first)",
+  "restricted_to": "Scheduled Caste ex-servicemen only",
+  "pay_text": "₹16,500–35,700",
+  "age_min": 21,
+  "age_max": 50,
+  "age_text": "21-50; Only candidates belonging to Scheduled Caste born between 02.01.1976 and 01.01.2005 (both dates included) are eligible to apply for this post. (including age relaxation as per para 2 (i) of the General Conditions). In no ca",
+  "qualification_text": "i) Pass in Standard VII or equivalent. ii) Not less than 3 years experience in the Armed Force viz., Army, Navy or Air Force. iii) Knowledge of Cycling. iv) Height – 168 cm v) chest – Normal - 81 cm Expanded - 86 cm",
+  "qual_rule": {
+   "min_rank": 7,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "experience",
+     "text": "Not less than 3 years in the Armed Forces (Army, Navy or Air Force)",
+     "ref": 3
+    },
+    {
+     "kind": "other",
+     "text": "Knowledge of cycling",
+     "ref": null
+    },
+    {
+     "kind": "physical",
+     "text": "Height 168 cm; chest 81 cm normal, 86 cm expanded",
+     "ref": null
+    }
+   ]
+  },
+  "last_date": "2026-04-29",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-05"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-05",
+    "field": "qualification",
+    "excerpt": "i) Pass in Standard VII or equivalent. ii) Not less than 3 years experience in the Armed Force viz., Army, Navy or Air Force. iii) Knowledge of Cycling. iv) Height – 168 cm v) chest – Normal - 81 cm Expanded - 86 cm"
+   },
+   {
+    "source_id": "kpsc-05",
+    "field": "age",
+    "excerpt": "21-50; Only candidates belonging to Scheduled Caste born between 02.01.1976 and 01.01.2005 (both dates included) are eligible to apply for this post. (including age relaxation as per para 2 (i) of the General Conditions). In no ca"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-757-2025",
+  "title": "Assistant Grade II (by transfer from Factory Clerks)",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Kerala State Cashew Development Corporation Ltd",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "757/2025",
+  "notification_kind": "Recruitment by transfer",
+  "restricted_to": "Factory clerks of the Kerala State Cashew Development Corporation only",
+  "pay_text": "₹16,175–27,375",
+  "age_min": null,
+  "age_max": null,
+  "age_text": "Factory clerk employees who apply under this category are exempted from the maximum age limit prescribed for the post 7 Qualification : 1. Pass in S.S.L.C. 2. 4 years service as Factory clerk in the Kerala State Cashew Development",
+  "qualification_text": "1. Pass in S.S.L.C. 2. 4 years service as Factory clerk in the Kerala State Cashew Development Corporation Limited.",
+  "qual_rule": {
+   "min_rank": 10,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "experience",
+     "text": "4 years service as Factory Clerk in the Kerala State Cashew Development Corporation",
+     "ref": 4
+    }
+   ]
+  },
+  "last_date": "2026-02-04",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-06"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-06",
+    "field": "qualification",
+    "excerpt": "1. Pass in S.S.L.C. 2. 4 years service as Factory clerk in the Kerala State Cashew Development Corporation Limited."
+   },
+   {
+    "source_id": "kpsc-06",
+    "field": "age",
+    "excerpt": "Factory clerk employees who apply under this category are exempted from the maximum age limit prescribed for the post 7 Qualification : 1. Pass in S.S.L.C. 2. 4 years service as Factory clerk in the Kerala State Cashew Development"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-631-2025",
+  "title": "Lower Division Typist",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Various",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "631/2025",
+  "notification_kind": "Direct recruitment",
+  "restricted_to": null,
+  "pay_text": "₹26,500–60,700",
+  "age_min": 18,
+  "age_max": 36,
+  "age_text": "18-36. Only candidates born between 2.1.1989 and 1.1.2007 (both dates included) are eligible to apply for this post. Other Backward Communities and SC/ST candidates are eligible for usual age relaxation. For concessions allowed in",
+  "qualification_text": "(1) Pass in SSLC or its equivalent. (2) Lower Grade Certificate in KGTE Malayalam Typewriting or its equivalent. (3) Lower Grade Certificate in Typewriting English(KGTE) and Computer Word Processing or its equivalent. Those who have passed KGTE Typewriting before January 2002, should possess separate certificate in Computer Word Processing or its equivalent before the last date for receipt of application for the post",
+  "qual_rule": {
+   "min_rank": 10,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "certificate",
+     "text": "KGTE Typewriting Malayalam (Lower) or equivalent",
+     "ref": "kgte_typewriting_mal_lower"
+    },
+    {
+     "kind": "certificate",
+     "text": "KGTE Typewriting English (Lower) and Computer Word Processing or equivalent",
+     "ref": "kgte_typewriting_eng_lower"
+    }
+   ]
+  },
+  "last_date": "2026-02-04",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-07"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-07",
+    "field": "qualification",
+    "excerpt": "(1) Pass in SSLC or its equivalent. (2) Lower Grade Certificate in KGTE Malayalam Typewriting or its equivalent. (3) Lower Grade Certificate in Typewriting English(KGTE) and Computer Word Processing or its equivalent. Those who have passed KGTE Typewriting before January 2002, should possess separate certificate in Computer Word Processing or its equivalent before the last date for receipt of application for the post"
+   },
+   {
+    "source_id": "kpsc-07",
+    "field": "age",
+    "excerpt": "18-36. Only candidates born between 2.1.1989 and 1.1.2007 (both dates included) are eligible to apply for this post. Other Backward Communities and SC/ST candidates are eligible for usual age relaxation. For concessions allowed in"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-18-2026",
+  "title": "Security Guard / Security Guard Grade II / Watcher Grade II",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Various Government-owned companies / corporations / boards",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "18/2026",
+  "notification_kind": "NCA (first)",
+  "restricted_to": "SCCC community only",
+  "pay_text": "As prescribed by the concern",
+  "age_min": 18,
+  "age_max": 50,
+  "age_text": "18-50. Only candidates born between 02.01.1976 and 01.01.2008 (both dates included) are eligible to apply for this post. Note:- 1. The maximum age limit shall in no case exceed 50 (fifty) years. 7. Qualification: 1. Pass in Standa",
+  "qualification_text": "1. Pass in Standard VII (New) or its equivalent Examination. 2. Not less than 3 years experience in the Armed forces viz. Army/ Navy/ Air Force 3. Knowledge of Cycling. 4. Height -168 cm 5. Chest - Normal 81 cm (minimum 5 cm expansion)",
+  "qual_rule": {
+   "min_rank": 7,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "experience",
+     "text": "Not less than 3 years in the Armed Forces",
+     "ref": 3
+    },
+    {
+     "kind": "other",
+     "text": "Knowledge of cycling",
+     "ref": null
+    },
+    {
+     "kind": "physical",
+     "text": "Height 168 cm; chest 81 cm with minimum 5 cm expansion",
+     "ref": null
+    }
+   ]
+  },
+  "last_date": "2026-04-29",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-08"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-08",
+    "field": "qualification",
+    "excerpt": "1. Pass in Standard VII (New) or its equivalent Examination. 2. Not less than 3 years experience in the Armed forces viz. Army/ Navy/ Air Force 3. Knowledge of Cycling. 4. Height -168 cm 5. Chest - Normal 81 cm (minimum 5 cm expansion)"
+   },
+   {
+    "source_id": "kpsc-08",
+    "field": "age",
+    "excerpt": "18-50. Only candidates born between 02.01.1976 and 01.01.2008 (both dates included) are eligible to apply for this post. Note:- 1. The maximum age limit shall in no case exceed 50 (fifty) years. 7. Qualification: 1. Pass in Standa"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-03-2026",
+  "title": "Executive Assistant",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": null,
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "03/2026",
+  "notification_kind": "Direct recruitment",
+  "restricted_to": null,
+  "pay_text": "₹37,400–79,000",
+  "age_min": 18,
+  "age_max": 36,
+  "age_text": "18-36; Only candidates born between 02.01.1990 and 01.01.2008 (both dates included) are eligible to apply for this post. Other Backward Communities and SC/ST candidates are eligible for usual age relaxation. In no case the maximum",
+  "qualification_text": "i) Degree in any discipline from a recognized University. ii) Higher Grade Certificate in Typewriting (English) KGTE or equivalent. iii) Lower Grade Certificate in Typewriting (Malayalam) KGTE or equivalent. iv) Lower Grade Certificate in Short Hand (English) KGTE or equivalent. v) Lower Grade Certificate in Short Hand (Malayalam) KGTE or equivalent.",
+  "qual_rule": {
+   "min_rank": 15,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "certificate",
+     "text": "KGTE Typewriting English (Higher), Typewriting Malayalam (Lower), Shorthand English (Lower) and further listed certificates",
+     "ref": "kgte_typewriting_eng_higher"
+    }
+   ]
+  },
+  "last_date": "2026-04-01",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-09"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-09",
+    "field": "qualification",
+    "excerpt": "i) Degree in any discipline from a recognized University. ii) Higher Grade Certificate in Typewriting (English) KGTE or equivalent. iii) Lower Grade Certificate in Typewriting (Malayalam) KGTE or equivalent. iv) Lower Grade Certificate in Short Hand (English) KGTE or equivalent. v) Lower Grade Certificate in Short Hand (Malayalam) KGTE or equivalent."
+   },
+   {
+    "source_id": "kpsc-09",
+    "field": "age",
+    "excerpt": "18-36; Only candidates born between 02.01.1990 and 01.01.2008 (both dates included) are eligible to apply for this post. Other Backward Communities and SC/ST candidates are eligible for usual age relaxation. In no case the maximum"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-781-2025",
+  "title": "Binder Grade II",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Various",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "781/2025",
+  "notification_kind": "Direct recruitment",
+  "restricted_to": null,
+  "pay_text": "₹24,400–55,200",
+  "age_min": 18,
+  "age_max": 36,
+  "age_text": "18-36. Candidates born between 02.01.1989 and 01.01.2007 (both dates included) only are eligible to apply for this post. SC/ST candidates and Other Backward Classes are eligible for usual age relaxation. Note :- For concessions al",
+  "qualification_text": "(1) Pass in Standard VII(New) or its equivalent qualification. (2) Pass in Madras Government Technical Examination or Kerala Government Technical Examination (Lower) in Book Binding.",
+  "qual_rule": {
+   "min_rank": 7,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "certificate",
+     "text": "MGTE / KGTE (Lower) in Book Binding",
+     "ref": "kgte_book_binding_lower"
+    }
+   ]
+  },
+  "last_date": "2026-02-04",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-10"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-10",
+    "field": "qualification",
+    "excerpt": "(1) Pass in Standard VII(New) or its equivalent qualification. (2) Pass in Madras Government Technical Examination or Kerala Government Technical Examination (Lower) in Book Binding."
+   },
+   {
+    "source_id": "kpsc-10",
+    "field": "age",
+    "excerpt": "18-36. Candidates born between 02.01.1989 and 01.01.2007 (both dates included) only are eligible to apply for this post. SC/ST candidates and Other Backward Classes are eligible for usual age relaxation. Note :- For concessions al"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-91-2026",
+  "title": "Survey Lascars, Depot and Watch Station Watchers, Plantation Watchers and Maistries etc.",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Forest and Wildlife",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "91/2026",
+  "notification_kind": "Direct recruitment",
+  "restricted_to": null,
+  "pay_text": "₹23,000–50,200",
+  "age_min": 18,
+  "age_max": 40,
+  "age_text": "18–40. Only candidates born between 02.01.1986 and 01.01.2008 (both dates included) only are eligible to apply for this post. Note: 1) Candidates belonging to Other Backward Communities and SC/ST are eligible for age relaxations a",
+  "qualification_text": "Educational : Should have passed standard VII and should not have acquired graduation.",
+  "qual_rule": {
+   "min_rank": 7,
+   "max_rank": 14,
+   "accepted": [],
+   "requirements": []
+  },
+  "last_date": "2026-09-02",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-11"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-11",
+    "field": "qualification",
+    "excerpt": "Educational : Should have passed standard VII and should not have acquired graduation."
+   },
+   {
+    "source_id": "kpsc-11",
+    "field": "age",
+    "excerpt": "18–40. Only candidates born between 02.01.1986 and 01.01.2008 (both dates included) only are eligible to apply for this post. Note: 1) Candidates belonging to Other Backward Communities and SC/ST are eligible for age relaxations a"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-126-2026",
+  "title": "Driver Gr. II (LDV) / Driver-cum-Office Attendant (LDV)",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Various (except NCC, Tourism, Excise, Police, SWD and Transport)",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "126/2026",
+  "notification_kind": "NCA (first)",
+  "restricted_to": "Community-restricted NCA notification (see source)",
+  "pay_text": "₹25,100–57,900",
+  "age_min": 18,
+  "age_max": 46,
+  "age_text": "18-46 Candidates born between 02.01.1980 and 01.01.2008 (both dates included) are eligible to apply for this post [including the relaxation as per para 2 (i) of General Conditions]. Note:- For concessions allowed in upper age limi",
+  "qualification_text": "i) A Pass in Standard VII/IIIrd Form. ii) Must posses valid Driving Licence of three years standing to drive light motor vehicle with Drivers Badge. iii) Proficiency in driving Light Motor Vehicles which is to be proved by a Practical Test ('H' Test & Road Test) conducted by Kerala Public Service Commission during the course of selection (Only those who have passed 'H' Test are eligible for Road Test) (G.O(P)No. 23/2",
+  "qual_rule": {
+   "min_rank": 7,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "licence",
+     "text": "Valid LMV driving licence of three years standing with driver's badge",
+     "ref": "lmv_licence_badge"
+    },
+    {
+     "kind": "other",
+     "text": "Practical driving test ('H' test and road test) by the Commission",
+     "ref": null
+    }
+   ]
+  },
+  "last_date": "2026-09-02",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-12"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-12",
+    "field": "qualification",
+    "excerpt": "i) A Pass in Standard VII/IIIrd Form. ii) Must posses valid Driving Licence of three years standing to drive light motor vehicle with Drivers Badge. iii) Proficiency in driving Light Motor Vehicles which is to be proved by a Practical Test ('H' Test & Road Test) conducted by Kerala Public Service Commission during the course of selection (Only those who have passed 'H' Test are eligible for Road Test) (G.O(P)No. 23/2"
+   },
+   {
+    "source_id": "kpsc-12",
+    "field": "age",
+    "excerpt": "18-46 Candidates born between 02.01.1980 and 01.01.2008 (both dates included) are eligible to apply for this post [including the relaxation as per para 2 (i) of General Conditions]. Note:- For concessions allowed in upper age limi"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-736-2025",
+  "title": "Binder",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Government Secretariat / Kerala PSC / others listed",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "736/2025",
+  "notification_kind": "Direct recruitment",
+  "restricted_to": null,
+  "pay_text": "₹26,500–60,700",
+  "age_min": 18,
+  "age_max": 39,
+  "age_text": "18 - 39. Only candidates born between 02.01.1986 and 01.01.2007 (both dates are included) are eligible to apply for this post. Other Backward communities and SC/ST candidates are eligible for usual age relaxation. (For conditions",
+  "qualification_text": "1) Pass in SSLC or its equivalent examination. 2) NCVT Certificate in Book Binding; OR Pass in Kerala Government Technical Examina- tion in Book Binding (Lower); OR MGTE (Lower)",
+  "qual_rule": {
+   "min_rank": 10,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "certificate",
+     "text": "NCVT certificate in Book Binding, or KGTE/MGTE (Lower) in Book Binding",
+     "ref": "kgte_book_binding_lower"
+    }
+   ]
+  },
+  "last_date": "2026-02-04",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-13"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-13",
+    "field": "qualification",
+    "excerpt": "1) Pass in SSLC or its equivalent examination. 2) NCVT Certificate in Book Binding; OR Pass in Kerala Government Technical Examina- tion in Book Binding (Lower); OR MGTE (Lower)"
+   },
+   {
+    "source_id": "kpsc-13",
+    "field": "age",
+    "excerpt": "18 - 39. Only candidates born between 02.01.1986 and 01.01.2007 (both dates are included) are eligible to apply for this post. Other Backward communities and SC/ST candidates are eligible for usual age relaxation. (For conditions"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-760-2025",
+  "title": "Typist Grade II",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Government companies / corporations",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "760/2025",
+  "notification_kind": "Direct recruitment",
+  "restricted_to": null,
+  "pay_text": "As prescribed by the companies",
+  "age_min": 18,
+  "age_max": 36,
+  "age_text": "18-36. Only candidates born between 02.01.1989 and 01.01.2007 (both dates included) are eligible to apply for this post. Other Backward Communities and SC/ST candidates are eligible for usual age relaxation. Note : The provisional",
+  "qualification_text": "(1) Pass in SSLC or equivalent. (2) Typewriting English (Higher) KGTE/ MGTE and Computer Word Processing or its equivalent. (3) Typewriting Malayalam (Lower ) KGTE or its equivalent.",
+  "qual_rule": {
+   "min_rank": 10,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "certificate",
+     "text": "Typewriting English (Higher) KGTE/MGTE and Computer Word Processing",
+     "ref": "kgte_typewriting_eng_higher"
+    },
+    {
+     "kind": "certificate",
+     "text": "Typewriting Malayalam (Lower) KGTE",
+     "ref": "kgte_typewriting_mal_lower"
+    }
+   ]
+  },
+  "last_date": "2026-02-04",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-14"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-14",
+    "field": "qualification",
+    "excerpt": "(1) Pass in SSLC or equivalent. (2) Typewriting English (Higher) KGTE/ MGTE and Computer Word Processing or its equivalent. (3) Typewriting Malayalam (Lower ) KGTE or its equivalent."
+   },
+   {
+    "source_id": "kpsc-14",
+    "field": "age",
+    "excerpt": "18-36. Only candidates born between 02.01.1989 and 01.01.2007 (both dates included) are eligible to apply for this post. Other Backward Communities and SC/ST candidates are eligible for usual age relaxation. Note : The provisional"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-92-2026",
+  "title": "Assistant Professor (Kayachikitsa)",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Ayurveda Medical Education",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "92/2026",
+  "notification_kind": "Special recruitment",
+  "restricted_to": "Scheduled Tribe candidates only",
+  "pay_text": "As per UGC norms",
+  "age_min": 20,
+  "age_max": 50,
+  "age_text": "20-50 Only Candidates born between 02.01.1976 and 01.01.2006 (both dates included) are eligible to apply for this post. No other age relaxation will be allowed. 7. Qualifications: 1. A Post graduate Degree in Ayurveda in the conce",
+  "qualification_text": "1. A Post graduate Degree in Ayurveda in the concerned subject from any of the Universities in Kerala or from any other University recognized by any of the Universities in Kerala 2. Permanent 'A' class Registration with Travancore – Cochin Medical Council (Council of Indigenous Medicine)",
+  "qual_rule": {
+   "min_rank": null,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "degree",
+     "text": "Post-graduate degree in Ayurveda in the concerned subject",
+     "ref": null
+    },
+    {
+     "kind": "licence",
+     "text": "Permanent 'A' class registration with the Travancore-Cochin Medical Council (Council of Indigenous Medicine)",
+     "ref": null
+    }
+   ]
+  },
+  "last_date": "2026-09-02",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-15"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-15",
+    "field": "qualification",
+    "excerpt": "1. A Post graduate Degree in Ayurveda in the concerned subject from any of the Universities in Kerala or from any other University recognized by any of the Universities in Kerala 2. Permanent 'A' class Registration with Travancore – Cochin Medical Council (Council of Indigenous Medicine)"
+   },
+   {
+    "source_id": "kpsc-15",
+    "field": "age",
+    "excerpt": "20-50 Only Candidates born between 02.01.1976 and 01.01.2006 (both dates included) are eligible to apply for this post. No other age relaxation will be allowed. 7. Qualifications: 1. A Post graduate Degree in Ayurveda in the conce"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-628-2025",
+  "title": "Copy Holder (Kannada)",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": "Printing Department",
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "628/2025",
+  "notification_kind": "Direct recruitment",
+  "restricted_to": null,
+  "pay_text": "₹27,900–63,700",
+  "age_min": 18,
+  "age_max": 36,
+  "age_text": "18-36. Only candidates born between 02.01.1989 and 01.01.2007 (both dates included) only are eligible to apply for this post. Other Backward Communities and SC/ST candidates are eligible for usual age relaxation. For other conditi",
+  "qualification_text": "1. Pass in S.S.L.C. or equivalent qualification with Kannada as first language AND 2. (a) Diploma in Printing Technology of a recognized institution OR (b) Pass in KGTE/MGTE in Proof Readers Work (Lower) and Composing (Lower) or VHSE with Printing Technology or equivalent qualification and Certificate in DTP.",
+  "qual_rule": {
+   "min_rank": 10,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "language",
+     "text": "SSLC with Kannada as first language",
+     "ref": null
+    },
+    {
+     "kind": "certificate",
+     "text": "Diploma in Printing Technology, or KGTE/MGTE Proof Reader's Work and Composing (Lower), or VHSE with Printing Technology, plus Certificate in DTP",
+     "ref": "diploma_printing"
+    }
+   ]
+  },
+  "last_date": "2026-02-04",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-16"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-16",
+    "field": "qualification",
+    "excerpt": "1. Pass in S.S.L.C. or equivalent qualification with Kannada as first language AND 2. (a) Diploma in Printing Technology of a recognized institution OR (b) Pass in KGTE/MGTE in Proof Readers Work (Lower) and Composing (Lower) or VHSE with Printing Technology or equivalent qualification and Certificate in DTP."
+   },
+   {
+    "source_id": "kpsc-16",
+    "field": "age",
+    "excerpt": "18-36. Only candidates born between 02.01.1989 and 01.01.2007 (both dates included) only are eligible to apply for this post. Other Backward Communities and SC/ST candidates are eligible for usual age relaxation. For other conditi"
+   }
+  ]
+ },
+ {
+  "id": "kpsc-110-2026",
+  "title": "Sales Assistant Gr. II (Society Category)",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": null,
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "110/2026-112/2026",
+  "notification_kind": "NCA (fifth)",
+  "restricted_to": "Employees of member societies of the Kerala State Co-operative Coir Marketing Federation",
+  "pay_text": "₹15,190–30,190",
+  "age_min": 18,
+  "age_max": 50,
+  "age_text": "18- 50 years. Candidates born between 02.01.1976 and 01.01.2008 (Both dates included) are eligible to apply for this post. No further relaxation of upper age limit is permissible. 8. Qualifications: 1 Must have 3 years regular ser",
+  "qualification_text": "1 Must have 3 years regular service in any cadre in the Member Societies affiliated to the Kerala State Co-operative Coir Marketing Federation Limited. Candidates selected under this category should be in service of the Member Society not only on the date of application but also on the date of appointment to the new post. 2 Degree in any discipline from a recognized University. 3 Should have studied Hindi at least up",
+  "qual_rule": {
+   "min_rank": null,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "experience",
+     "text": "3 years regular service in any cadre in a member society of the Kerala State Co-operative Coir Marketing Federation",
+     "ref": 3
+    }
+   ]
+  },
+  "last_date": "2026-09-02",
+  "cycle": "2025-26",
+  "verification_status": "official",
+  "source_ids": [
+   "kpsc-17"
+  ],
+  "evidence": [
+   {
+    "source_id": "kpsc-17",
+    "field": "qualification",
+    "excerpt": "1 Must have 3 years regular service in any cadre in the Member Societies affiliated to the Kerala State Co-operative Coir Marketing Federation Limited. Candidates selected under this category should be in service of the Member Society not only on the date of application but also on the date of appointment to the new post. 2 Degree in any discipline from a recognized University. 3 Should have studied Hindi at least up"
+   },
+   {
+    "source_id": "kpsc-17",
+    "field": "age",
+    "excerpt": "18- 50 years. Candidates born between 02.01.1976 and 01.01.2008 (Both dates included) are eligible to apply for this post. No further relaxation of upper age limit is permissible. 8. Qualifications: 1 Must have 3 years regular ser"
+   }
+  ]
+ },
+ {
+  "id": "upsc-cse-2026",
+  "title": "Civil Services Examination 2026 (IAS, IPS, IFS and other services)",
+  "organisation": "Union Public Service Commission",
+  "recruiting_for": "Government of India",
+  "level": "central",
+  "state": null,
+  "exam_name": "Civil Services (Preliminary) Examination 2026",
+  "category_number": null,
+  "notification_kind": "Annual examination",
+  "restricted_to": null,
+  "pay_text": null,
+  "age_min": 21,
+  "age_max": 32,
+  "age_text": "21–32 years as on 1 August 2026 (general); reported relaxations OBC to 35, SC/ST to 37, PwBD to 42 – PwBD figure conflicts between secondary sources.",
+  "qualification_text": "A graduate degree; final-year students may apply (as reported by secondary sources).",
+  "qual_rule": {
+   "min_rank": 15,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "nationality",
+     "text": "Nationality conditions differ by service (IAS/IPS/IFS need Indian citizenship)",
+     "ref": null
+    }
+   ]
+  },
+  "last_date": "2026-02-24",
+  "cycle": "2026",
+  "verification_status": "conflicting",
+  "source_ids": [
+   "sec-upsc-cse-2026",
+   "sec-upsc-cse-2026-b"
+  ],
+  "evidence": [
+   {
+    "source_id": "sec-upsc-cse-2026",
+    "field": "age",
+    "excerpt": "General / EWS 32 years; OBC 35 years; SC / ST 37 years; PwBD 42 years"
+   },
+   {
+    "source_id": "sec-upsc-cse-2026-b",
+    "field": "age",
+    "excerpt": "PwBD relaxation given as 35 to 40 depending on sub-category (conflicts with the figure above)"
+   }
+  ],
+  "official_portal": "https://upsc.gov.in"
+ },
+ {
+  "id": "ssc-cgl-2026",
+  "title": "Combined Graduate Level Examination 2026 (Group B and C posts)",
+  "organisation": "Staff Selection Commission",
+  "recruiting_for": "Central ministries, departments and organisations",
+  "level": "central",
+  "state": null,
+  "exam_name": "SSC CGL 2026",
+  "category_number": null,
+  "notification_kind": "Annual examination",
+  "restricted_to": null,
+  "pay_text": null,
+  "age_min": 18,
+  "age_max": 32,
+  "age_text": "Post-wise; reported range 18–32 years as on 1 August 2026, with some posts 18–27 or 20–30. Use the post-wise table in the official notice.",
+  "qualification_text": "Bachelor's degree from a recognised university; some posts add conditions (e.g. Statistics, Mathematics at Class 12, CA/CMA/MBA Finance) (as reported).",
+  "qual_rule": {
+   "min_rank": 15,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "subject",
+     "text": "Some posts need specific subjects (e.g. Statistics) – post-wise",
+     "ref": null
+    }
+   ]
+  },
+  "last_date": "2026-06-22",
+  "cycle": "2026",
+  "verification_status": "secondary",
+  "source_ids": [
+   "sec-ssc-cgl-2026"
+  ],
+  "evidence": [
+   {
+    "source_id": "sec-ssc-cgl-2026",
+    "field": "qualification",
+    "excerpt": "Bachelor's Degree from a recognised university; some posts have specific educational requirements"
+   }
+  ],
+  "official_portal": "https://ssc.gov.in"
+ },
+ {
+  "id": "ibps-po-xvi-2026",
+  "title": "Probationary Officers / Management Trainees (CRP PO/MT-XVI) 2026",
+  "organisation": "Institute of Banking Personnel Selection",
+  "recruiting_for": "Participating public sector banks",
+  "level": "bank",
+  "state": null,
+  "exam_name": "IBPS PO/MT-XVI",
+  "category_number": null,
+  "notification_kind": "Annual examination",
+  "restricted_to": null,
+  "pay_text": null,
+  "age_min": 20,
+  "age_max": 30,
+  "age_text": "20–30 years as on 1 July 2026 (reported); SC/ST 5, OBC 3, PwBD 10 years relaxation (reported).",
+  "qualification_text": null,
+  "qual_rule": {
+   "min_rank": null,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": []
+  },
+  "last_date": "2026-07-21",
+  "cycle": "2026",
+  "verification_status": "secondary",
+  "source_ids": [
+   "sec-ibps-po-2026"
+  ],
+  "evidence": [
+   {
+    "source_id": "sec-ibps-po-2026",
+    "field": "age",
+    "excerpt": "minimum 20 and maximum 30 as on 01.07.2026"
+   }
+  ],
+  "notes": "Educational qualification was not stated in the sources read, so it is left empty rather than assumed.",
+  "official_portal": "https://www.ibps.in"
+ },
+ {
+  "id": "kpsc-182-2026",
+  "title": "LD Clerk (Cat. 182/2026)",
+  "organisation": "Kerala Public Service Commission",
+  "recruiting_for": null,
+  "level": "state",
+  "state": "Kerala",
+  "exam_name": null,
+  "category_number": "182/2026",
+  "notification_kind": "Direct recruitment (reported)",
+  "restricted_to": null,
+  "pay_text": null,
+  "age_min": null,
+  "age_max": null,
+  "age_text": "Conflicting: the secondary source gives 18–50 for a combined 39-post listing, which may not apply to LD Clerk.",
+  "qualification_text": "Plus Two or equivalent with DCA of at least six months from an approved institution (as reported).",
+  "qual_rule": {
+   "min_rank": 12,
+   "max_rank": null,
+   "accepted": [],
+   "requirements": [
+    {
+     "kind": "certificate",
+     "text": "DCA of at least six months",
+     "ref": "dca"
+    }
+   ]
+  },
+  "last_date": null,
+  "cycle": "2026",
+  "verification_status": "conflicting",
+  "source_ids": [
+   "sec-kpsc-ldc-2026"
+  ],
+  "evidence": [
+   {
+    "source_id": "sec-kpsc-ldc-2026",
+    "field": "qualification",
+    "excerpt": "Plus Two or Equivalent with DCA of at Least Six Months from an Approved Institution"
+   }
+  ],
+  "official_portal": "https://www.keralapsc.gov.in"
+ }
+]

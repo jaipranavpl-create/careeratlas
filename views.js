@@ -24,7 +24,7 @@ function statTile(label, iconName, value, sub = "", opts = {}) {
   const valHtml = num
     ? `<span data-count="${value}" ${opts.suffix ? `data-suffix="${esc(opts.suffix)}"` : ""}>${fmtNum(value)}${opts.suffix || ""}</span>`
     : esc(value);
-  return `<div class="stat-tile ${opts.feature ? "feature" : ""}">
+  return `<div class="stat-tile fx-spot ${opts.feature ? "feature" : ""}">
     <div class="stat-label">${esc(label)} ${icon(iconName)}</div>
     <div class="stat-val">${valHtml}</div>
     ${sub ? `<div class="stat-sub">${sub}</div>` : ""}
@@ -58,8 +58,9 @@ async function ensureMatches() {
   try {
     const res = await apiFetch("/api/matches");
     API_STATE.matches = res;
-    API_STATE.matchesKey = key;
     if (res.profile) S.profile = res.profile;
+    // key the cache on the profile actually in use (the server may return a normalised one)
+    API_STATE.matchesKey = JSON.stringify([S.profile.skills, S.profile.degrees, S.profile.years, S.profile.age, S.profile.category, S.profile.pwd, S.govt.length, allPrivate().length]);
     markFresh();
     render();
   } catch {}
@@ -146,13 +147,16 @@ function pOverview() {
       `<button class="btn ghost" onclick="go('directory')">${icon("compass")} Explore careers</button>
        <button class="btn" onclick="go('analyze')">${icon("upload")} Update resume</button>`)}
 
+    ${R ? dashHero(R, comp, atsScore) : ""}
     ${R ? `
     <div class="grid g4" style="margin-bottom:18px" data-stagger>
       ${statTile("Profile completion", "user-check", comp, comp >= 80 ? "Looking complete" : "Add details in Profile", { suffix: "%", bar: comp, feature: true })}
       ${statTile("ATS score", "file-check", atsScore !== null ? atsScore : "…", atsScore === null ? "Checking your resume…" : atsScore >= 80 ? "ATS ready" : "Review ATS suggestions", atsScore !== null ? { suffix: "%" } : {})}
       ${statTile("Private roles that fit", "building-2", R.fit.length, `${fmtNum(R.stretch.length)} next-level stretch roles`)}
       ${statTile("Eligible government jobs", "landmark", R.govOk.length, "Checked for qualification & age")}
-    </div>` : `<div style="margin-bottom:18px">${loadingBlock("Computing your matches…", "tiles", 4)}</div>`}
+    </div>
+    ${dashInsights(R)}` : `<div style="margin-bottom:18px">${loadingBlock("Computing your matches…", "tiles", 4)}</div>`}
+    ${dashQualPath()}
 
     <div class="grid g2" style="margin-bottom:18px" data-stagger>
       <div class="card">
@@ -1022,15 +1026,40 @@ async function ensureRoadmaps() {
 }
 
 function roadmapPhases(phases) {
-  return `<div class="timeline" style="margin-top:18px" data-stagger>
-    ${phases.map(ph => `
-      <div class="tl-item">
-        <b>${esc(ph.title)}</b> <span class="tiny muted">· ${esc(ph.window)}</span>
-        <div class="card flat" style="margin-top:10px;padding:16px">
-          ${ph.skills.map(sk => `<div style="margin-bottom:10px"><span class="chip ${sk.st}">${esc(sk.s)}</span><ul class="small muted" style="margin:6px 0 0;padding-left:18px">${sk.resources.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}
-          ${ph.notes.length ? `<ul class="small" style="margin:0;padding-left:18px">${ph.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
-        </div>
-      </div>`).join("")}
+  // State comes from the real skill statuses in the roadmap response:
+  // a phase is complete when every listed skill is already "have"; the first
+  // incomplete phase is current; later phases are upcoming.
+  let currentIdx = phases.findIndex(ph => !(ph.skills.length && ph.skills.every(sk => sk.st === "have")));
+  if (currentIdx < 0) currentIdx = phases.length;
+  const fill = phases.length ? Math.min(100, ((currentIdx + (currentIdx < phases.length ? 0.5 : 0)) / phases.length) * 100) : 0;
+  return `<div class="journey" style="--fill:${fill.toFixed(1)}%" data-stagger>
+    <span class="j-fill" aria-hidden="true"></span>
+    ${phases.map((ph, i) => {
+      const state = i < currentIdx ? "done" : i === currentIdx ? "current" : "upcoming";
+      const have = ph.skills.filter(sk => sk.st === "have").length;
+      const pct = ph.skills.length ? Math.round((have / ph.skills.length) * 100) : null;
+      const label = { done: "Complete", current: "In progress", upcoming: "Upcoming" }[state];
+      const open = state === "current" || (currentIdx >= phases.length && i === phases.length - 1);
+      return `<div class="j-step ${state}">
+        <span class="j-node" aria-hidden="true">${state === "done" ? icon("check") : i + 1}</span>
+        <details class="j-card" ${open ? "open" : ""}>
+          <summary>
+            <div style="min-width:0">
+              <div class="j-title">${esc(ph.title)}</div>
+              <div class="j-meta"><span class="j-state ${state}">${label}</span><span>${esc(ph.window)}</span>${pct !== null ? `<span>${have}/${ph.skills.length} skills in place</span>` : ""}</div>
+            </div>
+            <div class="row" style="flex-wrap:nowrap;gap:12px">
+              ${pct !== null ? `<div class="j-prog" role="img" aria-label="${pct}% of this phase's skills in place"><div class="bar-track"><div class="bar-fill ${pct >= 80 ? "good" : ""}" style="width:${pct}%"></div></div></div>` : ""}
+              <span class="j-chev" aria-hidden="true">${icon("chevron-down")}</span>
+            </div>
+          </summary>
+          <div class="j-body">
+            ${ph.skills.map(sk => `<div class="j-skill"><span class="chip ${sk.st}">${sk.st === "have" ? "✓" : sk.st === "partial" ? "≈" : "✕"} ${esc(sk.s)}</span><ul>${sk.resources.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}
+            ${ph.notes.length ? `<ul class="small" style="margin:0;padding-left:18px">${ph.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+          </div>
+        </details>
+      </div>`;
+    }).join("")}
   </div>`;
 }
 
@@ -1073,11 +1102,13 @@ function pRoadmap() {
         </div>
         <div class="card">
           <h3 class="card-title" style="margin-bottom:12px">Department career ladder</h3>
+          <div class="ladder">
           ${rm.ladder.map(l => `
-            <button class="degree-item ${l.title === rm.role.t ? "active" : ""}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:2px" onclick="UI.roadRole='${jsq(l.title)}';render()">
+            <button class="degree-item st-${esc(String(l.status).toLowerCase())} ${l.title === rm.role.t ? "active" : ""}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:2px" onclick="UI.roadRole='${jsq(l.title)}';render()">
               <span><span style="font-weight:${l.title === rm.role.t ? "650" : "500"}">${esc(l.title)}</span><span class="tiny" style="display:block;opacity:.7">${l.minExp}+ yrs</span></span>
               <span class="badge ${l.status === "Ready" ? "direct" : l.status === "Next" ? "conditional" : "verify"}">${esc(l.status)}</span>
             </button>`).join("")}
+          </div>
         </div>
       </div>
       <div class="grid g2" style="margin-top:18px">
@@ -1107,6 +1138,98 @@ function pRoadmap() {
       ${roadmapPhases(grm.phases)}
     </div>
   `;
+}
+
+
+// ------------------------------------------------------------- DASHBOARD VISUALS (Phase 3)
+// Every number below comes from the API response (R = /api/matches), the parsed
+// profile or the user's own applications. Nothing is invented; missing data shows
+// an empty state instead.
+function skillCoverage(R) {
+  const c = { have: 0, partial: 0, miss: 0 };
+  if (R) R.fit.slice(0, 6).forEach(r => r.sm.detail.forEach(d => { if (c[d.st] !== undefined) c[d.st]++; }));
+  const total = c.have + c.partial + c.miss;
+  return { ...c, total, pct: total ? Math.round((c.have / total) * 100) : null };
+}
+function ringsSvg(vals) {
+  // vals: [[value|null, cls], ...] outer → inner; arcs animate from empty (see fx.js)
+  const radii = [54, 42, 30];
+  return `<svg viewBox="0 0 132 132" aria-hidden="true">${vals.map(([v, cls], i) => {
+    const r = radii[i], c = 2 * Math.PI * r, off = v === null ? c : c * (1 - Math.max(0, Math.min(100, v)) / 100);
+    return `<circle class="track" cx="66" cy="66" r="${r}" stroke-width="9"/>` +
+      `<circle class="arc ${cls}" cx="66" cy="66" r="${r}" stroke-width="9" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="--c:${c.toFixed(1)}"/>`;
+  }).join("")}</svg>`;
+}
+function dashHero(R, comp, atsScore) {
+  const cov = skillCoverage(R);
+  const top = R.fit[0];
+  const val = v => (v === null || v === undefined || v === "…") ? null : v;
+  const rows = [["a1", "#D5F36B", "Profile completion", val(comp)], ["a2", "#A3BE72", "ATS score", val(atsScore)], ["a3", "#F7F7F0", "Skill coverage, top matches", val(cov.pct)]];
+  return `<section class="dash-hero" aria-label="Career readiness">
+    <div class="rings" role="img" aria-label="${esc(rows.map(r => `${r[2]}: ${r[3] === null ? "not available yet" : r[3] + "%"}`).join("; "))}">${ringsSvg(rows.map(r => [r[3], r[0]]))}</div>
+    <div style="min-width:0">
+      <span class="dh-kicker">Career readiness</span>
+      <h2>${top ? `Your strongest match is <em style="color:var(--lime)">${esc(top.job.title)}</em> at ${top.score}%.` : "Add more skills to unlock role matches."}</h2>
+      <p>${top ? `Based on ${fmtNum(R.fit.length)} matching private role records and ${fmtNum(R.govOk.length)} government pathways your profile currently meets. Job records are samples — confirm vacancies with the employer.` : "Your matches update automatically when your profile changes."}</p>
+      <div class="rings-legend">${rows.map(r => `<span><i style="background:${r[1]}"></i>${esc(r[2])}<b>${r[3] === null ? "—" : r[3] + "%"}</b></span>`).join("")}</div>
+    </div>
+    <div class="dh-cta"><button class="btn lime" onclick="UI.matchTab='private';go('matches')">${icon("sparkles")} View matches</button></div>
+  </section>`;
+}
+function dashInsights(R) {
+  if (!R) return "";
+  const bands = [["90+", 90, 101], ["80s", 80, 90], ["70s", 70, 80], ["60s", 60, 70], ["<60", 0, 60]];
+  const counts = bands.map(([k, lo, hi]) => [k, R.fit.filter(r => r.score >= lo && r.score < hi).length]);
+  const max = Math.max(1, ...counts.map(c => c[1]));
+  const cov = skillCoverage(R);
+  const pipe = [...STAGES, "Rejected"].map(st => [st, S.apps.filter(a => a.status === st).length]);
+  const pmax = Math.max(1, ...pipe.map(x => x[1]));
+  const pct = n => cov.total ? Math.round((n / cov.total) * 100) : 0;
+  return `<div class="insight-grid" data-stagger>
+    <div class="card insight fx-spot">
+      <h3 class="card-title">${icon("bar-chart-3")} Match strength</h3>
+      <p class="i-sub">How your ${fmtNum(R.fit.length)} fitting private roles score</p>
+      ${R.fit.length ? `<div class="vbars" role="img" aria-label="${esc(counts.map(c => `${c[0]}: ${c[1]}`).join(", "))}">${counts.map(([k, n], i) => `
+        <div class="vbar ${i < 2 ? "hi" : ""}"><span class="v">${n}</span><span class="col" style="height:${Math.max(3, (n / max) * 100)}%"></span><span class="k">${k}</span></div>`).join("")}</div>`
+        : `<p class="small muted">No fitting roles yet — add skills in your profile.</p>`}
+    </div>
+    <div class="card insight fx-spot">
+      <h3 class="card-title">${icon("pie-chart")} Skill coverage</h3>
+      <p class="i-sub">Required skills across your top ${Math.min(6, R.fit.length)} matches</p>
+      ${cov.total ? `<div class="donut-wrap">
+        <div class="donut-box"><div class="donut" style="--a:${pct(cov.have)};--b:${pct(cov.partial)}" role="img" aria-label="${cov.have} matched, ${cov.partial} related, ${cov.miss} missing"></div>
+          <div class="donut-center"><div><b>${cov.pct}%</b><span>matched</span></div></div></div>
+        <div class="legend">
+          <span><i style="background:var(--success)"></i>Matched<b>${cov.have}</b></span>
+          <span><i style="background:var(--warning)"></i>Related<b>${cov.partial}</b></span>
+          <span><i style="background:var(--danger)"></i>Missing<b>${cov.miss}</b></span>
+          <button class="btn text sm" style="justify-self:start;padding-left:0" onclick="go('skills')">Skill gap report ${icon("arrow-right", "icon-arrow")}</button>
+        </div></div>` : `<p class="small muted">Skill coverage appears once you have matches.</p>`}
+    </div>
+    <div class="card insight fx-spot">
+      <h3 class="card-title">${icon("workflow")} Application pipeline</h3>
+      <p class="i-sub">${S.apps.length ? `${fmtNum(S.apps.length)} tracked application${S.apps.length === 1 ? "" : "s"}` : "Your applications by stage"}</p>
+      ${S.apps.length ? `<div class="pipeline">${pipe.map(([st, n]) => `<div class="pipe-row"><span>${esc(st)}</span><span class="pt"><span class="pf" style="width:${n ? Math.max(6, (n / pmax) * 100) : 0}%;display:block"></span></span><b>${n}</b></div>`).join("")}</div>`
+        : `<div style="padding:6px 0"><p class="small muted" style="margin:0 0 10px">No applications yet.</p><button class="btn soft sm" onclick="go('matches')">Find roles to apply for</button></div>`}
+    </div>
+  </div>`;
+}
+function dashQualPath() {
+  const degs = (S.profile && S.profile.degrees) || [];
+  if (!degs.length) return "";
+  const first = degs[0];
+  const d = API_STATE.online ? kbGet("/api/kb/qualifications/" + encodeURIComponent(first)) : null;
+  const next = d && d.nextSteps ? d.nextSteps.slice(0, 3) : [];
+  const name = id => (DEG[id] || {}).name || id;
+  const open = id => `atlasUI();UI.atlas.tab='education';UI.atlas.qual='${jsq(id)}';go('atlas')`;
+  return `<div class="card fx-spot" style="margin-bottom:18px">
+    <div class="card-header"><div><h3 class="card-title">Your qualification path</h3><p class="tiny muted" style="margin:4px 0 0">From your resume${next.length ? " · next steps from the education atlas" : ""}</p></div>
+      <button class="btn ghost sm" onclick="${open(first)}">${icon("map")} Open in atlas</button></div>
+    <div class="qual-strip">
+      ${degs.slice(0, 4).map(id => `<button class="qual-node" onclick="${open(id)}"><span class="qn-ico">${icon("graduation-cap")}</span>${esc(name(id))}</button>`).join("")}
+      ${next.length ? `<span class="qual-arrow" aria-hidden="true">${icon("arrow-right")}</span>` + next.map(n => `<button class="qual-node next" onclick="${open(n.id)}" title="${esc(n.condition || "")}"><span class="qn-ico">${icon("flag")}</span>${esc(n.name)}</button>`).join("") : ""}
+    </div>
+  </div>`;
 }
 
 // ------------------------------------------------------------- TRACKER -------
@@ -1188,38 +1311,70 @@ function pAssistant() {
     ${head}
     <div class="split side-r">
       <div class="card chat-panel">
-        <div class="chat-msgs" id="chatMsgs" aria-live="polite">${S.chat.map(m => `<div class="msg ${m.me ? "me" : "bot"}">${esc(m.t)}</div>`).join("") || `<div class="empty-state" style="padding:30px"><div class="empty-icon">${icon("message-square", "icon-lg")}</div><p class="small">Ask anything about your matches, eligibility or next steps.</p></div>`}</div>
+        <div class="ai-head"><span class="ai-orb ${UI.chatBusy ? "thinking" : ""}" aria-hidden="true"></span><div><b>CareerAtlas assistant</b><span>${UI.chatBusy ? "Thinking…" : "Answers use your resume and your platform matches"}</span></div></div>
+        <div class="chat-msgs" id="chatMsgs" aria-live="polite" aria-busy="${UI.chatBusy ? "true" : "false"}">${chatMessagesHtml()}</div>
         <div class="chat-input-row">
-          <input id="chatInput" aria-label="Message the career assistant" placeholder="Ask about eligible jobs, skill gaps, ATS score, salary…" onkeydown="if(event.key==='Enter')sendChat()">
-          <button class="btn" onclick="sendChat()">${icon("send")} Send</button>
+          <input id="chatInput" aria-label="Message the career assistant" placeholder="Ask about eligible jobs, skill gaps, ATS score, salary…" value="${esc(UI.chatDraft || "")}" oninput="UI.chatDraft=this.value" onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="btn" onclick="sendChat()" ${UI.chatBusy ? 'aria-disabled="true"' : ""}>${icon("send")} Send</button>
         </div>
       </div>
       <div class="card">
         <h3 class="card-title" style="margin-bottom:12px">Suggested questions</h3>
-        <div class="grid" style="gap:8px">${prompts.map(q => `<button class="btn ghost sm" style="justify-content:flex-start;text-align:left;white-space:normal" onclick="sendChat('${jsq(q)}')">${esc(q)}</button>`).join("")}</div>
+        <div class="grid" style="gap:8px">${prompts.map(q => `<button class="btn ghost sm prompt-chip" onclick="sendChat('${jsq(q)}')">${icon("sparkle")} ${esc(q)}</button>`).join("")}</div>
       </div>
     </div>
   `;
 }
 
+// Safe light formatting for assistant text: escape first, then add structure.
+function fmtChat(t) {
+  const blocks = [];
+  let x = esc(String(t || "")).replace(/```([\s\S]*?)```/g, (_, code) => { blocks.push(`<pre><code>${code.replace(/^\n/, "")}</code></pre>`); return `\u0000${blocks.length - 1}\u0000`; });
+  x = x.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
+  const out = [];
+  let list = null;
+  x.split(/\n/).forEach(line => {
+    const m = line.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)$/);
+    if (m) { (list = list || []).push(`<li>${m[1]}</li>`); return; }
+    if (list) { out.push(`<ul>${list.join("")}</ul>`); list = null; }
+    if (line.trim()) out.push(`<p>${line}</p>`);
+  });
+  if (list) out.push(`<ul>${list.join("")}</ul>`);
+  return out.join("").replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[Number(i)]);
+}
+function chatMessagesHtml() {
+  if (!S.chat.length && !UI.chatBusy) return `<div class="chat-empty"><span class="ai-orb lg" aria-hidden="true"></span><b>Ask about your career</b><p class="small muted">Which jobs suit you, which exams you're eligible for, what to learn next — answers are grounded in your resume and matches.</p></div>`;
+  // messages already shown stay still; only new ones animate in
+  const seen = Math.min(UI.chatSeen || 0, S.chat.length);
+  const rows = S.chat.map((m, i) => `<div class="msg-row ${m.me ? "me" : "bot"} ${i < seen ? "settled" : ""}">
+      <span class="msg-av" aria-hidden="true">${m.me ? esc(initials((S.user && S.user.name) || "You")) : `<span class="ai-orb"></span>`}</span>
+      <div class="msg ${m.me ? "me" : "bot"}">${m.me ? esc(m.t) : fmtChat(m.t)}</div></div>`).join("");
+  UI.chatSeen = S.chat.length;
+  const typing = UI.chatBusy ? `<div class="msg-row bot"><span class="msg-av" aria-hidden="true"><span class="ai-orb"></span></span><div class="msg bot typing" role="status" aria-label="The assistant is writing a reply"><i></i><i></i><i></i></div></div>` : "";
+  return rows + typing;
+}
+
 async function sendChat(text) {
   const inp = $("#chatInput");
   const msg = (text || (inp && inp.value) || "").trim();
-  if (!msg) return;
+  if (!msg || UI.chatBusy) return;
   if (inp) inp.value = "";
+  UI.chatDraft = "";
   S.chat.push({ me: 1, t: msg });
+  UI.chatBusy = true;
   render();
   try {
     const res = await apiFetch("/api/assistant/chat", { method: "POST", json: { message: msg } });
     S.chat = res.messages;
     saveState();
-    render();
   } catch (e) { toast(e.message || "Message failed"); }
+  finally { UI.chatBusy = false; render(); }
 }
 
 async function clearAssistant() {
   try { await apiFetch("/api/assistant/history", { method: "DELETE" }); } catch {}
   S.chat = [];
+  UI.chatSeen = 0;
   saveState();
   render();
 }
@@ -2301,7 +2456,34 @@ function pAtlas() {
     `<button role="tab" aria-selected="${a.tab === id}" class="${a.tab === id ? "on" : ""}" onclick="atlasSet({tab:'${id}'})">${icon(ic)} ${esc(l)}</button>`).join("")}</div>`;
   const body = { education: atlasEducation, jobs: atlasJobs, eligibility: atlasEligibility, government: atlasGovernment,
     international: atlasInternational, sources: atlasSources }[a.tab] || atlasEducation;
-  return head + strip + tabs + `<div class="atlas-body">${body(a)}</div>`;
+  const legend = a.tab === "jobs" || a.tab === "government" ? `<div class="kind-legend">${icon("info")}<span><span class="kind-tag ref">Reference occupation</span> a type of job, not an opening</span><span><span class="kind-tag notif">Recruitment notification</span> a published notice — check its window</span><span>No verified live vacancies are listed.</span></div>` : "";
+  return head + strip + tabs + `<div class="atlas-body">${legend}${body(a)}</div>`;
+}
+
+
+// Landing: the education-to-career atlas, with counts from /api/kb/stats when available
+function landingAtlas() {
+  const st = API_STATE.online ? kbGet("/api/kb/stats") : null;
+  const stages = [["school", "School", "SSLC · Class 10", "book-open"], ["higher_secondary", "Plus Two", "Science · Commerce · Humanities", "layers"],
+    ["iti", "ITI", "Skilled trades", "wrench"], ["diploma", "Diploma", "Polytechnic", "cpu"], ["ug", "Degree", "Undergraduate", "graduation-cap"], ["pg", "Postgraduate", "PG & research", "award"]];
+  const c = st && st.counts, bs = st && st.byStatus;
+  const stats = c ? [[c.qualifications, "qualifications & trades"], [c.recruitments, "government recruitment references"], [(bs.recruitments || {}).official || 0, "officially verified notifications"], [c.sources, "cited sources"]] : null;
+  const open = lv => `atlasUI();UI.atlas.tab='education';UI.atlas.level='${lv}';UI.atlas.qual='';go('atlas')`;
+  return `<section class="section alt" aria-labelledby="atlasHead">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow-text">Education atlas</span>
+        <h2 id="atlasHead" style="margin-top:12px">Every route from <em class="accent-word">classroom</em> to career.</h2>
+        <p>Pick where you are today to see what you can study next, which jobs accept it, and the official notices behind each government rule.</p>
+      </div>
+      <div class="edu-flow reveal">
+        ${stages.map(([lv, t, sub, ic], i) => `<button class="edu-stage fx-tilt" data-tilt="8" onclick="${open(lv)}" aria-label="Explore ${esc(t)} in the education atlas">
+          <span class="es-ico">${icon(ic)}</span><b>${t}</b><span>${sub}</span></button>${i < stages.length - 1 ? `<span class="edu-link" aria-hidden="true"></span>` : ""}`).join("")}
+      </div>
+      ${stats ? `<div class="atlas-stats reveal reveal-d1">${stats.map(([n, l]) => `<div><b data-count="${n}">${fmtNum(n)}</b><span>${l}</span></div>`).join("")}</div>
+        <p class="metric-note">${icon("info")} Counts come from this instance's knowledge base. Most records are still unverified — each one shows its verification status.</p>` : ""}
+    </div>
+  </section>`;
 }
 
 // ---- Education
@@ -2324,6 +2506,19 @@ function atlasEducation(a) {
     emptyBlock("Pick a qualification", "Select any qualification to see what to study next, related jobs, government posts and the sources behind them.", "graduation-cap")}</div></div>`;
 }
 
+// Education pathway: previous → this qualification → next (all from the API record)
+function atlasPathFlow(q, d) {
+  const prev = d.previousSteps || [], next = d.nextSteps || [];
+  if (!prev.length && !next.length) return "";
+  const node = s => `<button class="path-node" onclick="atlasSet({qual:'${jsq(s.id)}'})" title="${esc(s.condition || "")}">${esc(s.name)}${s.verificationStatus === "official" ? " ✓" : ""}</button>`;
+  const col = (label, list) => `<div class="path-col"><span class="pc-label">${label}</span>${list.slice(0, 4).map(node).join("")}${list.length > 4 ? `<span class="path-more">+${list.length - 4} more below</span>` : ""}</div>`;
+  return `<div class="path-flow" role="group" aria-label="Education pathway">
+    ${prev.length ? col("Comes after", prev) + `<span class="path-link" aria-hidden="true"></span>` : `<span></span><span></span>`}
+    <div class="path-col"><span class="pc-label">You are here</span><span class="path-node here">${esc(q.name)}</span></div>
+    ${next.length ? `<span class="path-link" aria-hidden="true"></span>` + col("Study next", next) : `<span></span><span></span>`}
+  </div>`;
+}
+
 function atlasQualDetail(id) {
   const path = "/api/kb/qualifications/" + encodeURIComponent(id);
   const d = kbGet(path);
@@ -2338,6 +2533,7 @@ function atlasQualDetail(id) {
   return `<article class="card atlas-detail">
     <div class="job-tags" style="margin-bottom:8px">${kbStatus(q.verificationStatus)}<span class="badge info">${esc(q.category)}</span></div>
     <h3>${esc(q.name)}${q.shortName ? ` <span class="muted">(${esc(q.shortName)})</span>` : ""}</h3>
+    ${atlasPathFlow(q, d)}
     <div class="career-grid">
       <div>
         ${q.duration ? `<div class="kv"><span class="k">Duration</span><span class="v">${esc(q.duration)}</span></div>` : ""}
@@ -2385,7 +2581,7 @@ function atlasJobs(a) {
     <select id="atlas_ind" class="input" aria-label="Industry" onchange="atlasSet({occInd:this.value})"><option value="">All industries</option>${(list ? list.industries : []).map(i => `<option ${i === a.occInd ? "selected" : ""}>${esc(i)}</option>`).join("")}</select></div>`;
   const listHtml = !list ? kbBlock(path, "occupations") : !list.items.length ? emptyBlock("No occupations found", "", "search") :
     `<div class="atlas-list" role="list">${list.items.map(o => `<button role="listitem" class="atlas-item ${a.occ === o.id ? "on" : ""}" onclick="atlasSet({occ:'${jsq(o.id)}'})">
-      <span class="atlas-item-title">${esc(o.title)}</span><span class="tiny muted">${esc(o.industry)}${o.seniority ? " · " + esc(o.seniority) : ""}</span></button>`).join("")}</div>`;
+      <span class="atlas-item-title">${esc(o.title)}</span><span class="tiny muted">${esc(o.industry)}${o.seniority ? " · " + esc(o.seniority) : ""}</span><span class="kind-tag ref">${icon("book-open")} Reference occupation</span></button>`).join("")}</div>`;
   return filters + `<div class="atlas-grid"><div>${listHtml}</div><div>${a.occ ? atlasOccDetail(a.occ) :
     emptyBlock("Pick an occupation", "See which qualifications employers commonly prefer, the skills involved, and how your profile fits.", "briefcase")}</div></div>`;
 }
@@ -2508,7 +2704,7 @@ function atlasGovernment(a) {
   else {
     const pages = Math.max(1, Math.ceil(list.total / list.limit));
     listHtml = `<p class="tiny muted">${fmtNum(list.total)} records · page ${list.page} of ${pages}</p><div class="atlas-list" role="list">${list.items.map(r => `<button role="listitem" class="atlas-item ${a.rec === r.id ? "on" : ""}" onclick="atlasSet({rec:'${jsq(r.id)}'})">
-      <span class="atlas-item-title">${esc(r.title)}</span><span class="tiny muted">${esc(r.organisation)}${r.categoryNumber ? " · Cat. " + esc(r.categoryNumber) : ""}${r.applicationWindow === "closed" ? " · closed" : ""}</span>${kbStatus(r.verificationStatus)}</button>`).join("")}</div>
+      <span class="atlas-item-title">${esc(r.title)}</span><span class="tiny muted">${esc(r.organisation)}${r.categoryNumber ? " · Cat. " + esc(r.categoryNumber) : ""}${r.applicationWindow === "closed" ? " · closed" : ""}</span><span class="row" style="gap:6px">${kbStatus(r.verificationStatus)}<span class="kind-tag notif">${icon("scroll-text")} Recruitment notification</span></span></button>`).join("")}</div>
       <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn text sm" ${list.page <= 1 ? "disabled" : ""} onclick="atlasSet({recPage:${list.page - 1}})">${icon("chevron-left")} Previous</button>
         <button class="btn text sm" ${list.page >= pages ? "disabled" : ""} onclick="atlasSet({recPage:${list.page + 1}})">Next ${icon("chevron-right")}</button></div>`;
   }
@@ -2642,7 +2838,8 @@ function render() {
   // Preserve focus and caret across re-renders (inputs are re-created by innerHTML)
   const ae = document.activeElement;
   const root = $("#root");
-  const focus = ae && ae.id && root.contains(ae) ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null;
+  const typed = ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && !/^(file|checkbox|radio|button|submit)$/i.test(ae.type || "");
+  const focus = ae && ae.id && root.contains(ae) ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd, v: typed ? ae.value : null } : null;
 
   renderTopbar();
   const content = pageFn();
@@ -2657,15 +2854,18 @@ function render() {
   positionDockIndicator();
   runMotion(isEnter);
   if (isHome) bindParallax();
+  if (window.CAFX) { try { window.CAFX.afterRender({ route: r, isEnter, isHome }); } catch (e) { /* effects are optional */ } }
 
   if (focus) {
     const el = document.getElementById(focus.id);
     if (el) {
+      // a background re-render must not wipe what the user is typing
+      if (focus.v !== null && focus.v !== undefined && "value" in el && el.value !== focus.v) el.value = focus.v;
       el.focus({ preventScroll: true });
       try { if (focus.s !== null && focus.s !== undefined) el.setSelectionRange(focus.s, focus.e); } catch {}
     }
   }
-  if (r === "assistant") {
+  if (r === "assistant" && !window.CAFX) {
     const msgs = $("#chatMsgs");
     if (msgs) msgs.scrollTop = msgs.scrollHeight;
   }

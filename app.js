@@ -982,6 +982,14 @@ function heroComposition() {
           ${recRows.map(([l, n]) => `<div class="fc-rec-row"><span>${l}</span><b class="mono-num">${fmtNum(n)}</b></div>`).join("")}
         </div>
       </div>
+
+      <div class="parallax-layer" data-depth="1.6" style="position:absolute;inset:0;pointer-events:none" aria-hidden="true">
+        <span class="skill-orb so-1">${icon("graduation-cap")}</span>
+        <span class="skill-orb lime so-2">${icon("code-2")}</span>
+        <span class="skill-orb so-3">${icon("landmark")}</span>
+        <span class="skill-orb so-4">${icon("wrench")}</span>
+        <span class="skill-orb lime so-5">${icon("stethoscope")}</span>
+      </div>
     </div>`;
 }
 
@@ -998,6 +1006,7 @@ function pHome() {
   return `
     <section class="hero">
       <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-glow" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div class="hero-in">
           <div class="brand-label"><span class="pip">${icon("sparkle")}</span>Career intelligence</div>
@@ -1034,17 +1043,19 @@ function pHome() {
         </div>
         <div class="tier-showcase">
           ${QUAL_TIERS.map((t, i) => `
-            <button class="tier-card reveal reveal-d${i % 4}" onclick="openTier('${t.id}')" aria-label="Explore careers for ${esc(t.name)}">
+            <button class="tier-card fx-tilt reveal reveal-d${i % 4}" onclick="openTier('${t.id}')" aria-label="Explore careers for ${esc(t.name)}">
               <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="t-num">0${i + 1}</span><span class="t-arrow">${icon("arrow-up-right")}</span></div>
               <div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></div>
             </button>`).join("")}
-          <button class="tier-card feature reveal reveal-d3" onclick="openTier('all')" aria-label="Explore all qualifications">
+          <button class="tier-card feature fx-tilt reveal reveal-d3" onclick="openTier('all')" aria-label="Explore all qualifications">
             <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="t-num">All</span><span class="t-arrow">${icon("arrow-up-right")}</span></div>
             <div><h3>Full career directory</h3><p>Browse every pathway across private and government sectors.</p></div>
           </button>
         </div>
       </div>
     </section>
+
+    ${typeof landingAtlas === "function" ? landingAtlas() : ""}
 
     <section class="section">
       <div class="container">
@@ -1059,7 +1070,7 @@ function pHome() {
             ["scan-search", "See gaps & ATS issues", "Matched, related and missing skills, with formatting checks and one-click rewrite fixes."],
             ["route", "Follow your roadmap", "Role-specific learning phases, exam preparation and an application tracker end to end."],
           ].map(([ic, t, d], i) => `
-            <div class="step reveal reveal-d${i}">
+            <div class="step fx-spot reveal reveal-d${i}">
               <div class="s-ico">${icon(ic)}</div>
               <span class="s-num">Step ${i + 1}</span>
               <h3>${t}</h3>
@@ -1102,7 +1113,7 @@ function pHome() {
 
     <section class="section">
       <div class="container audience">
-        <div class="audience-card light reveal">
+        <div class="audience-card light fx-spot reveal">
           <span class="eyebrow-text">For candidates</span>
           <h3>Clarity across private and public careers.</h3>
           <ul>
@@ -1112,7 +1123,7 @@ function pHome() {
           </ul>
           <button class="btn" onclick="buildMyProfile()">Build my profile ${icon("arrow-right", "icon-arrow")}</button>
         </div>
-        <div class="audience-card dark reveal reveal-d1">
+        <div class="audience-card dark fx-spot reveal reveal-d1">
           <span class="eyebrow-text">For recruiters</span>
           <h3>Consistent, evidence-based screening.</h3>
           <ul>

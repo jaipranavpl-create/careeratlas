@@ -55,7 +55,7 @@ async function candidateWithResume(page: Page) {
   await page.getByRole("tab", { name: "Create account" }).click();
   await page.fill("#au_name", "Asha Test");
   await page.fill("#au_email", `e2e.${uid()}@example.com`);
-  await page.fill("#au_pass", "Password123");
+  await page.fill("#au_pass", "Lantern-Orbit-57");
   await page.selectOption("#au_role", "candidate");
   await page.getByRole("button", { name: /Create account/ }).click();
   await expect(page.locator("#accountBtn")).toBeVisible();

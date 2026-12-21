@@ -9,6 +9,9 @@ from .nlp_parser import cand_level
 # raising the semantic share from 12% (old formula 0.52/0.12/0.18/0.18) to 50% improved
 # nDCG@10 of the score ranking for both TF-IDF and SBERT on the dev and hold-out sets.
 W_SKILL, W_SEM, W_DEG, W_EXP = 0.30, 0.50, 0.10, 0.10
+# Preferred (nice-to-have) skills: up to this many points ON TOP of the weighted score.
+# A bonus only: a candidate missing every preferred skill scores exactly as if none were listed.
+PREFERRED_BONUS_MAX = 5.0
 SENIORITY_PENALTY = 8
 
 # Upper-age relaxation for government posts, in years. Loaded from the admin-editable
@@ -142,6 +145,10 @@ def eval_private(profile: dict, job: dict, semantic_sim: Optional[float] = None)
         weights = {"skills": 0.6, "semantic": 0.0, "degree": 0.2, "experience": 0.2}
     values = {"skills": sm["score"], "semantic": sem, "degree": df, "experience": ef}
     raw_score = 100.0 * sum(weights[k] * values[k] for k in weights)
+    pref_list = [p for p in (job.get("preferredSkills") or []) if p not in set(job.get("skills", []))]
+    pref = skill_match(set(profile.get("skills", [])), pref_list) if pref_list else None
+    pref_points = PREFERRED_BONUS_MAX * pref["score"] if pref else 0.0
+    raw_score += pref_points
 
     score = round(raw_score)
     gap = cl - int(job.get("level", 1))
@@ -156,6 +163,10 @@ def eval_private(profile: dict, job: dict, semantic_sim: Optional[float] = None)
         explanation.append("Related skills: " + ", ".join(f"{d['s']} via {d['via']}" for d in partial[:3]))
     if missing:
         explanation.append("Missing: " + ", ".join(missing[:6]))
+    if pref:
+        pref_have = [d["s"] for d in pref["detail"] if d["st"] != "miss"]
+        explanation.append(f"Preferred skills: {len(pref_have)} of {len(pref_list)}" + (f" ({', '.join(pref_have[:4])})" if pref_have else "")
+                           + f" (+{pref_points:.1f} bonus; missing preferred skills never lower the score)")
     explanation.append("Degree: " + ("matches the preferred qualifications" if deg_ok else ("required professional degree not found" if strict else "not in the preferred list (adjacent credit given)")))
     explanation.append(f"Experience: {y:g} yrs vs {need:g} required" + ("" if y >= need else f" (short by {need - y:g})"))
     if gap >= 2:
@@ -169,6 +180,9 @@ def eval_private(profile: dict, job: dict, semantic_sim: Optional[float] = None)
         for k in weights
     }
     components["seniority"] = {"gap": gap, "penalty": -penalty}
+    if pref:
+        components["preferred"] = {"value": round(pref["score"], 3), "maxPoints": PREFERRED_BONUS_MAX, "points": round(pref_points, 1),
+                                   "missing": [d["s"] for d in pref["detail"] if d["st"] == "miss"]}
 
     # Mandatory eligibility is decided by rules ONLY and reported separately from the
     # similarity score: a high score never makes an ineligible candidate eligible.

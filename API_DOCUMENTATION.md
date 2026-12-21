@@ -2,8 +2,9 @@
 
 Base path `/api`. JSON in and out (except resume upload: `multipart/form-data`). Interactive
 docs (`/docs`, `/redoc`, `/openapi.json`) are available in development and **disabled in
-production** unless `ENABLE_API_DOCS=true`. This file is generated from the route table of the
-running app (81 endpoints) and the access checks in code, as of 2026-12-20.
+production** unless `ENABLE_API_DOCS=true`. The app registers **106 `/api` endpoints**
+(method + path, counted from the running app's route table on 2026-12-21). 105 appear in
+`/openapi.json`; the e-mail webhook is deliberately left out of it.
 
 ## Conventions
 
@@ -45,12 +46,18 @@ user · resume upload/analyze 30/h per IP and per user · AI: `AI_USER_PER_MINUT
 | POST | `/auth/register` | public | `{name, email, password(8–128), role: candidate\|recruiter}` → 201 `{access_token, user}`. Recruiter only if `ALLOW_RECRUITER_SIGNUP`. E-mails a verification code (in development, fetch it with `/auth/verify-email/request`). Account starts `email_verified: false` |
 | POST | `/auth/login` | public | `{email, password}` → `{access_token, token_type, user}`. 401 on bad credentials (same message for unknown e-mail) |
 | POST | `/auth/demo-login` | public | `{role}` → token. 404 unless `ENABLE_DEMO_LOGIN` |
+| POST | `/auth/oauth/{google\|github}/start` | public | `{role?}` → `{authorizationUrl}` + HttpOnly cookie. 503 not configured, 409 wrong host. Full flow: `SOCIAL_AUTH_IMPLEMENTATION_REPORT.md` |
+| GET | `/auth/oauth/{provider}/callback` | provider | Redirects to `/?oauth=ok\|linked\|error&provider=…` |
+| POST | `/auth/oauth/exchange` | ticket cookie | → the same `{access_token, token_type, user}` as `/auth/login`; single use |
+| POST | `/auth/oauth/{provider}/link` | user (signed in ≤ 15 min ago) | → `{authorizationUrl}`; connects the provider to this account |
+| GET | `/auth/oauth/identities` | user | → `{hasPassword, identities: [{provider, email, linkedAt}]}` |
+| DELETE | `/auth/oauth/{provider}` | user | → `{disconnected: true}`; 400 if it is the only way to sign in |
 | POST | `/auth/logout` | user | → `{loggedOut: true}`. Ends **all** sessions of the account |
 | POST | `/auth/forgot-password` | public | `{email}` → always `{sent: true, message}`; e-mails a 6-digit code (15 min, 5 attempts). Development without a real provider also returns `verificationCode` |
 | POST | `/auth/reset-password` | public | `{email, reset_code, new_password}` → `{reset: true}`. Single use; ends all sessions; marks the e-mail verified |
 | POST | `/auth/verify-email/request` | user | → `{sent, verified, emailConfigured}` (+ `verificationCode` in development) |
 | POST | `/auth/verify-email/confirm` | user | `{code}` → `{verified: true, user}`. 400 messages say which case applies (only to the signed-in owner of the code): wrong code with *N attempts left*, *expired*, or *can no longer be used* (cancelled after 5 wrong tries or replaced by a newer code). 422 if the code is not 4–64 characters. Password reset deliberately keeps one generic message |
-| GET | `/auth/me` | user | → `{id, name, email, role, is_active, email_verified}` |
+| GET | `/auth/me` | user | → `{id, name, email, role, is_active, email_verified, has_password}`. `has_password: false` = created through Google/GitHub: `current_password` may then be omitted below, but only within 15 minutes of signing in (otherwise 403) |
 | PUT | `/auth/account` | user | `{name?, email?, current_password?}` → `{user}`. **Changing `email` requires `current_password`**; the old address is notified and verification restarts |
 | POST | `/auth/change-password` | user | `{current_password, new_password}` → `{updated, access_token}`. Other sessions end; use the returned token |
 | DELETE | `/auth/account` | user | `{current_password, confirm: "DELETE"}` → `{deleted: true}`. Removes profile, stored file, applications, chats, notifications; recruiters' own postings too. Errors: 400 wrong password / demo account / last active admin; 422 if `confirm` is not exactly `DELETE`; 502 if the stored resume file cannot be deleted (**nothing** is deleted then; the message contains no storage details). Existing tokens stop working immediately |
@@ -154,6 +161,15 @@ end the user's sessions; demo roles fixed) · `GET /admin/jobs/private` · `POST
 (`category_relaxation` is validated (0–15 years each for OBC/SC/ST/PwBD) and applied immediately;
 `matching_weights` and `seniority_thresholds` are read-only → 400) · `GET/POST/DELETE
 /admin/sources[/{id}]`.
+
+Operations: `GET /admin/system-health` · `GET /admin/audit-log?action&limit&offset` ·
+`GET /admin/email-events?status&limit&offset` (recipients are masked). Knowledge-base review:
+`/admin/kb/*`, described in the next section.
+
+## Webhooks
+
+`POST /webhooks/resend`: e-mail delivery updates from Resend. No token; the Svix signature is
+checked instead (401 if invalid). 404 unless `RESEND_WEBHOOK_SECRET` is set.
 
 ## Education-to-career knowledge base (2026-12-20)
 

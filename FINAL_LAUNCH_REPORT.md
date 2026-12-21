@@ -59,7 +59,8 @@ cannot be deleted.
 4. Decide whether to turn on `REQUIRE_EMAIL_VERIFICATION` once e-mail works.
 5. Still open from before: R2 / Render setup with your credentials (Neon: see below), Docker build,
    HttpOnly-cookie auth and CSP without `'unsafe-inline'` (M7, L7), SBERT evaluation run, a resume
-   download/delete button in the UI, Google sign-in (not implemented).
+   download/delete button in the UI, Google sign-in (not implemented at the time; added with GitHub on 2026-12-21, see
+   SOCIAL_AUTH_IMPLEMENTATION_REPORT.md).
 6. Notifications have no live push; the badge refreshes every 60 s and on focus.
 
 ### Neon status (2026-12-20)

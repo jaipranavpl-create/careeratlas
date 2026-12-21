@@ -69,7 +69,7 @@ AI_PROVIDER = os.getenv("AI_PROVIDER", LLM_PROVIDER or "gemini").strip().lower()
 AI_FALLBACK_PROVIDER = os.getenv("AI_FALLBACK_PROVIDER", "openai").strip().lower()  # "" to disable
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", LLM_API_KEY if LLM_PROVIDER == "gemini" else "").strip()
 # Model ids change over time: confirm the current id in Google AI Studio / OpenAI docs before launch
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", LLM_MODEL if LLM_PROVIDER == "gemini" and LLM_MODEL else "gemini-2.5-flash").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", LLM_MODEL if LLM_PROVIDER == "gemini" and LLM_MODEL else "gemini-3.5-flash-lite").strip()
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", LLM_API_KEY if LLM_PROVIDER == "openai" else "").strip()
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", LLM_MODEL if LLM_PROVIDER == "openai" and LLM_MODEL else "gpt-4o-mini").strip()
 AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", "30"))
@@ -84,6 +84,40 @@ AI_PRICING_JSON = os.getenv("AI_PRICING_JSON", "").strip()
 
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
 
+# ---- Social sign-in (Google OpenID Connect, GitHub OAuth) ---------------------------------------
+# A provider is on only when all three of its values are set. The redirect URI must be exactly the
+# one registered with the provider: <site origin>/api/auth/oauth/<provider>/callback
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "").strip()
+GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "").strip()
+GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "").strip()
+GITHUB_REDIRECT_URI = os.getenv("GITHUB_REDIRECT_URI", "").strip()
+
+
+def oauth_settings(provider: str) -> tuple[str, str, str]:
+    if provider == "google":
+        return GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
+    return GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_REDIRECT_URI
+
+
+def oauth_redirect_problem(provider: str, uri: str) -> str:
+    """Why this redirect URI is unacceptable, or ''. Production accepts https only."""
+    from urllib.parse import urlsplit
+
+    path = f"/api/auth/oauth/{provider}/callback"
+    try:
+        p = urlsplit(uri)
+        _ = p.port  # raises on a malformed port
+    except ValueError:
+        return "is not a valid URL"
+    if p.scheme not in (("https",) if IS_PRODUCTION else ("https", "http")):
+        return "must start with https://"
+    if not p.hostname or p.username or p.password or "?" in uri or "#" in uri or p.path != path:
+        return f"must be exactly <site origin>{path}"
+    return ""
+
+
 # ---- Uploads & storage ---------------------------------------------------------------------
 MAX_UPLOAD_MB = float(os.getenv("MAX_UPLOAD_MB", "5"))
 # local (dev only: backend/uploads) | r2 (Cloudflare R2, S3-compatible) | none (do not keep files)
@@ -96,6 +130,8 @@ R2_BUCKET = os.getenv("R2_BUCKET", "").strip()
 R2_ENDPOINT = os.getenv("R2_ENDPOINT", f"https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com" if R2_ACCOUNT_ID else "").strip()
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+# text (default) | json (one JSON object per line, for log search / drains)
+LOG_FORMAT = os.getenv("LOG_FORMAT", "text").strip().lower()
 ENABLE_API_DOCS = os.getenv("ENABLE_API_DOCS", "false" if IS_PRODUCTION else "true").lower() in ("1", "true", "yes")
 # Recruiters can see ranked candidate profiles, so self-service recruiter sign-up is off by
 # default in production; an admin can promote an account to recruiter in the Admin console.
@@ -111,6 +147,8 @@ SHOW_SAMPLE_CANDIDATES = os.getenv("SHOW_SAMPLE_CANDIDATES", "true" if ENABLE_DE
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "none" if IS_PRODUCTION else "console").strip().lower()
 EMAIL_FROM = os.getenv("EMAIL_FROM", "").strip()            # e.g. "CareerAtlas <no-reply@yourdomain>"
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+# Signing secret of the Resend webhook (whsec_...); enables /api/webhooks/resend delivery updates
+RESEND_WEBHOOK_SECRET = os.getenv("RESEND_WEBHOOK_SECRET", "").strip()
 SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USERNAME = os.getenv("SMTP_USERNAME", "").strip()
@@ -128,6 +166,8 @@ MAX_PDF_PAGES = int(os.getenv("MAX_PDF_PAGES", "30"))
 MAX_RESUME_CHARS = int(os.getenv("MAX_RESUME_CHARS", "100000"))
 # Wall-clock budget for one AI request across all retries and fallback providers
 AI_TOTAL_DEADLINE_SECONDS = float(os.getenv("AI_TOTAL_DEADLINE_SECONDS", "45"))
+# Identical structured AI requests within this window reuse the validated earlier result (0 = off)
+AI_CACHE_TTL_SECONDS = float(os.getenv("AI_CACHE_TTL_SECONDS", "3600"))
 
 
 def production_problems() -> list[str]:
@@ -153,6 +193,13 @@ def production_problems() -> list[str]:
         problems.append("EMAIL_BACKEND=resend needs RESEND_API_KEY and EMAIL_FROM")
     if EMAIL_BACKEND == "smtp" and not (SMTP_HOST and EMAIL_FROM):
         problems.append("EMAIL_BACKEND=smtp needs SMTP_HOST and EMAIL_FROM")
+    for provider in ("google", "github"):
+        values = oauth_settings(provider)
+        name = provider.upper()
+        if any(values) and not all(values):
+            problems.append(f"{name}_CLIENT_ID, {name}_CLIENT_SECRET and {name}_REDIRECT_URI must be set together (or all left empty)")
+        elif all(values) and oauth_redirect_problem(provider, values[2]):
+            problems.append(f"{name}_REDIRECT_URI {oauth_redirect_problem(provider, values[2])}")
     if SHOW_SAMPLE_CANDIDATES:
         problems.append("SHOW_SAMPLE_CANDIDATES must be false in production (sample people would appear as real candidates)")
     if STORAGE_BACKEND == "r2" and not (R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY and R2_BUCKET and R2_ENDPOINT):

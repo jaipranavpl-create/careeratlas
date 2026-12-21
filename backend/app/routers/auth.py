@@ -13,12 +13,15 @@ from .. import config
 from ..config import ENABLE_DEMO_LOGIN, IS_PRODUCTION
 from ..database import get_db
 from ..models import (
+    AdminAuditLog,
     AIUsage,
     Application,
     AuthCode,
     CandidateProfile,
     ChatMessage,
+    EmailEvent,
     Notification,
+    OAuthIdentity,
     PrivateJob,
     RecruiterCandidateStatus,
     User,
@@ -38,7 +41,8 @@ from ..schemas import (
     UserSettingsUpdateRequest,
     VerifyEmailRequest,
 )
-from ..security import create_access_token, get_current_user, hash_password, is_demo_account, verify_password
+from ..security import (create_access_token, get_current_user, has_usable_password, hash_password,
+                        is_demo_account, needs_rehash, password_problem, recent_sign_in, verify_password)
 from ..serializers import preferences_to_dict, user_to_dict
 from ..services import mailer, ratelimit, storage
 
@@ -72,11 +76,11 @@ def _code_hash(purpose: str, user_id: int, code: str) -> str:
     return hmac.new(config.JWT_SECRET.encode(), f"{purpose}:{user_id}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
-def _issue_code(db: Session, user: User, purpose: str, ttl: int) -> str:
-    """Create a 6-digit one-time code; any earlier unused code for the same purpose is voided."""
+def _issue_code(db: Session, user: User, purpose: str, ttl: int, code: Optional[str] = None) -> str:
+    """Create a one-time code (6 digits unless `code` is given); any earlier unused code for the same purpose is voided."""
     db.query(AuthCode).filter(AuthCode.user_id == user.id, AuthCode.purpose == purpose,
                               AuthCode.used_at.is_(None)).update({AuthCode.used_at: _now()}, synchronize_session=False)
-    code = f"{secrets.randbelow(900000) + 100000}"
+    code = code or f"{secrets.randbelow(900000) + 100000}"
     db.add(AuthCode(user_id=user.id, purpose=purpose, code_hash=_code_hash(purpose, user.id, code),
                     attempts_left=CODE_ATTEMPTS, expires_at=_now() + timedelta(seconds=ttl)))
     db.commit()
@@ -126,8 +130,25 @@ def _send_verification(db: Session, user: User, background: BackgroundTasks) -> 
         mailer.send, user.email, "Verify your CareerAtlas e-mail address",
         f"Hello {user.name},\n\nYour CareerAtlas verification code is: {code}\n\n"
         "It expires in 24 hours. If you did not create an account, you can ignore this e-mail.",
+        kind="verify_email", user_id=user.id,
     )
     return code if _dev_codes_visible() else None
+
+
+def _require_strong(password: str, email: str = "", name: str = "") -> None:
+    problem = password_problem(password, email, name)
+    if problem:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
+
+
+def _require_reauth(user: User, password: Optional[str], recent: bool, wrong: str) -> None:
+    """Sensitive changes need the password; accounts without one need a fresh Google/GitHub sign-in."""
+    if has_usable_password(user):
+        if not password or not verify_password(password, user.password_hash):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=wrong)
+    elif not recent:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="For your security, sign out and sign in again with Google or GitHub, then retry within 15 minutes.")
 
 
 def _auth_payload(user: User) -> dict:
@@ -143,6 +164,7 @@ def register(payload: RegisterRequest, request: Request, background: BackgroundT
                             detail="Recruiter accounts are created by an administrator on this server. Register as a candidate or contact the site admin.")
     if email.endswith("@talentlens.demo"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This e-mail domain is reserved")
+    _require_strong(payload.password, email, payload.name)
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email is already registered")
     user = User(
@@ -171,19 +193,32 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     email = payload.email.strip().lower()
     ip = ratelimit.client_ip(request)
     msg = "Too many sign-in attempts. Try again in 15 minutes."
-    ratelimit.hit("login:email+ip", f"{email}|{ip}", 10, 900, msg)
-    # IP can be spoofed via X-Forwarded-For, so also cap attempts per account regardless of IP
-    ratelimit.hit("login:email", email, 30, 900, msg)
+    # Only FAILED attempts count, so a user who signs in often is never locked out.
+    # IP can be spoofed via X-Forwarded-For, so failures are also capped per account regardless of IP.
+    ratelimit.check("login-fail:email+ip", f"{email}|{ip}", 10, 900, msg)
+    ratelimit.check("login-fail:email", email, 30, 900, msg)
+    ratelimit.hit("login:ip", ip, 300, 900, msg)  # crude cap on credential stuffing from one address
+
+    def fail() -> HTTPException:
+        ratelimit.record("login-fail:email+ip", f"{email}|{ip}")
+        ratelimit.record("login-fail:email", email)
+        return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
+
     user = db.query(User).filter(User.email == email).first()
     if user and is_demo_account(user.email) and not ENABLE_DEMO_LOGIN:
         user = None  # demo accounts have a published password; never usable when demo mode is off
-    if not user:
+    if not user or not has_usable_password(user):
         verify_password(payload.password, _DUMMY_HASH)  # same work as a real check (timing)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
+        raise fail()
     if not verify_password(payload.password, user.password_hash):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
+        raise fail()
     if not getattr(user, "is_active", True):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is deactivated. Contact administrator.")
+    ratelimit.clear("login-fail:email+ip", f"{email}|{ip}")
+    if needs_rehash(user.password_hash):
+        # transparent upgrade of an older, cheaper hash; the password was just verified
+        user.password_hash = hash_password(payload.password)
+        db.commit()
     return _auth_payload(user)
 
 
@@ -221,6 +256,7 @@ def forgot_password(payload: ForgotPasswordRequest, request: Request, background
         mailer.send, user.email, "Your CareerAtlas password reset code",
         f"Hello {user.name},\n\nYour password reset code is: {code}\n\nIt expires in 15 minutes. "
         "If you did not ask to reset your password, ignore this e-mail; your password is unchanged.",
+        kind="password_reset", user_id=user.id,
     )
     if _dev_codes_visible():
         return {"sent": True, "message": "Verification code issued for password reset (shown here only in development).",
@@ -232,14 +268,22 @@ def forgot_password(payload: ForgotPasswordRequest, request: Request, background
 def reset_password(payload: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)):
     ratelimit.hit("reset:ip", ratelimit.client_ip(request), 30, 3600)
     email = payload.email.strip().lower()
+    # Policy check BEFORE the account lookup (the answer must not depend on whether the account
+    # exists) and before the code is consumed (a rejected password must not burn the code)
+    _require_strong(payload.new_password, email)
     user = db.query(User).filter(User.email == email).first()
-    if not user or not user.is_active or not _consume_code(db, user, "password_reset", payload.reset_code):
+    if not user or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired verification code")
+    if not _consume_code(db, user, "password_reset", payload.reset_code):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired verification code")
     user.password_hash = hash_password(payload.new_password)
     user.token_version = int(user.token_version or 0) + 1  # sign out every existing session
     if not user.email_verified:
         # receiving the code proves control of the mailbox
         user.email_verified, user.email_verified_at = True, _now()
+        # Whoever held the account before that proof may have connected their own Google/GitHub
+        # account: remove those, or they would keep access after the reset
+        db.query(OAuthIdentity).filter(OAuthIdentity.user_id == user.id, OAuthIdentity.email != user.email).delete(synchronize_session=False)
     db.commit()
     return {"reset": True, "message": "Password updated. You can now sign in."}
 
@@ -287,6 +331,7 @@ def update_account(
     payload: AccountUpdateRequest,
     background: BackgroundTasks,
     user: User = Depends(get_current_user),
+    recent: bool = Depends(recent_sign_in),
     db: Session = Depends(get_db),
 ):
     if payload.name is not None:
@@ -296,9 +341,7 @@ def update_account(
         if is_demo_account(user.email) or new_email.endswith("@talentlens.demo"):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Demo account e-mail addresses cannot be changed")
         # Changing the login e-mail is an account-takeover vector: require the password
-        if not payload.current_password or not verify_password(payload.current_password, user.password_hash):
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-                                detail="Enter your current password to change your e-mail address")
+        _require_reauth(user, payload.current_password, recent, "Enter your current password to change your e-mail address")
         existing = db.query(User).filter(User.email == new_email, User.id != user.id).first()
         if existing:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email is already in use")
@@ -308,7 +351,7 @@ def update_account(
         background.add_task(mailer.send, old_email, "Your CareerAtlas e-mail address was changed",
                             f"Hello {user.name},\n\nThe sign-in e-mail of your CareerAtlas account was changed to "
                             f"{new_email[:1]}***@{new_email.split('@')[-1]}. If this was not you, reset your password "
-                            "immediately and contact the site administrator.")
+                            "immediately and contact the site administrator.", kind="email_changed", user_id=user.id)
     db.commit()
     db.refresh(user)
     if not user.email_verified and payload.email is not None:
@@ -320,14 +363,17 @@ def update_account(
 def change_password(
     payload: ChangePasswordRequest,
     user: User = Depends(get_current_user),
+    recent: bool = Depends(recent_sign_in),
     db: Session = Depends(get_db),
 ):
     ratelimit.hit("change-password:user", str(user.id), 10, 900, "Too many attempts. Try again in 15 minutes.")
     if is_demo_account(user.email):
         # shared account with a published password: one visitor must not lock out the others
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Demo account passwords cannot be changed")
-    if not verify_password(payload.current_password, user.password_hash):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect")
+    _require_reauth(user, payload.current_password, recent, "Current password is incorrect")
+    if payload.new_password == payload.current_password:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Choose a password different from your current one")
+    _require_strong(payload.new_password, user.email, user.name)
     user.password_hash = hash_password(payload.new_password)
     user.token_version = int(user.token_version or 0) + 1  # other sessions end; this one gets a new token
     db.commit()
@@ -339,14 +385,14 @@ def change_password(
 def delete_account(
     payload: DeleteAccountRequest,
     user: User = Depends(get_current_user),
+    recent: bool = Depends(recent_sign_in),
     db: Session = Depends(get_db),
 ):
     """Permanently delete the caller's account and personal data (profile, resume file,
     applications, chats, notifications, codes). AI usage rows are kept without the user id."""
     if is_demo_account(user.email):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Demo accounts cannot be deleted")
-    if not verify_password(payload.current_password, user.password_hash):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect")
+    _require_reauth(user, payload.current_password, recent, "Current password is incorrect")
     if user.role == "admin" and db.query(User).filter(User.role == "admin", User.is_active.is_(True)).count() <= 1:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The last active administrator cannot be deleted")
 
@@ -371,7 +417,11 @@ def delete_account(
     db.query(ChatMessage).filter(ChatMessage.user_id == user.id).delete(synchronize_session=False)
     db.query(Application).filter(Application.user_id == user.id).delete(synchronize_session=False)
     db.query(AIUsage).filter(AIUsage.user_id == user.id).update({AIUsage.user_id: None}, synchronize_session=False)
-    db.delete(user)  # cascades to profile and preferences
+    # delivery and audit records are kept for operations, but no longer linked to the person
+    # (explicit: SQLite does not enforce ON DELETE SET NULL unless foreign keys are switched on)
+    db.query(EmailEvent).filter(EmailEvent.user_id == user.id).update({EmailEvent.user_id: None}, synchronize_session=False)
+    db.query(AdminAuditLog).filter(AdminAuditLog.actor_id == user.id).update({AdminAuditLog.actor_id: None}, synchronize_session=False)
+    db.delete(user)  # cascades to profile, preferences and Google/GitHub links
     db.commit()
     return {"deleted": True}
 

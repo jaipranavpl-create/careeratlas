@@ -11,6 +11,7 @@ from .models import (
     User,
     UserPreference,
 )
+from .security import has_usable_password
 from .services.nlp_parser import cand_level
 
 
@@ -22,6 +23,7 @@ def user_to_dict(u: User) -> dict:
         "role": u.role,
         "is_active": bool(getattr(u, "is_active", True)),
         "email_verified": bool(getattr(u, "email_verified", False)),
+        "has_password": has_usable_password(u),
         "created_at": u.created_at.isoformat() if u.created_at else None,
     }
 
@@ -109,6 +111,7 @@ def private_job_to_dict(j: PrivateJob) -> dict:
         "minExp": j.min_exp,
         "degrees": json.loads(j.degrees_json or "[]"),
         "skills": json.loads(j.skills_json or "[]"),
+        "preferredSkills": json.loads(getattr(j, "preferred_skills_json", None) or "[]"),
         "salary": [j.salary_min, j.salary_max],
         "dept": j.dept,
         "location": j.location,

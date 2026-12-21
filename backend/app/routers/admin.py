@@ -29,6 +29,7 @@ from ..schemas import (
 from ..security import require_role
 from ..seed_data import READ_ONLY_RULES, seed_govt_jobs
 from ..services import matcher
+from ..services.audit import audit
 from ..serializers import (
     degree_to_dict,
     govt_job_to_dict,
@@ -106,6 +107,12 @@ def update_user(
     if (payload.role is not None and payload.role != old_role) or payload.is_active is False:
         # privilege change or deactivation: end the account's existing sessions
         target.token_version = int(target.token_version or 0) + 1
+    changes = {}
+    if target.role != old_role:
+        changes["role"] = [old_role, target.role]
+    if payload.is_active is not None:
+        changes["is_active"] = target.is_active
+    audit(db, user, "user.update", "user", target.id, **changes)
     db.commit()
     db.refresh(target)
     log.info("Admin %s changed user %s: role %s->%s active=%s", user.id, target.id, old_role, target.role, target.is_active)
@@ -147,6 +154,7 @@ def create_govt_job(
         vac=int(payload.vac),
     )
     db.add(g)
+    audit(db, user, "govt_job.create", "govt_job", g.id)
     db.commit()
     db.refresh(g)
     return {"govtJob": govt_job_to_dict(g)}
@@ -189,6 +197,7 @@ def update_govt_job(
     if payload.vac is not None:
         g.vac = int(payload.vac)
 
+    audit(db, user, "govt_job.update", "govt_job", g.id, fields=sorted(payload.model_dump(exclude_none=True)))
     db.commit()
     db.refresh(g)
     return {"govtJob": govt_job_to_dict(g)}
@@ -204,6 +213,7 @@ def delete_govt_job(
     if not g:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Government notification not found")
     db.delete(g)
+    audit(db, user, "govt_job.delete", "govt_job", govt_id)
     db.commit()
     return {"deleted": True, "id": govt_id}
 
@@ -216,6 +226,7 @@ def reset_govt_jobs(
     db.query(GovtJob).delete()
     db.flush()
     seed_govt_jobs(db)
+    audit(db, user, "govt_job.reset", "govt_job", "*")
     db.commit()
     rows = [govt_job_to_dict(g) for g in db.query(GovtJob).all()]
     return {"reset": True, "count": len(rows), "jobs": rows}
@@ -249,6 +260,7 @@ def create_admin_degree(
         active=True,
     )
     db.add(row)
+    audit(db, user, "degree.create", "degree", did)
     db.commit()
     db.refresh(row)
     return {"degree": degree_to_dict(row)}
@@ -264,6 +276,7 @@ def delete_admin_degree(
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Degree not found")
     db.delete(row)
+    audit(db, user, "degree.delete", "degree", degree_id)
     db.commit()
     return {"deleted": True, "id": degree_id}
 
@@ -290,6 +303,7 @@ def create_admin_skill(
     syns = [s.strip().lower() for s in payload.synonyms if s.strip()] or [sid]
     row = CatalogSkill(id=sid, synonyms_json=json.dumps(syns), category=payload.category.strip() or "Technical", active=True)
     db.add(row)
+    audit(db, user, "skill.create", "skill", sid)
     db.commit()
     db.refresh(row)
     return {"skill": skill_to_dict(row)}
@@ -305,6 +319,7 @@ def delete_admin_skill(
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skill not found")
     db.delete(row)
+    audit(db, user, "skill.delete", "skill", skill_id)
     db.commit()
     return {"deleted": True, "id": skill_id}
 
@@ -342,6 +357,7 @@ def update_rule(
         row.description = payload.description.strip()
     if payload.value is not None:
         row.value_json = json.dumps(payload.value)
+    audit(db, user, "rule.update", "rule", rule_key, fields=sorted(payload.model_dump(exclude_none=True)))
     db.commit()
     db.refresh(row)
     return {"rule": rule_to_dict(row)}
@@ -372,6 +388,7 @@ def create_source(
         status=payload.status.strip(),
     )
     db.add(row)
+    audit(db, user, "source.create", "source", row.id)
     db.commit()
     db.refresh(row)
     return {"source": source_to_dict(row)}
@@ -387,5 +404,6 @@ def delete_source(
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
     db.delete(row)
+    audit(db, user, "source.delete", "source", source_id)
     db.commit()
     return {"deleted": True, "id": source_id}

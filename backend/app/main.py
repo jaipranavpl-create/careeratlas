@@ -13,16 +13,17 @@ from . import config
 from .config import CORS_ORIGINS, ENABLE_SBERT, FRONTEND_DIR, SBERT_MODEL
 from .database import IS_SQLITE, Base, SessionLocal, engine
 from .models import ensure_sqlite_columns
-from .routers import ai as ai_router, admin, applications, ats, auth, career, jobs, kb, notifications, recruiter, resumes
+from .routers import ai as ai_router, admin, applications, ats, auth, career, jobs, kb, notifications, oauth, ops, recruiter, resumes, webhooks
 from .seed_data import seed_database
-from .services import mailer
+from .services import mailer, oauth as oauth_service
+from .services.observability import METRICS, configure_logging, new_request_id, request_id_var
 from .services.ai import service as ai_service
 from .services import semantic
 from .services.matcher import get_sbert_model
 from .services.nlp_parser import get_spacy_nlp
 
 
-logging.basicConfig(level=config.LOG_LEVEL, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+configure_logging(config.LOG_LEVEL, config.LOG_FORMAT)
 log = logging.getLogger("careeratlas")
 
 
@@ -66,7 +67,14 @@ async def lifespan(app: FastAPI):
     yield
 
 
+# Request-body cap: the file limit plus multipart overhead. Enforced by FastAPI while the body
+# streams in, so chunked uploads (no Content-Length) and clients that send more than they
+# declared are cut off before the excess is buffered or spooled to disk.
+MAX_BODY_BYTES = int(config.MAX_UPLOAD_MB * 1024 * 1024) + 64 * 1024
+_TOO_LARGE = f"File too large. Maximum upload size is {config.MAX_UPLOAD_MB:g} MB."
+
 app = FastAPI(
+    max_body_size=MAX_BODY_BYTES,
     title="CareerAtlas — Enterprise Career Intelligence & Recruitment API",
     description=(
         "FastAPI REST backend for CareerAtlas: NLP resume parsing (spaCy + lexicon), "
@@ -92,12 +100,23 @@ CSP = (
 
 @app.middleware("http")
 async def limits_and_headers(request: Request, call_next):
+    rid = new_request_id(request.headers.get("x-request-id"))
+    request.state.request_id = rid  # read by the 500 handler, which runs outside this middleware
+    token = request_id_var.set(rid)
+    try:
+        return await _limits_and_headers(request, call_next, rid)
+    finally:
+        request_id_var.reset(token)
+
+
+async def _limits_and_headers(request: Request, call_next, rid: str):
     # Reject oversized uploads before reading the body (MAX_UPLOAD_MB, default 5)
     cl = request.headers.get("content-length")
-    if cl and cl.isdigit() and int(cl) > config.MAX_UPLOAD_MB * 1024 * 1024 + 64 * 1024:
-        return JSONResponse(status_code=413, content={"detail": f"File too large. Maximum upload size is {config.MAX_UPLOAD_MB:g} MB."})
+    if cl and cl.isdigit() and int(cl) > MAX_BODY_BYTES:
+        return JSONResponse(status_code=413, content={"detail": _TOO_LARGE}, headers={"X-Request-ID": rid})
     t0 = time.perf_counter()
     response = await call_next(request)
+    response.headers["X-Request-ID"] = rid
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("X-Frame-Options", "DENY")
@@ -111,8 +130,11 @@ async def limits_and_headers(request: Request, call_next):
     if request.url.path.startswith("/api/"):
         # API responses carry personal data: never store them in shared/browser caches
         response.headers.setdefault("Cache-Control", "no-store")
+        ms = (time.perf_counter() - t0) * 1000
         # access log without query strings (they may carry tokens/emails)
-        log.info("%s %s %s %dms", request.method, request.url.path, response.status_code, (time.perf_counter() - t0) * 1000)
+        log.info("%s %s %s %dms", request.method, request.url.path, response.status_code, ms)
+        route = request.scope.get("route")
+        METRICS.observe(request.method, getattr(route, "path", "(unmatched)"), response.status_code, ms)
     return response
 
 
@@ -125,6 +147,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(oauth.router)
 app.include_router(resumes.router)
 app.include_router(jobs.router)
 app.include_router(ats.router)
@@ -136,13 +159,19 @@ app.include_router(ai_router.router)
 app.include_router(notifications.router)
 app.include_router(kb.router)
 app.include_router(kb.admin_router)
+app.include_router(webhooks.router)
+app.include_router(ops.router)
 
 
 @app.exception_handler(Exception)
 async def unhandled_error(request: Request, exc: Exception):
     # Never leak stack traces, SQL or file paths to clients; the log keeps the type for debugging
+    rid = getattr(request.state, "request_id", None) or request_id_var.get()
+    request_id_var.set(rid)
     log.exception("Unhandled error on %s %s (%s)", request.method, request.url.path, type(exc).__name__)
-    return JSONResponse(status_code=500, content={"detail": "Internal server error. Please try again."})
+    # The request id lets support find the log entry; nothing about the error itself is exposed
+    return JSONResponse(status_code=500, content={"detail": "Internal server error. Please try again.", "requestId": rid},
+                        headers={"X-Request-ID": rid})
 
 
 @app.get("/api/health", tags=["Health"])
@@ -163,6 +192,7 @@ def health():
         "storage": config.STORAGE_BACKEND,
         "demoLogin": config.ENABLE_DEMO_LOGIN,
         "recruiterSignup": config.ALLOW_RECRUITER_SIGNUP,
+        "socialLogin": {p: oauth_service.enabled(p) for p in oauth_service.PROVIDERS},
         "emailConfigured": mailer.configured(),
         "emailVerificationRequired": config.REQUIRE_EMAIL_VERIFICATION,
         "maxUploadMb": config.MAX_UPLOAD_MB,

@@ -15,6 +15,7 @@ import _testdb  # noqa: E402
 
 TEST_DB = _testdb.configure("test_ai")  # SQLite by default; TEST_DATABASE_URL for local PostgreSQL
 os.environ["AI_PROVIDER"] = "mock"
+os.environ["AI_CACHE_TTL_SECONDS"] = "0"  # provider-behaviour tests swap the mock between identical calls; the cache is tested in test_phase4.py
 os.environ["AI_FALLBACK_PROVIDER"] = ""
 os.environ["AI_USER_PER_MINUTE"] = "100"
 os.environ["AI_USER_DAILY_LIMIT"] = "8"
@@ -98,7 +99,7 @@ def unit_tests():
 
 def api_tests():
     with TestClient(app) as c:
-        h = {"Authorization": "Bearer " + c.post("/api/auth/register", json={"name": "Asha Verma", "email": "asha.ai@example.com", "password": "Password123", "role": "candidate"}).json()["access_token"]}
+        h = {"Authorization": "Bearer " + c.post("/api/auth/register", json={"name": "Asha Verma", "email": "asha.ai@example.com", "password": "Lantern-Orbit-57", "role": "candidate"}).json()["access_token"]}
 
         st = c.get("/api/ai/status", headers=h).json()
         assert st["configured"] and st["providers"][0]["name"] == "mock" and st["consent"] is False
@@ -131,6 +132,13 @@ def api_tests():
 
         chat = c.post("/api/assistant/chat", headers=h, json={"message": "Which jobs suit me?"}).json()
         assert chat["engine"] == "llm:mock", chat["engine"]
+        # source references: only ids the server offered survive, and only cited ones are listed
+        from app.services.ai.service import _with_sources, chat_sources
+        src = chat_sources({"topPrivateMatches": [{"title": "Dev", "company": "Acme", "score": 80}]})
+        cited = _with_sources("You know SQL [S1]. Invented [S9]. Fits [S2, S7].", src)
+        assert "S9" not in cited and "S7" not in cited, cited
+        assert cited.endswith("- [S1] Your resume and profile\n- [S2] CareerAtlas job match: Dev, Acme (80%)"), cited
+        assert _with_sources("Hello!", src) == "Hello!"
 
         # invented-number guard on AI resume suggestions
         real = providers.MockProvider._request

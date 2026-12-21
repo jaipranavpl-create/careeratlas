@@ -2,13 +2,13 @@
 # No spaCy / PyTorch here: the parser uses regex + lexicon and matching uses TF-IDF.
 # Tested with Python 3.13.9 (render.yaml pins PYTHON_VERSION). Lower bounds = oldest API we use;
 # upper bounds stop a surprise major-version upgrade at deploy time.
-fastapi>=0.115.0,<1.0
+fastapi>=0.168.0,<1.0  # max_body_size (streamed request-body limit) is used
 uvicorn[standard]>=0.30.0,<1.0
 sqlalchemy>=2.0.30,<2.2
 alembic>=1.13.0,<2.0
 psycopg[binary]>=3.2.0,<4.0
 pydantic>=2.7.0,<3.0
-PyJWT>=2.8.0,<3.0
+PyJWT[crypto]>=2.8.0,<3.0  # crypto: RS256 signature check of Google ID tokens
 pypdf>=4.0.0,<8.0
 python-docx>=1.1.0,<2.0
 python-multipart>=0.0.18,<1.0

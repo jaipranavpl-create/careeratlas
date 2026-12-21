@@ -14,3 +14,31 @@ e2e/test-results/
 e2e/playwright-report/
 backend/test_*.db
 .neon
+
+# SQLite side files and copies
+*.db-wal
+*.db-shm
+*.db-journal
+*.db.*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+
+# Backups and database dumps (only these places/names, so real .sql source files stay visible)
+*.bak
+*.dump
+/*.sql
+/backend/*.sql
+*dump*.sql
+*backup*.sql
+
+# Private keys and downloaded credential files
+*.pem
+*.key
+*.p12
+*.pfx
+client_secret*.json
+credentials*.json
+service-account*.json
+cookies.txt

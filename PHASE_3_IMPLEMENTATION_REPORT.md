@@ -122,7 +122,7 @@ The existing suite covers:
 ## 8. Limitations and honest notes
 
 - **Frame rates were measured only in headless software rendering.** The scene's own JS is 1.4–14 ms per draw, but real-GPU frame rates were not measured. The automatic quality guard stops the animation on devices that can't keep pace.
-- **Google sign-in does not exist in this codebase** (no OAuth code in the backend or frontend; "Google" appears only in font and AI-model references), so there was nothing to preserve or test. Building it would be a separate feature. The auth code paths were not modified.
+- **Google sign-in did not exist in this codebase during Phase 3** (added, with GitHub, on 2026-12-21: SOCIAL_AUTH_IMPLEMENTATION_REPORT.md) (no OAuth code in the backend or frontend; "Google" appears only in font and AI-model references), so there was nothing to preserve or test. Building it would be a separate feature. The auth code paths were not modified.
 - **The OTP and password-reset e-mail flows** are covered by the existing e-mail-verification test with the console backend. Real delivery is unchanged and still limited by the Resend test sender (open item from earlier).
 - **Not redesigned beyond inheriting the global layer:**
   - the recruiter and admin dashboards (they get the new cards, buttons, focus, toasts and spotlight-ready styles, but no new charts);

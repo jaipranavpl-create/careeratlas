@@ -47,6 +47,40 @@ def hit(bucket: str, key: str, limit: int, window_seconds: float, message: str =
         q.append(now)
 
 
+def _prune(q: deque, now: float, window_seconds: float) -> None:
+    while q and now - q[0] > window_seconds:
+        q.popleft()
+
+
+def check(bucket: str, key: str, limit: int, window_seconds: float, message: str = "Too many requests. Please try again later.") -> None:
+    """Raise 429 if `limit` events were already recorded in the window, WITHOUT recording one.
+    Pair with record() to count only some outcomes (e.g. failed sign-ins)."""
+    if not config.RATE_LIMIT_ENABLED:
+        return
+    now = time.monotonic()
+    with _lock:
+        q = _windows.get((bucket, key))
+        if not q:
+            return
+        _prune(q, now, window_seconds)
+        if len(q) >= limit:
+            retry = int(window_seconds - (now - q[0])) + 1
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=message,
+                                headers={"Retry-After": str(max(1, retry))})
+
+
+def record(bucket: str, key: str) -> None:
+    if not config.RATE_LIMIT_ENABLED:
+        return
+    with _lock:
+        _windows[(bucket, key)].append(time.monotonic())
+
+
+def clear(bucket: str, key: str) -> None:
+    with _lock:
+        _windows.pop((bucket, key), None)
+
+
 def reset_all() -> None:
     """Tests only."""
     with _lock:

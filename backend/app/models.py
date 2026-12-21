@@ -31,6 +31,7 @@ class User(Base):
     applications = relationship("Application", back_populates="user", cascade="all, delete-orphan")
     chat_messages = relationship("ChatMessage", back_populates="user", cascade="all, delete-orphan")
     preferences = relationship("UserPreference", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    oauth_identities = relationship("OAuthIdentity", back_populates="user", cascade="all, delete-orphan")
 
 
 class UserPreference(Base):
@@ -100,6 +101,8 @@ class PrivateJob(Base):
     min_exp = Column(Float, default=0.0, nullable=False)
     degrees_json = Column(Text, default="[]", nullable=False)
     skills_json = Column(Text, default="[]", nullable=False)
+    # Nice-to-have skills: add a small bonus when present, never lower the score when missing
+    preferred_skills_json = Column(Text, default="[]", nullable=False)
     salary_min = Column(Float, default=0.0, nullable=False)
     salary_max = Column(Float, default=0.0, nullable=False)
     dept = Column(String(100), default="General", nullable=False)
@@ -241,12 +244,33 @@ class AuthCode(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    purpose = Column(String(24), nullable=False)  # password_reset | verify_email
+    purpose = Column(String(24), nullable=False)  # password_reset | verify_email | oauth_ticket
     code_hash = Column(String(64), nullable=False)
     attempts_left = Column(Integer, default=5, nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     used_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+
+class OAuthIdentity(Base):
+    """A Google/GitHub account that may sign in to a user. `subject` is the provider's stable user
+    id; `email` is only informational. Provider tokens are never stored."""
+    __tablename__ = "oauth_identities"
+    __table_args__ = (
+        UniqueConstraint("provider", "subject", name="uq_oauth_provider_subject"),
+        UniqueConstraint("user_id", "provider", name="uq_oauth_user_provider"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    provider = Column(String(16), nullable=False)  # google | github
+    subject = Column(String(255), nullable=False)
+    email = Column(String(320), nullable=False)
+    avatar_url = Column(String(500), nullable=False, default="")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    last_login_at = Column(DateTime(timezone=True), nullable=True)
+
+    user = relationship("User", back_populates="oauth_identities")
 
 
 class Notification(Base):
@@ -261,6 +285,40 @@ class Notification(Base):
     link = Column(String(200), default="", nullable=False)
     read_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+
+class AdminAuditLog(Base):
+    """Who changed what in the admin console. Details hold ids and field names, never personal
+    data or secrets. Kept when the acting admin is deleted (actor_id becomes NULL)."""
+    __tablename__ = "admin_audit_log"
+
+    id = Column(Integer, primary_key=True)
+    actor_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    action = Column(String(64), nullable=False, index=True)
+    target_type = Column(String(32), nullable=False)
+    target_id = Column(String(64), default="", nullable=False)
+    detail_json = Column(Text, default="{}", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+
+class EmailEvent(Base):
+    """Delivery record of one transactional e-mail. No body, code or full address is stored.
+    status: accepted (provider took it) | delivered | delayed | bounced | complained | rejected
+            | failed (our request failed) | logged (console backend) | disabled (no backend)
+    'accepted' is NOT 'delivered': only a provider webhook can confirm delivery."""
+    __tablename__ = "email_events"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    kind = Column(String(32), nullable=False)                 # verify_email | password_reset | ...
+    recipient_masked = Column(String(120), nullable=False)    # a***@example.com
+    backend = Column(String(16), nullable=False)
+    provider_message_id = Column(String(80), nullable=True, index=True)
+    status = Column(String(16), nullable=False, index=True)
+    error = Column(String(160), default="", nullable=False)
+    attempts = Column(Integer, default=1, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 def ensure_sqlite_columns(engine) -> None:
@@ -286,6 +344,9 @@ def ensure_sqlite_columns(engine) -> None:
                          ("resume_sha256", "VARCHAR(64)")):
             if pcols and col not in pcols:
                 conn.execute(text(f"ALTER TABLE candidate_profiles ADD COLUMN {col} {ddl}"))
+        jcols = {row[1] for row in conn.execute(text("PRAGMA table_info(private_jobs)")).fetchall()}
+        if jcols and "preferred_skills_json" not in jcols:
+            conn.execute(text("ALTER TABLE private_jobs ADD COLUMN preferred_skills_json TEXT NOT NULL DEFAULT '[]'"))
         prcols = {row[1] for row in conn.execute(text("PRAGMA table_info(user_preferences)")).fetchall()}
         if prcols and "ai_consent" not in prcols:
             conn.execute(text("ALTER TABLE user_preferences ADD COLUMN ai_consent BOOLEAN NOT NULL DEFAULT 0"))

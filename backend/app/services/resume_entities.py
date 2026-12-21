@@ -101,7 +101,9 @@ def _point_to_ym(s: str, is_end: bool) -> Optional[tuple[int, int]]:
     return None
 
 
-def find_date_ranges(text: str) -> list[dict]:
+def find_date_ranges(text: str, rejected: Optional[list] = None) -> list[dict]:
+    """Employment-style date ranges in `text`. Ranges that cannot be right are skipped; when a
+    `rejected` list is given, each skipped range is appended as {text, reason} (quality report)."""
     out = []
     for m in DATE_RANGE_RE.finditer(text):
         if m.group(1):
@@ -112,6 +114,8 @@ def find_date_ranges(text: str) -> list[dict]:
             y1 = int(m.group(4))
             y2 = (y1 // 100) * 100 + int(m.group(5))
             if y2 < y1 or y2 - y1 > 10:
+                if rejected is not None:
+                    rejected.append({"text": m.group(0).strip(), "reason": "ends before it starts" if y2 < y1 else "implausible range"})
                 continue
             start_s, end_s = str(y1), str(y2)
         a, b = _point_to_ym(start_s, False), _point_to_ym(end_s, True)
@@ -119,6 +123,11 @@ def find_date_ranges(text: str) -> list[dict]:
             continue
         months = (b[0] - a[0]) * 12 + (b[1] - a[1])
         if months < 0 or months > 50 * 12:
+            if rejected is not None:
+                today = date.today()
+                future = (a[0], a[1]) > (today.year, today.month)
+                reason = "starts in the future" if future else ("ends before it starts" if months < 0 else "longer than 50 years")
+                rejected.append({"text": m.group(0).strip(), "reason": reason})
             continue
         out.append({
             "text": m.group(0).strip(),

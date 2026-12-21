@@ -111,7 +111,7 @@ def r2_tests():
             s3 = boto3.client("s3", region_name="us-east-1")
             with TestClient(app) as c:
                 h = {"Authorization": "Bearer " + c.post("/api/auth/register", json={
-                    "name": "Asha R2", "email": "asha.r2@example.com", "password": "Password123", "role": "candidate"}).json()["access_token"]}
+                    "name": "Asha R2", "email": "asha.r2@example.com", "password": "Lantern-Orbit-57", "role": "candidate"}).json()["access_token"]}
                 r = c.post("/api/resumes/upload", headers=h, files={"file": ("Asha CV.docx", docx_bytes(), "application/octet-stream")})
                 assert r.status_code == 200, r.text
                 keys = [o["Key"] for o in s3.list_objects_v2(Bucket="careeratlas-resumes").get("Contents", [])]
@@ -162,7 +162,7 @@ def r2_tests():
 
 def api_tests():
     with TestClient(app) as c:
-        h = {"Authorization": "Bearer " + c.post("/api/auth/register", json={"name": "Ravi Kumar", "email": "ravi.store@example.com", "password": "Password123", "role": "candidate"}).json()["access_token"]}
+        h = {"Authorization": "Bearer " + c.post("/api/auth/register", json={"name": "Ravi Kumar", "email": "ravi.store@example.com", "password": "Lantern-Orbit-57", "role": "candidate"}).json()["access_token"]}
 
         r = c.post("/api/resumes/upload", headers=h, files={"file": ("cv.docx", docx_bytes(), "application/octet-stream")})
         assert r.status_code == 200, r.text
@@ -202,14 +202,14 @@ def api_tests():
             "/api/health", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"}).headers}
 
         # no self-service admin accounts; short passwords rejected
-        r = c.post("/api/auth/register", json={"name": "Mallory", "email": "mallory@example.com", "password": "Password123", "role": "admin"})
+        r = c.post("/api/auth/register", json={"name": "Mallory", "email": "mallory@example.com", "password": "Lantern-Orbit-57", "role": "admin"})
         assert r.status_code == 422, r.text
         r = c.post("/api/auth/register", json={"name": "Shorty", "email": "short@example.com", "password": "abc1234", "role": "candidate"})
         assert r.status_code == 422, r.text
         # recruiter self-signup can be switched off (production default)
         config.ALLOW_RECRUITER_SIGNUP = False
         try:
-            r = c.post("/api/auth/register", json={"name": "Rec One", "email": "rec.off@example.com", "password": "Password123", "role": "recruiter"})
+            r = c.post("/api/auth/register", json={"name": "Rec One", "email": "rec.off@example.com", "password": "Lantern-Orbit-57", "role": "recruiter"})
             assert r.status_code == 403, r.text
             assert c.get("/api/health").json()["recruiterSignup"] is False
         finally:
@@ -217,7 +217,7 @@ def api_tests():
         # recruiters may change only their own postings
         def rec(email):
             return {"Authorization": "Bearer " + c.post("/api/auth/register", json={
-                "name": "Recruiter", "email": email, "password": "Password123", "role": "recruiter"}).json()["access_token"]}
+                "name": "Recruiter", "email": email, "password": "Lantern-Orbit-57", "role": "recruiter"}).json()["access_token"]}
         ra, rb = rec("rec.a@example.com"), rec("rec.b@example.com")
         job = {"title": "Data Analyst", "companyName": "Acme Analytics", "level": 1, "minExp": 0, "degrees": [], "skills": ["sql", "excel"],
                "salary": [4, 6], "dept": "Analytics", "location": "Pune", "type": "Full-time", "openings": 1, "desc": "SQL and Excel reporting."}

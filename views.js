@@ -1965,9 +1965,12 @@ function pSettings() {
         ${verifyCard()}
 
         <h3 class="card-title" style="margin:28px 0 16px">Password</h3>
-        <div class="field"><label for="set_curp">Current password</label><input id="set_curp" type="password" autocomplete="current-password"></div>
+        ${S.user.has_password === false
+          ? `<p class="small muted" style="margin:0 0 12px">You sign in with Google or GitHub. Set a password if you also want to sign in with your email.</p>`
+          : `<div class="field"><label for="set_curp">Current password</label><input id="set_curp" type="password" autocomplete="current-password"></div>`}
         <div class="field"><label for="set_newp">New password</label><input id="set_newp" type="password" autocomplete="new-password" placeholder="Minimum 8 characters"></div>
-        <button class="btn ghost sm" onclick="updatePassword()">Change password</button>
+        <button class="btn ghost sm" onclick="updatePassword()">${S.user.has_password === false ? "Set password" : "Change password"}</button>
+        ${connectedAccounts()}
       </div>
 
       <div class="card">
@@ -2004,15 +2007,66 @@ function pSettings() {
   `;
 }
 
+// Google / GitHub sign-in methods of this account
+function connectedAccounts() {
+  if (!S.user || isDemoUser() || !socialProviders().length) return "";
+  if (!API_STATE.identities) loadIdentities();
+  return `<h3 class="card-title" style="margin:28px 0 12px">Connected accounts</h3>
+    <div id="socialError" role="alert">${socialErrorHtml()}</div>
+    <div id="identityList">${identityRows()}</div>`;
+}
+
+function identityRows() {
+  if (!API_STATE.identities) return `<p class="small muted">Loading…</p>`;
+  if (API_STATE.identities.error) return `<p class="small muted">Couldn't load your connected accounts. <button class="btn text sm" onclick="loadIdentities()">Try again</button></p>`;
+  return socialProviders().map(p => {
+    const row = API_STATE.identities.list.find(i => i.provider === p);
+    const label = SOCIAL[p].label;
+    return `<div class="identity-row">${SOCIAL[p].logo}
+      <span class="identity-text"><strong>${label}</strong><span class="tiny muted">${row ? esc(row.email) : "Not connected"}</span></span>
+      ${row
+        ? `<button class="btn ghost sm" onclick="socialUnlink('${p}')" aria-label="Disconnect ${label}">Disconnect</button>`
+        : `<button class="btn ghost sm" data-social="${p}" onclick="socialStart('${p}', true)"><span>Connect ${label}</span></button>`}
+    </div>`;
+  }).join("");
+}
+
+async function loadIdentities() {
+  if (API_STATE.loading.has("identities") || !getToken()) return;
+  API_STATE.loading.add("identities");
+  const tok = getToken();
+  try {
+    const res = await apiFetch("/api/auth/oauth/identities");
+    if (tok === getToken()) API_STATE.identities = { list: res.identities };
+  } catch {
+    if (tok === getToken()) API_STATE.identities = { error: true };
+  }
+  API_STATE.loading.delete("identities");
+  const box = $("#identityList"); // only this list: never reset half-typed form fields
+  if (box) box.innerHTML = identityRows();
+}
+
+async function socialUnlink(provider) {
+  setSocialError("");
+  try {
+    await apiFetch(`/api/auth/oauth/${provider}`, { method: "DELETE" });
+    toast(`${SOCIAL[provider].label} disconnected`);
+  } catch (e) { setSocialError(e.message || "Could not disconnect the account."); }
+  await loadIdentities();
+}
+
 async function saveAccountInfo() {
   const name = ($("#set_name")?.value || "").trim();
   const email = ($("#set_email")?.value || "").trim();
   const body = { name, email };
   if (S.user && email.toLowerCase() !== (S.user.email || "").toLowerCase()) {
     // the server requires re-authentication to change the sign-in e-mail
-    const pw = prompt("Enter your current password to change your sign-in e-mail:");
-    if (!pw) return;
-    body.current_password = pw;
+    // (accounts without a password need a recent Google/GitHub sign-in instead)
+    if (S.user.has_password !== false) {
+      const pw = prompt("Enter your current password to change your sign-in e-mail:");
+      if (!pw) return;
+      body.current_password = pw;
+    }
   }
   try {
     const res = await apiFetch("/api/auth/account", { method: "PUT", json: body });
@@ -2027,12 +2081,16 @@ async function saveAccountInfo() {
 async function updatePassword() {
   const current_password = $("#set_curp")?.value || "";
   const new_password = $("#set_newp")?.value || "";
-  if (!current_password || new_password.length < 8) return toast("Please enter your current password and an 8+ character new password.");
+  const noPassword = S.user && S.user.has_password === false;
+  if ((!noPassword && !current_password) || new_password.length < 8) {
+    return toast(noPassword ? "Please enter a new password of at least 8 characters." : "Please enter your current password and an 8+ character new password.");
+  }
   try {
     const res = await apiFetch("/api/auth/change-password", { method: "POST", json: { current_password, new_password } });
     if (res && res.access_token) setToken(res.access_token); // other sessions were signed out
-    $("#set_curp").value = ""; $("#set_newp").value = "";
     toast("Password updated");
+    if (noPassword) { S.user.has_password = true; saveState(); return render(); }
+    $("#set_curp").value = ""; $("#set_newp").value = "";
   } catch (e) { toast(e.message || "Password change failed"); }
 }
 
@@ -2350,7 +2408,9 @@ function openDeleteAccount() {
     <p class="small" style="margin:0 0 6px;font-weight:600">What will be deleted</p>
     <ul class="small delete-list">${deletionConsequences().map(t => `<li>${esc(t)}</li>`).join("")}</ul>
     <p class="tiny muted" style="margin:0 0 16px">E-mails we have already sent can't be recalled. Anonymous usage counts (no content, not linked to you) are kept. Copies in our database backups are removed when those backups expire.</p>
-    <div class="field"><label for="del_pass">Current password</label><input id="del_pass" type="password" autocomplete="current-password" oninput="syncDeleteButton()"></div>
+    ${S.user.has_password === false
+      ? `<p class="small muted">Your account has no password, so we ask for a recent sign-in instead. If you signed in more than 15 minutes ago, sign out and back in with Google or GitHub first.</p>`
+      : `<div class="field"><label for="del_pass">Current password</label><input id="del_pass" type="password" autocomplete="current-password" oninput="syncDeleteButton()"></div>`}
     <div class="field"><label for="del_confirm">Type <strong>DELETE</strong> to confirm</label><input id="del_confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" oninput="syncDeleteButton()" onkeydown="if(event.key==='Enter')submitDeleteAccount()"></div>
     <div id="delError" role="alert"></div>
     <div class="row" style="justify-content:flex-end;margin-top:6px">
@@ -2360,7 +2420,7 @@ function openDeleteAccount() {
 }
 
 function syncDeleteButton() {
-  const ok = ($("#del_pass")?.value || "").length > 0 && ($("#del_confirm")?.value || "").trim() === "DELETE";
+  const ok = (S.user?.has_password === false || ($("#del_pass")?.value || "").length > 0) && ($("#del_confirm")?.value || "").trim() === "DELETE";
   const b = $("#delSubmit");
   if (b && !b.dataset.busy) b.disabled = !ok;
 }
@@ -2370,7 +2430,7 @@ async function submitDeleteAccount() {
   const confirm = ($("#del_confirm")?.value || "").trim();
   const err = $("#delError");
   const btn = $("#delSubmit");
-  if (!current_password || confirm !== "DELETE") return;
+  if ((!current_password && S.user?.has_password !== false) || confirm !== "DELETE") return;
   if (btn) { btn.dataset.busy = "1"; btn.disabled = true; btn.textContent = "Deleting…"; }
   if (err) err.innerHTML = "";
   try {

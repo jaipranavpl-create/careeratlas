@@ -401,7 +401,7 @@ def parse_resume(text: str) -> dict:
     exec_flag = bool(re.search(r"\b(chief|ceo|coo|cfo|cto|managing director|vice president|general manager)\b", low))
     level = max([0.0] + [float(deg_map.get(d, {}).get("level", 0)) for d in degrees_seen])
 
-    return {
+    out = {
         "name": name,
         "email": email_m.group(0) if email_m else "",
         "phone": phone_m.group(0) if phone_m else "",
@@ -418,3 +418,6 @@ def parse_resume(text: str) -> dict:
         "nlpEngine": nlp_engine,
         "details": details,
     }
+    from .resume_quality import build_quality  # local import: resume_quality imports resume_entities
+    details["quality"] = build_quality(raw, out)
+    return out

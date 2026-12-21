@@ -40,7 +40,7 @@ def run_all_tests():
             json={
                 "name": "Test Candidate",
                 "email": "testcand@example.com",
-                "password": "Password123",
+                "password": "Lantern-Orbit-57",
                 "role": "candidate",
             },
         )
@@ -54,13 +54,13 @@ def run_all_tests():
             json={
                 "name": "Test Candidate",
                 "email": "testcand@example.com",
-                "password": "Password123",
+                "password": "Lantern-Orbit-57",
                 "role": "candidate",
             },
         )
         assert dup.status_code == 409
 
-        login = client.post("/api/auth/login", json={"email": "testcand@example.com", "password": "Password123"})
+        login = client.post("/api/auth/login", json={"email": "testcand@example.com", "password": "Lantern-Orbit-57"})
         assert login.status_code == 200
         me = client.get("/api/auth/me", headers=cand_hdr)
         assert me.status_code == 200 and me.json()["role"] == "candidate"
@@ -248,7 +248,7 @@ def run_all_tests():
         # Account update & Password change & Forgot/Reset password
         acc = client.put("/api/auth/account", headers=cand_hdr, json={"name": "Updated Candidate"})
         assert acc.status_code == 200 and acc.json()["user"]["name"] == "Updated Candidate"
-        chp = client.post("/api/auth/change-password", headers=cand_hdr, json={"current_password": "Password123", "new_password": "NewPassword123"})
+        chp = client.post("/api/auth/change-password", headers=cand_hdr, json={"current_password": "Lantern-Orbit-57", "new_password": "NewLantern-Orbit-57"})
         assert chp.status_code == 200
         fp = client.post("/api/auth/forgot-password", json={"email": "testcand@example.com"})
         assert fp.status_code == 200 and "verificationCode" in fp.json()

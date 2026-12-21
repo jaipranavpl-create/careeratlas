@@ -14,7 +14,10 @@ from __future__ import annotations
 
 import html
 import logging
+import re
+import secrets
 import smtplib
+import time
 from email.message import EmailMessage
 from typing import Optional
 
@@ -44,40 +47,81 @@ def _html(text: str) -> str:
     return f'<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#172C49">{paras}</div>'
 
 
-def send(to: str, subject: str, text: str, idempotency_key: Optional[str] = None) -> bool:
+_RETRY_STATUS = {429, 500, 502, 503, 504}
+
+
+def _record(kind: str, to: str, user_id: Optional[int], status: str, error: str = "",
+            message_id: str = "", attempts: int = 1) -> None:
+    """Store the delivery outcome (masked recipient, no body). Never raises."""
+    try:
+        from ..database import SessionLocal
+        from ..models import EmailEvent
+
+        db = SessionLocal()
+        try:
+            db.add(EmailEvent(user_id=user_id, kind=(kind or "other")[:32], recipient_masked=_mask(to)[:120],
+                              backend=config.EMAIL_BACKEND[:16], provider_message_id=(message_id or None),
+                              status=status, error=(error or "")[:160], attempts=attempts))
+            db.commit()
+        finally:
+            db.close()
+    except Exception as exc:  # the log must never break e-mail sending
+        log.warning("E-mail event not recorded (%s)", type(exc).__name__)
+
+
+def send(to: str, subject: str, text: str, idempotency_key: Optional[str] = None,
+         kind: str = "other", user_id: Optional[int] = None) -> bool:
+    """Send one e-mail. Returns True when the provider ACCEPTED it (not proof of delivery:
+    delivery/bounce status arrives later through the provider webhook, see routers/webhooks.py)."""
     backend = config.EMAIL_BACKEND
-    if not to or not configured():
+    if not to:
         return False
+    if not configured():
+        _record(kind, to, user_id, "disabled", "no e-mail backend configured")
+        return False
+    attempts = 0
     try:
         if backend == "console":
-            OUTBOX.append({"to": to, "subject": subject, "text": text})
+            OUTBOX.append({"to": to, "subject": subject, "text": text, "kind": kind})
             del OUTBOX[:-50]
-            log.info("E-mail (console backend) to=%s subject=%r", _mask(to), subject)
+            log.info("E-mail (console backend) kind=%s to=%s subject=%r", kind, _mask(to), subject)
+            _record(kind, to, user_id, "logged")
             return True
         if backend == "resend":
-            headers = {"Authorization": f"Bearer {config.RESEND_API_KEY}", "Content-Type": "application/json"}
-            if idempotency_key:
-                headers["Idempotency-Key"] = idempotency_key[:256]
-            resp = requests.post(
-                "https://api.resend.com/emails",
-                headers=headers,
-                json={"from": config.EMAIL_FROM, "to": [to], "subject": subject, "text": text, "html": _html(text)},
-                timeout=(5, config.EMAIL_TIMEOUT_SECONDS),
-            )
-            if not resp.ok:
+            headers = {"Authorization": f"Bearer {config.RESEND_API_KEY}", "Content-Type": "application/json",
+                       # the same key on a retry makes Resend send at most one e-mail
+                       "Idempotency-Key": (idempotency_key or secrets.token_hex(16))[:256]}
+            body = {"from": config.EMAIL_FROM, "to": [to], "subject": subject, "text": text, "html": _html(text),
+                    "tags": [{"name": "kind", "value": re.sub(r"[^A-Za-z0-9_-]", "_", kind or "other")[:64]}]}
+            reason = ""
+            for attempts in (1, 2, 3):
                 try:
-                    reason = str(resp.json().get("name") or resp.json().get("message") or "")[:120]
-                except ValueError:
-                    reason = ""
-                log.warning("E-mail not sent (resend HTTP %s %s) to=%s", resp.status_code, reason, _mask(to))
-                return False
-            try:
-                msg_id = str(resp.json().get("id", ""))[:64]
-            except ValueError:
-                msg_id = ""
-            log.info("E-mail accepted by resend id=%s to=%s subject=%r", msg_id, _mask(to), subject)
-            return True
+                    resp = requests.post("https://api.resend.com/emails", headers=headers, json=body,
+                                         timeout=(5, config.EMAIL_TIMEOUT_SECONDS))
+                except requests.RequestException as exc:
+                    reason = f"network: {type(exc).__name__}"
+                else:
+                    if resp.ok:
+                        try:
+                            msg_id = str(resp.json().get("id", ""))[:64]
+                        except ValueError:
+                            msg_id = ""
+                        log.info("E-mail accepted by resend id=%s kind=%s to=%s", msg_id, kind, _mask(to))
+                        _record(kind, to, user_id, "accepted", message_id=msg_id, attempts=attempts)
+                        return True
+                    try:
+                        reason = f"HTTP {resp.status_code} " + str(resp.json().get("name") or resp.json().get("message") or "")[:100]
+                    except ValueError:
+                        reason = f"HTTP {resp.status_code}"
+                    if resp.status_code not in _RETRY_STATUS:
+                        break  # 4xx (bad sender, unverified domain, invalid address): retrying cannot help
+                if attempts < 3:
+                    time.sleep(0.5 * (2 ** (attempts - 1)))  # 0.5 s, 1 s (runs in a background task)
+            log.warning("E-mail not sent (resend %s) kind=%s to=%s", reason, kind, _mask(to))
+            _record(kind, to, user_id, "failed", reason, attempts=attempts)
+            return False
         if backend == "smtp":
+            attempts = 1
             msg = EmailMessage()
             msg["From"], msg["To"], msg["Subject"] = config.EMAIL_FROM, to, subject
             msg.set_content(text)
@@ -88,9 +132,12 @@ def send(to: str, subject: str, text: str, idempotency_key: Optional[str] = None
                 if config.SMTP_USERNAME:
                     s.login(config.SMTP_USERNAME, config.SMTP_PASSWORD)
                 s.send_message(msg)
+            # the relay accepted it; SMTP gives no delivery confirmation
+            _record(kind, to, user_id, "accepted")
             return True
     except Exception as exc:  # network, auth, TLS... never propagate, never log secrets
-        log.warning("E-mail not sent (%s: %s) to=%s", backend, type(exc).__name__, _mask(to))
+        log.warning("E-mail not sent (%s: %s) kind=%s to=%s", backend, type(exc).__name__, kind, _mask(to))
+        _record(kind, to, user_id, "failed", type(exc).__name__, attempts=max(1, attempts))
     return False
 
 

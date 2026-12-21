@@ -14,6 +14,7 @@ def _email(v: str) -> str:
     return v
 
 
+normalize_email = _email  # for addresses that do not arrive in a request body (OAuth)
 Email = Annotated[str, AfterValidator(_email)]
 Skill = Annotated[str, Field(min_length=1, max_length=60)]
 DegreeId = Annotated[str, Field(min_length=1, max_length=64)]
@@ -31,6 +32,11 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str = Field(max_length=180)
     password: str = Field(max_length=128)
+
+
+class OAuthStartRequest(BaseModel):
+    # used only when the sign-in creates a new account; admin is never self-service
+    role: str = Field(default="candidate", pattern="^(candidate|recruiter)$")
 
 
 class DemoLoginRequest(BaseModel):
@@ -59,12 +65,13 @@ class AccountUpdateRequest(BaseModel):
 
 
 class DeleteAccountRequest(BaseModel):
-    current_password: str = Field(min_length=1, max_length=128)
+    # may be empty only for accounts without a password (Google/GitHub sign-up)
+    current_password: str = Field(default="", max_length=128)
     confirm: str = Field(pattern="^DELETE$")
 
 
 class ChangePasswordRequest(BaseModel):
-    current_password: str = Field(min_length=1, max_length=128)
+    current_password: str = Field(default="", max_length=128)  # empty: see DeleteAccountRequest
     new_password: str = Field(min_length=8, max_length=128)
 
 
@@ -90,6 +97,7 @@ class UserOut(BaseModel):
     role: str
     is_active: bool = True
     email_verified: bool = False
+    has_password: bool = True
 
 
 class AuthResponse(BaseModel):
@@ -130,6 +138,8 @@ class PrivateJobCreateRequest(BaseModel):
     minExp: float = Field(default=0.0, ge=0, le=50)
     salary: List[float] = Field(default_factory=lambda: [5, 10], min_length=2, max_length=2)
     skills: List[Skill] = Field(min_length=1, max_length=40)
+    # nice-to-have skills: a small bonus when present, never a penalty when missing
+    preferredSkills: List[Skill] = Field(default_factory=list, max_length=20)
     degrees: List[DegreeId] = Field(default_factory=list, max_length=40)
     desc: str = Field(default="", max_length=10_000)
     openings: int = Field(default=1, ge=1, le=10_000)
@@ -150,6 +160,7 @@ class PrivateJobUpdateRequest(BaseModel):
     minExp: Optional[float] = Field(default=None, ge=0, le=50)
     salary: Optional[List[float]] = Field(default=None, min_length=2, max_length=2)
     skills: Optional[List[Skill]] = Field(default=None, min_length=1, max_length=40)
+    preferredSkills: Optional[List[Skill]] = Field(default=None, max_length=20)
     degrees: Optional[List[DegreeId]] = Field(default=None, max_length=40)
     desc: Optional[str] = Field(default=None, max_length=10_000)
     openings: Optional[int] = Field(default=None, ge=1, le=10_000)

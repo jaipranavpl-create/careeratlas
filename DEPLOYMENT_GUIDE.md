@@ -37,7 +37,7 @@ pre-deploy command), so you can skip this step. To do it yourself first, from `b
 # Windows PowerShell: $env:MIGRATION_DATABASE_URL="<direct url>"
 export MIGRATION_DATABASE_URL="<neon DIRECT url>"
 python -m alembic upgrade head      # creates all tables; safe to re-run
-python -m alembic current           # -> 0001 (head)
+python -m alembic current           # -> 0005 (head)
 ```
 
 The app refuses to start on PostgreSQL if the schema is missing (it never creates tables itself).
@@ -109,6 +109,13 @@ region `auto`, and errors that never include credentials.
    (production refuses to start otherwise), `ALLOW_RECRUITER_SIGNUP=false`,
    `ENABLE_API_DOCS=false`, `ENABLE_SPACY=false`, `ENABLE_SBERT=false`, small DB pool (3 + 2).
 
+### Google / GitHub sign-in (optional)
+
+Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` and the three `GITHUB_*`
+equivalents in **Environment**. Redirect URIs must be `https://<site>/api/auth/oauth/google/callback`
+and `https://<site>/api/auth/oauth/github/callback`, registered identically with the provider.
+Step-by-step setup: `SOCIAL_AUTH_IMPLEMENTATION_REPORT.md`. Leave all three empty to keep a provider off.
+
 ### Start-up safety checks (`APP_ENV=production`)
 
 The service refuses to start, naming the setting but never its value, if: `DATABASE_URL` is
@@ -153,9 +160,9 @@ create a recruiter via the admin console. `/docs` should return 404.
 ## 9. Rollback
 
 * **Code:** Render → service → Events → pick a previous deploy → **Rollback**.
-* **Schema:** `python -m alembic downgrade -1` (rehearsed up/down/up on PostgreSQL 17). Only one
-  revision exists today, so `downgrade base` would **drop every table**. Never run it on
-  production data.
+* **Schema:** `python -m alembic downgrade -1` undoes the latest of the five revisions (0001 to 0005)
+  and **deletes the data in what it drops**. 0005 has been rehearsed on SQLite only.
+  `downgrade base` would **drop every table**. Never run it on production data.
 * **Data:** Neon point-in-time restore or restore from a branch created before the change.
 
 ## 10. Local development (reference)

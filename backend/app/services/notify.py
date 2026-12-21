@@ -40,9 +40,9 @@ def notify(db: Session, background: Optional[BackgroundTasks], user: User, kind:
         footer = "\n\nYou can change e-mail notifications in CareerAtlas Settings."
         url = f"\n\n{config.PUBLIC_APP_URL}" if config.PUBLIC_APP_URL else ""
         if background is not None:
-            background.add_task(mailer.send, user.email, title, body + url + footer)
+            background.add_task(mailer.send, user.email, title, body + url + footer, kind=f"notify:{kind}"[:32], user_id=user.id)
         else:
-            mailer.send(user.email, title, body + url + footer)
+            mailer.send(user.email, title, body + url + footer, kind=f"notify:{kind}"[:32], user_id=user.id)
 
 
 def _utc_iso(dt):

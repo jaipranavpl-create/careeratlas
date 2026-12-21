@@ -183,6 +183,7 @@ function invalidateCaches() {
   API_STATE.recData = {};
   API_STATE.recCompare = null;
   API_STATE.ai = {};
+  API_STATE.identities = null;
 }
 
 async function refreshPublicCatalog() {
@@ -275,16 +276,19 @@ if (!window.__careerAtlasNotifPoll) {
 }
 
 async function initApp() {
+  let social = takeOAuthReturn();
   try {
     const health = await apiFetch("/api/health");
     API_STATE.online = true;
     API_STATE.health = health;
+    social = await finishSocialSignIn(social);
     await syncAuthenticatedUser();
   } catch {
     API_STATE.online = false;
   }
   API_STATE.booted = true;
   render();
+  showSocialResult(social);
 }
 
 // ------------------------------------------------------------- HELPERS -------
@@ -642,7 +646,139 @@ document.addEventListener("keydown", e => {
   }
 });
 
+// ------------------------------------------------------------- SOCIAL SIGN-IN -
+// Google / GitHub. The browser only starts the flow and collects the normal session at the end;
+// identity checks, client secrets and provider tokens stay on the server.
+const SOCIAL = {
+  google: {
+    label: "Google", authHost: "accounts.google.com",
+    logo: `<svg class="social-logo" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.71A5.41 5.41 0 0 1 3.68 9c0-.6.1-1.17.29-1.71V4.96H.96a9 9 0 0 0 0 8.08l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59A9 9 0 0 0 .96 4.96l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>`,
+  },
+  github: {
+    label: "GitHub", authHost: "github.com",
+    logo: `<svg class="social-logo" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>`,
+  },
+};
+
+// Reasons are fixed codes from the server; unknown ones get the generic text
+function socialErrorText(provider, reason) {
+  const p = (SOCIAL[provider] || { label: "Social" }).label;
+  return {
+    cancelled: `${p} sign-in was cancelled. You can try again or use your email.`,
+    invalid_state: `We couldn't confirm that this ${p} sign-in started here. Try again, and check that cookies are allowed.`,
+    expired: `The ${p} sign-in took too long. Try again.`,
+    invalid_token: `${p} didn't confirm your identity. Try again.`,
+    provider_error: `${p} isn't responding properly right now. Try again in a moment.`,
+    email_unverified: `Your ${p} account has no verified email address. Verify it with ${p}, then try again.`,
+    email_not_allowed: `The email address on your ${p} account can't be used here.`,
+    verify_first: `An account with this email already exists, but its email isn't verified. Sign in with your password and verify it in Settings, or use Reset to set a new password. Then ${p} will work.`,
+    link_from_settings: `This account already exists. Sign in with your usual method, then connect ${p} in Settings.`,
+    already_linked: `That ${p} account is already connected to a different CareerAtlas account.`,
+    provider_in_use: `A different ${p} account is already connected. Disconnect it first.`,
+    inactive: "This account is deactivated. Contact the administrator.",
+    session_ended: `Your session ended before ${p} was connected. Sign in and try again.`,
+    rate_limited: "Too many attempts. Wait a few minutes, then try again.",
+    not_configured: `${p} sign-in is not set up on this server yet.`,
+  }[reason] || `${p} sign-in didn't work. Try again, or use your email.`;
+}
+
+// On a live site an unconfigured provider is hidden; in development its button explains itself
+function socialProviders() {
+  const h = API_STATE.health || {};
+  const on = h.socialLogin || {};
+  return Object.keys(SOCIAL).filter(p => on[p] || h.environment !== "production");
+}
+
+function socialErrorHtml() {
+  return UI.socialError ? `<div class="notice" style="margin-bottom:12px">${icon("circle-alert")}<span>${esc(UI.socialError)}</span></div>` : "";
+}
+
+function socialSection() {
+  const list = socialProviders();
+  if (!list.length) return "";
+  return `<div class="or-divider"><span>OR</span></div>
+    <div class="social-auth">
+      <div id="socialError" role="alert">${socialErrorHtml()}</div>
+      ${list.map(p => `<button type="button" class="btn ghost social-btn" data-social="${p}" onclick="socialStart('${p}')">${SOCIAL[p].logo}<span>Continue with ${SOCIAL[p].label}</span></button>`).join("")}
+    </div>`;
+}
+
+function setSocialError(msg) {
+  UI.socialError = msg || "";
+  const box = $("#socialError");
+  if (box) { box.innerHTML = socialErrorHtml(); refreshIcons(); }
+}
+
+function setSocialBusy(provider) {
+  UI.socialBusy = provider || "";
+  $$("[data-social]").forEach(b => {
+    const mine = b.dataset.social === provider;
+    b.disabled = !!provider;
+    b.setAttribute("aria-busy", String(mine));
+    const label = b.querySelector("span");
+    if (label && !b.dataset.label) b.dataset.label = label.textContent;
+    if (label) label.textContent = mine ? `Connecting to ${SOCIAL[provider].label}…` : b.dataset.label;
+  });
+}
+
+async function socialStart(provider, link = false) {
+  if (UI.socialBusy) return; // one attempt at a time
+  setSocialError("");
+  setSocialBusy(provider);
+  try {
+    const role = UI.authMode === "register" ? ($("#au_role")?.value || "candidate") : "candidate";
+    const res = await apiFetch(`/api/auth/oauth/${provider}/${link ? "link" : "start"}`, { method: "POST", json: link ? {} : { role } });
+    const url = new URL(res.authorizationUrl);
+    if (url.protocol !== "https:" || url.hostname !== SOCIAL[provider].authHost) throw new Error("Unexpected sign-in address.");
+    window.location.assign(url.href); // stays busy until the page is left
+  } catch (e) {
+    setSocialBusy("");
+    setSocialError(e.status ? e.message : `Could not start ${SOCIAL[provider].label} sign-in. Check your connection and try again.`);
+  }
+}
+// Back button from the provider can restore this page from memory with the buttons still busy
+window.addEventListener("pageshow", e => { if (e.persisted) setSocialBusy(""); });
+
+// ?oauth=... is set by the server's callback redirect; read it once and clean the address bar
+function takeOAuthReturn() {
+  const q = new URLSearchParams(location.search);
+  const kind = q.get("oauth");
+  if (!kind) return null;
+  history.replaceState(null, "", location.pathname + location.hash);
+  return { kind, provider: q.get("provider") || "", reason: q.get("reason") || "" };
+}
+
+// Collect the session prepared by the callback (one-time HttpOnly cookie -> normal token)
+async function finishSocialSignIn(ret) {
+  if (!ret || ret.kind !== "ok") return ret;
+  try {
+    const auth = await apiFetch("/api/auth/oauth/exchange", { method: "POST" });
+    setToken(auth.access_token);
+    S.chat = [];
+    return ret;
+  } catch (e) {
+    return { kind: "error", provider: ret.provider, reason: e.status === 429 ? "rate_limited" : "expired" };
+  }
+}
+
+function showSocialResult(ret) {
+  if (!ret) return;
+  const label = (SOCIAL[ret.provider] || { label: "Account" }).label;
+  if (ret.kind === "ok" && S.user) {
+    go(homeRouteFor(S.role));
+    toast(`Welcome, ${S.user.name}`);
+  } else if (ret.kind === "linked") {
+    go("settings");
+    toast(`${label} is now connected`);
+  } else {
+    UI.socialError = socialErrorText(ret.provider, ret.reason);
+    if (S.user) go("settings");
+    else openAuthModal("login");
+  }
+}
+
 function openAuthModal(mode = "login") {
+  if (UI.authMode !== mode && !UI.socialBusy) UI.socialError = "";
   UI.authMode = mode;
   const isReg = mode === "register";
   const isForgot = mode === "forgot";
@@ -680,6 +816,7 @@ function openAuthModal(mode = "login") {
         </div>` : ""}
       <button class="btn lg" style="width:100%;margin-top:4px" onclick="submitAuth()">${isReg ? "Create account" : "Sign in"} ${icon("arrow-right", "icon-arrow")}</button>
       ${!isReg ? `<div style="margin-top:10px;text-align:right"><button class="btn text sm" onclick="openAuthModal('forgot')">Forgot password?</button></div>` : ""}
+      ${socialSection()}
       ${demoEnabled() ? `<div style="border-top:1px solid var(--line);margin-top:20px;padding-top:18px">
         <div class="eyebrow-text" style="margin-bottom:10px">Or explore a demo workspace</div>
         <div class="row" style="gap:8px">
@@ -691,6 +828,7 @@ function openAuthModal(mode = "login") {
       </div>` : ""}
     `}
   `, false, isForgot ? "Reset password" : isReg ? "Create account" : "Sign in");
+  if (UI.socialBusy) setSocialBusy(UI.socialBusy);
 }
 
 async function submitAuth() {

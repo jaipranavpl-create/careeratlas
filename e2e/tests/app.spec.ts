@@ -55,7 +55,7 @@ async function registerCandidate(page: Page) {
   await page.getByRole("tab", { name: "Create account" }).click();
   await page.fill("#au_name", "Asha Test");
   await page.fill("#au_email", email);
-  await page.fill("#au_pass", "Password123");
+  await page.fill("#au_pass", "Lantern-Orbit-57");
   await page.selectOption("#au_role", "candidate");
   await page.getByRole("button", { name: /Create account/ }).click();
   await expect(page.locator("#accountBtn")).toBeVisible();
@@ -173,7 +173,7 @@ test("sign out and sign back in; wrong password is rejected", async ({ page }) =
   expect((await bad).status()).toBe(401);
   await expect(page.locator("#accountBtn")).toHaveCount(0);
 
-  await page.fill("#au_pass", "Password123");
+  await page.fill("#au_pass", "Lantern-Orbit-57");
   await page.locator("#modalRoot").getByRole("button", { name: /^Sign in/ }).click();
   await expect(page.locator("#accountBtn")).toBeVisible();
   clean(p);
@@ -243,7 +243,7 @@ type Api = import("@playwright/test").APIRequestContext;
 
 async function apiRegister(request: Api, role: "candidate" | "recruiter", name = "API User") {
   const email = `e2e.${role}.${uid()}@example.com`;
-  const r = await request.post("/api/auth/register", { data: { name, email, password: "Password123", role } });
+  const r = await request.post("/api/auth/register", { data: { name, email, password: "Lantern-Orbit-57", role } });
   expect(r.status()).toBe(201);
   return { email, token: (await r.json()).access_token as string };
 }
@@ -253,7 +253,7 @@ async function signIn(page: Page, email: string) {
   await page.goto("/");
   await page.locator("#topbar").getByRole("button", { name: "Sign in" }).click();
   await page.fill("#au_email", email);
-  await page.fill("#au_pass", "Password123");
+  await page.fill("#au_pass", "Lantern-Orbit-57");
   await page.locator("#modalRoot").getByRole("button", { name: /^Sign in/ }).click();
   await expect(page.locator("#accountBtn")).toBeVisible();
 }
@@ -414,7 +414,7 @@ test("account deletion: warning, password check, then everything is gone", async
   await expect(dlg).toContainText("applications");
   const del = dlg.getByRole("button", { name: /Delete my account/ });
   await expect(del).toBeDisabled();
-  await page.fill("#del_pass", "Password123");
+  await page.fill("#del_pass", "Lantern-Orbit-57");
   await page.fill("#del_confirm", "delete");
   await expect(del).toBeDisabled();                    // must type DELETE exactly
   await dlg.getByRole("button", { name: "Cancel" }).click();
@@ -430,13 +430,13 @@ test("account deletion: warning, password check, then everything is gone", async
   await expect(dlg.getByRole("alert")).toContainText("Current password is incorrect");
   await expect(page.locator("#accountBtn")).toBeVisible();
 
-  await page.fill("#del_pass", "Password123");
+  await page.fill("#del_pass", "Lantern-Orbit-57");
   await dlg.getByRole("button", { name: /Delete my account/ }).click();
   await expect(page.locator("#toast")).toContainText("deleted");
   await expect(page.locator("#accountBtn")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("careeratlas-token-v1"))).toBeNull();
   expect((await request.get("/api/auth/me", { headers: auth(token) })).status()).toBe(401);
-  expect((await request.post("/api/auth/login", { data: { email, password: "Password123" } })).status()).toBe(401);
+  expect((await request.post("/api/auth/login", { data: { email, password: "Lantern-Orbit-57" } })).status()).toBe(401);
   clean(p);
 });
 

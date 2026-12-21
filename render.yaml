@@ -59,6 +59,19 @@ services:
         sync: false
       - key: REQUIRE_EMAIL_VERIFICATION
         value: "false"              # turn on once e-mail delivery is verified
+      # ---- Google / GitHub sign-in (optional; each provider needs all three values, https only) --
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI    # https://<site>/api/auth/oauth/google/callback
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_REDIRECT_URI    # https://<site>/api/auth/oauth/github/callback
+        sync: false
       # ---- resume files ---------------------------------------------------------------------
       - key: STORAGE_BACKEND
         value: none                 # switch to r2 after the four R2_* values below are set

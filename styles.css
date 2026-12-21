@@ -968,6 +968,20 @@ html[data-theme="dark"] .tier-card:hover .t-arrow { color: #0F1E16; }
 .auth-tabs { display: flex; width: 100%; }
 .auth-tabs button { flex: 1; }
 
+/* Google / GitHub sign-in */
+.or-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; }
+.or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.social-auth { display: grid; gap: 10px; }
+.social-btn { width: 100%; min-height: 46px; gap: 10px; font-size: 14px; }
+.social-logo { width: 18px; height: 18px; flex-shrink: 0; }
+[data-social][aria-busy="true"]::before {
+  content: ""; width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%;
+  border: 2px solid var(--line-strong); border-top-color: var(--ink); animation: spin 0.9s linear infinite;
+}
+.social-btn[aria-busy="true"] .social-logo { display: none; }
+.identity-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.identity-text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
 .notice {
   display: flex; gap: 10px; align-items: flex-start;
   background: var(--warning-soft); color: var(--ink);

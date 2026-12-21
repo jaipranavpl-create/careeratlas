@@ -66,6 +66,12 @@ def _normalize_skills(raw_skills: list[str]) -> list[str]:
     return norm_skills
 
 
+def _preferred(raw_pref: list[str], required: list[str]) -> list[str]:
+    """Normalised preferred skills, minus any that are already required (required wins)."""
+    req = set(_normalize_skills(required))
+    return [x for x in _normalize_skills(raw_pref or []) if x not in req]
+
+
 @router.post("/jobs/private", status_code=status.HTTP_201_CREATED)
 def create_private_job(
     payload: PrivateJobCreateRequest,
@@ -83,6 +89,7 @@ def create_private_job(
         min_exp=float(payload.minExp),
         degrees_json=json.dumps(payload.degrees),
         skills_json=json.dumps(_normalize_skills(payload.skills)),
+        preferred_skills_json=json.dumps(_preferred(payload.preferredSkills, payload.skills)),
         salary_min=float(payload.salary[0]),
         salary_max=float(payload.salary[1]),
         dept=payload.dept.strip() or "General",
@@ -131,6 +138,9 @@ def update_private_job(
         job.salary_max = float(payload.salary[1])
     if payload.skills is not None:
         job.skills_json = json.dumps(_normalize_skills(payload.skills))
+    if payload.preferredSkills is not None or payload.skills is not None:
+        pref = payload.preferredSkills if payload.preferredSkills is not None else json.loads(job.preferred_skills_json or "[]")
+        job.preferred_skills_json = json.dumps(_preferred(pref, json.loads(job.skills_json or "[]")))
     if payload.degrees is not None:
         job.degrees_json = json.dumps(payload.degrees)
     if payload.desc is not None:

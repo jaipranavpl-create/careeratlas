@@ -97,7 +97,7 @@ redaction; usage/cost logging.
 
 | ID | Item | Why not done | What is needed |
 |---|---|---|---|
-| O1 | **Google OAuth / account linking** | Not present in the codebase, so there was nothing to audit. Building it needs a Google Cloud OAuth client and a decision on linking rules | Your decision + OAuth client ID/secret. Rules to apply: link only to a **verified** Google e-mail, never auto-link to an unverified local account |
+| O1 | **Google OAuth / account linking** | *Update 2026-12-21: implemented, together with GitHub (SOCIAL_AUTH_IMPLEMENTATION_REPORT.md).* At the time of this audit: not present in the codebase, so there was nothing to audit. Building it needs a Google Cloud OAuth client and a decision on linking rules | Your decision + OAuth client ID/secret. Rules to apply: link only to a **verified** Google e-mail, never auto-link to an unverified local account |
 | O2 | **Real e-mail delivery** | No Resend/SMTP account or verified sending domain | Create the account, verify the domain, set `EMAIL_BACKEND=resend`, `RESEND_API_KEY`, `EMAIL_FROM`; send one reset to yourself |
 | O3 | **PostgreSQL test run** | No PostgreSQL or Docker on this machine. Migration 0002 was verified on SQLite only (upgrade → downgrade → re-upgrade, no model drift) | `python run_tests.py --postgres postgresql://user@127.0.0.1:5432/postgres` on a local PostgreSQL 16/17 before deploying |
 | O4 | Rate limits are **per process** | Render free runs one instance, where they hold | Move counters to Postgres/Redis before running more than one instance |

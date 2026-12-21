@@ -58,7 +58,7 @@ def H(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-def register(client, name, email, role="candidate", password="Password123"):
+def register(client, name, email, role="candidate", password="Lantern-Orbit-57"):
     ratelimit.reset_all()
     r = client.post("/api/auth/register", json={"name": name, "email": email, "password": password, "role": role})
     assert r.status_code == 201, r.text
@@ -80,13 +80,13 @@ def new_job(client, token, title="Python Backend Engineer"):
 
 # ------------------------------------------------------------------------------- auth ----
 def auth_tests(client):
-    r = client.post("/api/auth/register", json={"name": "Eve", "email": "eve@example.com", "password": "Password123", "role": "admin"})
+    r = client.post("/api/auth/register", json={"name": "Eve", "email": "eve@example.com", "password": "Lantern-Orbit-57", "role": "admin"})
     check("register rejects role=admin (privilege escalation)", r.status_code == 422, r.text)
-    r = client.post("/api/auth/register", json={"name": "Eve", "email": "not-an-email", "password": "Password123"})
+    r = client.post("/api/auth/register", json={"name": "Eve", "email": "not-an-email", "password": "Lantern-Orbit-57"})
     check("register rejects malformed e-mail", r.status_code == 422, r.text)
-    r = client.post("/api/auth/register", json={"name": "Eve", "email": "x@talentlens.demo", "password": "Password123"})
+    r = client.post("/api/auth/register", json={"name": "Eve", "email": "x@talentlens.demo", "password": "Lantern-Orbit-57"})
     check("register rejects reserved demo domain", r.status_code == 400, r.text)
-    r = client.post("/api/auth/register", json={"name": "Eve", "email": "e2@example.com", "password": "Password123", "is_active": False, "email_verified": True, "token_version": 9})
+    r = client.post("/api/auth/register", json={"name": "Eve", "email": "e2@example.com", "password": "Lantern-Orbit-57", "is_active": False, "email_verified": True, "token_version": 9})
     check("register ignores mass-assigned fields", r.status_code == 201 and r.json()["user"]["email_verified"] is False, r.text)
 
     tok, user = register(client, "Asha", "asha@example.com")
@@ -140,15 +140,15 @@ def auth_tests(client):
     check("correct verification code verifies", r.status_code == 200 and r.json()["user"]["email_verified"] is True, r.text)
 
     # logout revokes
-    tok2 = client.post("/api/auth/login", json={"email": "asha@example.com", "password": "Password123"}).json()["access_token"]
+    tok2 = client.post("/api/auth/login", json={"email": "asha@example.com", "password": "Lantern-Orbit-57"}).json()["access_token"]
     check("logout -> 200", client.post("/api/auth/logout", headers=H(tok2)).status_code == 200)
     check("token after logout -> 401", client.get("/api/auth/me", headers=H(tok2)).status_code == 401)
     check("logout ends all sessions of the account", client.get("/api/auth/me", headers=H(tok)).status_code == 401)
 
     # change password: new token works, old token revoked
     ratelimit.reset_all()
-    tok = client.post("/api/auth/login", json={"email": "asha@example.com", "password": "Password123"}).json()["access_token"]
-    r = client.post("/api/auth/change-password", headers=H(tok), json={"current_password": "Password123", "new_password": "NewPassword456"})
+    tok = client.post("/api/auth/login", json={"email": "asha@example.com", "password": "Lantern-Orbit-57"}).json()["access_token"]
+    r = client.post("/api/auth/change-password", headers=H(tok), json={"current_password": "Lantern-Orbit-57", "new_password": "NewPassword456"})
     check("change-password returns a fresh token", r.status_code == 200 and "access_token" in r.json(), r.text)
     check("old token revoked after password change", client.get("/api/auth/me", headers=H(tok)).status_code == 401)
     tok = r.json()["access_token"]
@@ -200,7 +200,7 @@ def auth_tests(client):
     codes = [client.post("/api/auth/login", json={"email": "asha.new@example.com", "password": "bad"}).status_code for _ in range(11)]
     check("login throttled after 10 attempts", codes[-1] == 429 and set(codes[:10]) == {401}, str(codes))
     ratelimit.reset_all()
-    codes = [client.post("/api/auth/register", json={"name": "Spam", "email": f"spam{i}@example.com", "password": "Password123"}).status_code for i in range(11)]
+    codes = [client.post("/api/auth/register", json={"name": "Spam", "email": f"spam{i}@example.com", "password": "Lantern-Orbit-57"}).status_code for i in range(11)]
     check("register limited per IP (10/hour)", codes[-1] == 429, str(codes))
     ratelimit.reset_all()
 
@@ -355,8 +355,8 @@ def privacy_tests(client):
     prof = client.get("/api/profile", headers=H(del_tok)).json()["profile"]
     up_dir = Path(os.environ["LOCAL_UPLOAD_DIR"])
     files_before = list(up_dir.rglob("*.txt"))
-    check("delete account without token -> 401", client.request("DELETE", "/api/auth/account", json={"current_password": "Password123", "confirm": "DELETE"}).status_code == 401)
-    check("delete account needs the word DELETE", client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "Password123", "confirm": "delete"}).status_code == 422)
+    check("delete account without token -> 401", client.request("DELETE", "/api/auth/account", json={"current_password": "Lantern-Orbit-57", "confirm": "DELETE"}).status_code == 401)
+    check("delete account needs the word DELETE", client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "Lantern-Orbit-57", "confirm": "delete"}).status_code == 422)
     check("delete account needs password", client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "x", "confirm": "DELETE"}).status_code == 400)
     # storage failure: nothing deleted, and the message carries no storage internals
     from app.services import storage as storage_mod
@@ -367,7 +367,7 @@ def privacy_tests(client):
             raise storage_mod.StorageError("bucket careeratlas-secret-bucket unreachable at 10.0.0.5")
     storage_mod.get_storage = lambda: _Broken()
     try:
-        r = client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "Password123", "confirm": "DELETE"})
+        r = client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "Lantern-Orbit-57", "confirm": "DELETE"})
     finally:
         storage_mod.get_storage = orig_get
     check("storage failure -> 502, account kept", r.status_code == 502 and client.get("/api/auth/me", headers=H(del_tok)).status_code == 200, r.text)
@@ -379,13 +379,13 @@ def privacy_tests(client):
     db.add(Notification(user_id=other_user["id"], kind="application_status", title="t", body="b"))
     db.commit()
     db.close()
-    r = client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "Password123", "confirm": "DELETE"})
+    r = client.request("DELETE", "/api/auth/account", headers=H(del_tok), json={"current_password": "Lantern-Orbit-57", "confirm": "DELETE"})
     check("delete account", r.status_code == 200, r.text)
     db = SessionLocal()
     check("profile deleted with account", db.query(CandidateProfile).filter(CandidateProfile.id == prof["id"]).first() is None)
     db.close()
     check("stored resume file deleted with account", len(list(up_dir.rglob("*.txt"))) == len(files_before) - 1)
-    check("deleted account cannot sign in", client.post("/api/auth/login", json={"email": "leaving@example.com", "password": "Password123"}).status_code == 401)
+    check("deleted account cannot sign in", client.post("/api/auth/login", json={"email": "leaving@example.com", "password": "Lantern-Orbit-57"}).status_code == 401)
     check("deleted account's token -> 401", client.get("/api/notifications", headers=H(del_tok)).status_code == 401)
     db = SessionLocal()
     check("deleted account's notifications removed", db.query(Notification).filter(Notification.user_id == leaving_id).count() == 0)
@@ -582,7 +582,7 @@ def concurrency_tests(client):
     reg_status = []
 
     def reg():
-        reg_status.append(client.post("/api/auth/register", json={"name": "Twin", "email": "twin@example.com", "password": "Password123"}).status_code)
+        reg_status.append(client.post("/api/auth/register", json={"name": "Twin", "email": "twin@example.com", "password": "Lantern-Orbit-57"}).status_code)
 
     threads = [threading.Thread(target=reg) for _ in range(6)]
     [t.start() for t in threads]

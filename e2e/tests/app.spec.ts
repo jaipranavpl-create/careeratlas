@@ -276,7 +276,7 @@ test("notification centre: badge, unread/read, mark one, mark all, open link", a
   await bell.click();
   await expect(page.locator("#root h1")).toHaveText("Notifications");
   await expect(page.locator(".notif-item.unread")).toHaveCount(2);
-  await expect(page.locator(".notif-item").first()).toContainText("Application submitted");
+  await expect(page.locator(".notif-item").first()).toContainText("Added to your tracker");
   await noHorizontalOverflow(page);
 
   await page.locator(".notif-item").first().getByRole("button", { name: /Mark .* as read/ }).click();
@@ -367,7 +367,7 @@ test("e-mail verification: wrong code, expired code message, then success", asyn
   const panel = page.locator("#verifyPanel");
   await expect(panel).toContainText("Not verified");
   await panel.getByRole("button", { name: /Send verification code/ }).click();
-  await expect(panel).toContainText("expires in 15 minutes");
+  await expect(panel).toContainText("expires in 24 hours");
   const code = (await page.locator("#verifyDevCode").textContent())!.trim();
   expect(code).toMatch(/^\d{6}$/);
 

@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
 import threading
-from collections import OrderedDict
+from collections import Counter, OrderedDict
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
@@ -134,9 +136,41 @@ def calibrate(raw: float, engine: str) -> float:
     return float(max(0.0, min(1.0, (raw - lo) / (hi - lo))))
 
 
-def similarities(query: str, docs: list[str], force_engine: Optional[str] = None) -> tuple[list[float], str]:
+class TfIdf:
+    """TF-IDF cosine with word weights learned once from a fixed set of texts.
+
+    Learning them from whatever is being compared (as TfidfVectorizer does when it is fitted per
+    request) makes the similarity of the same two texts depend on the other texts in the list: the
+    same candidate and job then scored differently on every page and changed with each search."""
+
+    def __init__(self, texts: list[str]):
+        from sklearn.feature_extraction.text import TfidfVectorizer
+
+        self._terms = TfidfVectorizer(ngram_range=(1, 2), stop_words="english").build_analyzer()
+        seen: Counter = Counter()
+        for t in texts:
+            seen.update(set(self._terms(t)))
+        n = len(texts) + 2  # smoothing, plus the compared text itself
+        self._idf = {term: math.log(n / (df + 2)) + 1 for term, df in seen.items()}
+        self._unseen = math.log(n / 2) + 1
+        self.vector = lru_cache(maxsize=2000)(self._vector)
+
+    def _vector(self, text: str) -> dict[str, float]:
+        v = {t: c * self._idf.get(t, self._unseen) for t, c in Counter(self._terms(text)).items()}
+        norm = math.sqrt(sum(x * x for x in v.values()))
+        return {t: x / norm for t, x in v.items()} if norm else {}
+
+    def similarity(self, a: str, b: str) -> float:
+        va, vb = self.vector(a), self.vector(b)
+        if len(vb) < len(va):
+            va, vb = vb, va
+        return math.fsum(x * vb[t] for t, x in va.items() if t in vb)  # fsum: the same whichever text comes first
+
+
+def similarities(query: str, docs: list[str], force_engine: Optional[str] = None, tfidf: Optional[TfIdf] = None) -> tuple[list[float], str]:
     """Raw cosine similarity of query vs each doc, and the engine used.
-    force_engine ('sbert' | 'tfidf') is for evaluation/comparison only."""
+    force_engine ('sbert' | 'tfidf') is for evaluation/comparison only. tfidf: fixed word weights;
+    without them they are learned from this call's texts."""
     if not docs:
         return [], "none"
     q = (query or "").strip()
@@ -157,13 +191,8 @@ def similarities(query: str, docs: list[str], force_engine: Optional[str] = None
             log.warning("SBERT similarity failed (%s); using TF-IDF", type(exc).__name__)
 
     try:
-        from sklearn.feature_extraction.text import TfidfVectorizer
-        from sklearn.metrics.pairwise import cosine_similarity
-
-        vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english", min_df=1)
-        matrix = vectorizer.fit_transform([q] + list(docs))
-        sims = cosine_similarity(matrix[0:1], matrix[1:])[0]
-        return [float(max(0.0, min(1.0, s))) for s in sims], "tfidf-cosine"
+        weights = tfidf or TfIdf(list(docs))
+        return [max(0.0, min(1.0, weights.similarity(q, d))) for d in docs], "tfidf-cosine"
     except Exception:
         return [0.0] * len(docs), "fallback"
 

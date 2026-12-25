@@ -13,6 +13,7 @@ from .models import (
 )
 from .security import has_usable_password
 from .services.nlp_parser import cand_level
+from .services.profile_store import current_age, pursuing_of
 
 
 def user_to_dict(u: User) -> dict:
@@ -56,9 +57,10 @@ def profile_to_dict(p: CandidateProfile) -> dict:
         "phone": p.phone,
         "skills": skills,
         "degrees": degrees,
+        "pursuing": pursuing_of(p),
         "level": p.level,
         "years": p.years,
-        "age": p.age,
+        "age": current_age(p),
         "category": p.category,
         "pwd": p.pwd,
         "exec": p.exec_flag,
@@ -91,7 +93,8 @@ def recruiter_profile_view(p: CandidateProfile, relation: str, contact_allowed: 
             d["email"] = ""
             d["phone"] = ""
     det = d.get("details") or {}
-    for k in ("dob", "address", "contact", "links"):
+    # userEdits names the fields the candidate corrected, which would reveal e.g. a category or disability entry
+    for k in ("dob", "ageAsOf", "address", "contact", "links", "userEdits", "sample"):
         det.pop(k, None)
     d["relation"] = relation
     d["contactVisible"] = bool(d.get("email") or d.get("phone"))

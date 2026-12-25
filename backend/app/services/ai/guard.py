@@ -13,9 +13,10 @@ import json
 import re
 from typing import Optional
 
-EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+EMAIL_RE = re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+")  # bounded: see nlp_parser.EMAIL_RE
 PHONE_RE = re.compile(r"(?:\+?\d{1,3}[\s-]?)?(?:\(?\d{2,5}\)?[\s-]?)\d{3,5}[\s-]?\d{3,5}")
-DOB_RE = re.compile(r"(?i)\b(?:dob|d\.o\.b\.?|date of birth)\s*[:\-]?\s*[0-9./\- ]{6,12}")
+DOB_RE = re.compile(r"(?i)\b(?:dob|d\.\s?o\.\s?b\.?|date of birth|birth\s?date|born(?: on)?)\s*[:\-–]?\s*(?:[0-9][0-9./\- ]{5,12}"
+                    r"|\d{1,2}(?:st|nd|rd|th)?[\s\-./,]*[a-z]{3,9}[\s\-./,'’]*\d{2,4}|[a-z]{3,9}\.?\s*\d{1,2}(?:st|nd|rd|th)?[\s,]+\d{4})")
 AGE_RE = re.compile(r"(?i)\bage\s*[:\-]?\s*\d{2}\b")
 CATEGORY_RE = re.compile(r"(?i)\b(?:category|caste)\s*[:\-]?\s*(?:general|gen|obc|sc|st|ews)\b")
 ID_RE = re.compile(r"(?i)\b(?:aadhaar|aadhar|pan|passport|uan)\s*(?:no\.?|number)?\s*[:\-]?\s*[A-Z0-9 ]{6,14}")

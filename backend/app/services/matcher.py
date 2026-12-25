@@ -1,7 +1,9 @@
+import re
+from functools import lru_cache
 from typing import Iterable, Optional
 
 from . import semantic
-from .catalog import PROF_DEGREES, get_degrees_map, get_family_map
+from .catalog import PROF_DEGREES, get_bundle, get_degrees_map, get_family_map
 from .nlp_parser import cand_level
 
 # Weights of the private-job match score (eligibility/buckets are rule-based and unaffected).
@@ -38,6 +40,10 @@ def set_relaxation(rule_value: dict) -> dict:
     return dict(clean)
 
 
+def current_relaxation() -> dict:
+    return dict(_RELAXATION)
+
+
 def current_weights() -> dict:
     return {"skills": W_SKILL, "semantic": W_SEM, "degree": W_DEG, "experience": W_EXP}
 
@@ -66,13 +72,22 @@ def skill_match(have: set[str], req: list[str]) -> dict:
     return {"score": score, "detail": detail}
 
 
-def batch_semantic_similarity(query_text: str, doc_texts: list[str], force_engine: Optional[str] = None) -> tuple[list[float], str]:
+@lru_cache(maxsize=2)
+def _word_weights(kind: str) -> semantic.TfIdf:
+    """Learned from the built-in catalogue, so they never change with a search, a filter or a new
+    posting: one candidate and one job have one score, whichever page asks."""
+    b = get_bundle()
+    return semantic.TfIdf([govt_job_text(g) for g in b["GOVT_JOBS"]] if kind == "govt" else [private_job_text(j) for j in b["PRIVATE_JOBS"]])
+
+
+def batch_semantic_similarity(query_text: str, doc_texts: list[str], force_engine: Optional[str] = None, kind: str = "private") -> tuple[list[float], str]:
     """
-    Semantic fit (0..1) between one text and many, plus the engine used.
+    Semantic fit (0..1) between one text and many, plus the engine used. Order does not matter:
+    (profile, job) and (job, profile) give the same value. kind: "private" | "govt" jobs.
     Sentence-BERT when enabled & installed (embeddings cached), TF-IDF cosine otherwise.
     Values are calibrated per engine (see semantic.CALIBRATION) so they are comparable.
     """
-    raw, engine = semantic.similarities(query_text, doc_texts, force_engine)
+    raw, engine = semantic.similarities(query_text, doc_texts, force_engine, _word_weights(kind))
     return [semantic.calibrate(r, engine) for r in raw], engine
 
 
@@ -122,9 +137,10 @@ def eval_private(profile: dict, job: dict, semantic_sim: Optional[float] = None)
     have = set(profile.get("skills", []))
     sm = skill_match(have, job.get("skills", []))
     job_degrees = job.get("degrees", [])
-    cand_degrees = set(profile.get("degrees", []))
-    deg_ok = any(d in cand_degrees for d in job_degrees) if job_degrees else True
     strict = bool(job_degrees) and all(d in PROF_DEGREES for d in job_degrees)
+    # a regulated profession needs the finished degree; elsewhere one in progress is a match
+    cand_degrees = _completed(profile)[0] if strict else set(profile.get("degrees", []))
+    deg_ok = any(d in cand_degrees for d in job_degrees) if job_degrees else True
     cand_deg_level = float(profile.get("level", 0) or 0)
     df = 1.0 if deg_ok else (0.45 if cand_deg_level >= 3 else (0.3 if cand_deg_level >= 2.5 else 0.1))
 
@@ -229,39 +245,65 @@ def eval_private(profile: dict, job: dict, semantic_sim: Optional[float] = None)
     }
 
 
-def _sim_in_corpus(query: str, target: str, corpus: Optional[list[str]]) -> float:
-    """Similarity of query vs target. With TF-IDF the IDF weights are fitted on the batch, so
-    the value depends on the other texts; passing the same corpus the candidate's Matches page
-    used (all jobs) reproduces exactly the number the candidate was shown."""
-    docs = list(corpus or [])
-    if target not in docs:
-        docs.append(target)
-    sims, _ = batch_semantic_similarity(query, docs)
-    return sims[docs.index(target)]
+def score_private(profile: dict, job: dict) -> dict:
+    """The full evaluation of one job: the same numbers as on the Matches page."""
+    sims, _ = batch_semantic_similarity(profile_semantic_text(profile), [private_job_text(job)])
+    return eval_private(profile, job, sims[0])
 
 
-def score_private(profile: dict, job: dict, all_jobs: Optional[list[dict]] = None) -> dict:
-    """eval_private with semantic similarity computed against the same corpus as /api/matches
-    (pass all private jobs), so a stored application score equals the score the candidate saw."""
-    corpus = [private_job_text(j) for j in all_jobs] if all_jobs else None
-    return eval_private(profile, job, _sim_in_corpus(profile_semantic_text(profile), private_job_text(job), corpus))
+def score_govt(profile: dict, g: dict) -> dict:
+    sims, _ = batch_semantic_similarity(profile_semantic_text(profile), [govt_job_text(g)], kind="govt")
+    return eval_govt(profile, g, sims[0])
 
 
-def score_govt(profile: dict, g: dict, all_govt: Optional[list[dict]] = None) -> dict:
-    corpus = [govt_job_text(x) for x in all_govt] if all_govt else None
-    return eval_govt(profile, g, _sim_in_corpus(profile_semantic_text(profile), govt_job_text(g), corpus))
+_FITNESS_RE = re.compile(r"\b(?:police|army|navy|air force|constable|sub-inspector|capf|cds|nda|afcat|defence services)\b", re.IGNORECASE)
+
+
+def govt_conditions(g: dict, qualified: bool = False) -> list[str]:
+    """What the notification asks for besides degree and age. The profile holds none of it, so it is
+    listed for the candidate to check. qualified: every required degree is on the profile."""
+    text = g.get("qual", {}).get("text", "")
+    notes = []
+    if re.search(r"\bgate\b", text, re.IGNORECASE):
+        notes.append("Valid GATE score")
+    if re.search(r"\bctet\b", text, re.IGNORECASE):
+        notes.append("CTET qualification")
+    pct = re.findall(r"\b\d{2}%", text)
+    if pct:
+        notes.append(f"Minimum marks requirement ({', '.join(pct)})")
+    if re.search(r"\bpcm\b", text, re.IGNORECASE):
+        notes.append("PCM subjects at 12th level")
+    if g.get("needAll") and g.get("qual", {}).get("any") and not qualified:
+        notes.append("Additional professional/teaching qualification required")
+    if g.get("sector", "").lower().startswith(("defence / police", "police")) or g.get("sector", "").lower() == "defence" or _FITNESS_RE.search(g.get("name", "")):
+        notes.append("Physical & medical fitness standards per official notification")
+    return notes
+
+
+def _completed(profile: dict) -> tuple[set[str], float]:
+    """Finished qualifications and their highest level. One still being studied does not count."""
+    degrees = set(profile.get("degrees", []))
+    level = float(profile.get("level", 0) or 0)
+    pursuing = set(profile.get("pursuing") or []) & degrees
+    if not pursuing:
+        return degrees, level
+    done, dm = degrees - pursuing, get_degrees_map()
+    if any(d not in dm for d in done):  # added by an admin: its level is only in the stored total
+        return done, level
+    return done, max([0.0] + [float(dm[d]["level"]) for d in done])
 
 
 def eval_govt(profile: dict, g: dict, semantic_sim: Optional[float] = None) -> dict:
     qual = g.get("qual", {})
     qual_any = qual.get("any")
-    cand_degrees = set(profile.get("degrees", []))
-    cand_deg_level = float(profile.get("level", 0) or 0)
-
-    has_any = any(d in cand_degrees for d in qual_any) if qual_any else True
     need_all = bool(g.get("needAll", False))
     qual_min = float(qual.get("min", 0) or 0)
-    q_ok = (has_any and (not need_all or cand_deg_level >= qual_min)) if qual_any else (cand_deg_level >= qual_min)
+
+    def meets(degrees: set[str], level: float) -> tuple[bool, bool]:
+        listed = any(d in degrees for d in qual_any) if qual_any else True
+        return listed, (listed and (not need_all or level >= qual_min)) if qual_any else (level >= qual_min)
+
+    has_any, q_ok = meets(*_completed(profile))
 
     category = profile.get("category", "General")
     pwd = bool(profile.get("pwd", False))
@@ -289,11 +331,19 @@ def eval_govt(profile: dict, g: dict, semantic_sim: Optional[float] = None) -> d
     reasons = []
     if not q_ok:
         reasons.append("Requires " + qual.get("text", "higher qualification"))
+        if meets(set(profile.get("degrees", [])), float(profile.get("level", 0) or 0))[1]:
+            reasons.append(f"{_degree_names(profile.get('pursuing') or [])} is not finished yet; some notifications accept final-year students, so check the official one")
     if not age_ok:
         reasons.append(f"Age {age} is outside {age_range[0]}–{max_age}")
 
+    conditions = govt_conditions(g, qualified=q_ok)
+    # The one verdict every page shows
+    status = "NOT ELIGIBLE" if not (q_ok and age_ok) else "VERIFY" if not age_known else "CONDITIONAL" if conditions else "DIRECT"
+
     return {
         "g": g,
+        "status": status,
+        "conditions": conditions,
         "eligible": q_ok and age_ok,
         "qOk": q_ok,
         "ageOk": age_ok,
@@ -324,7 +374,7 @@ def match_all_jobs(profile: dict, private_jobs: Iterable[dict], govt_jobs: Itera
     q_text = profile_semantic_text(profile)
 
     priv_sims, engine = batch_semantic_similarity(q_text, [private_job_text(j) for j in priv_list])
-    gov_sims, _ = batch_semantic_similarity(q_text, [govt_job_text(g) for g in gov_list])
+    gov_sims, _ = batch_semantic_similarity(q_text, [govt_job_text(g) for g in gov_list], kind="govt")
 
     priv_evals = [eval_private(profile, j, s) for j, s in zip(priv_list, priv_sims)]
     fit = sorted([r for r in priv_evals if r["bucket"] == "fit"], key=lambda r: r["score"], reverse=True)

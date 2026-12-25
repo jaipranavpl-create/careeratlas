@@ -56,5 +56,5 @@ The preferred-skill bonus therefore changes nothing for existing jobs, which hav
 ## 3. Known limitations
 
 - Weights were chosen and validated on synthetic resumes; real-applicant outcomes (shortlists and hires) are needed to calibrate them properly.
-- TF-IDF IDF is fitted per batch, so recruiter rankings can differ from the stored application score by about 1 point (O6 in BACKEND_AUDIT.md).
+- TF-IDF word weights are learned once from the built-in catalogue (2026-12-25), so one candidate and one job have the same score on every page. Before, they were fitted per request and the score changed with the list. Ranking quality on the labelled sets did not change beyond noise (held-out nDCG@10 0.960 before, 0.958 after). Words that appear only in new postings all get the highest weight.
 - There is no location matching.

@@ -3,7 +3,7 @@ import json
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -11,43 +11,31 @@ from starlette.concurrency import run_in_threadpool
 from ..database import get_db
 from ..models import CandidateProfile, ChatMessage, User
 from ..schemas import ProfileUpdateRequest, ResumeTextRequest
-from ..security import get_current_user, get_optional_user
+from ..security import get_current_user, get_optional_user, is_demo_account
 from ..serializers import profile_to_dict
-from ..services.catalog import get_bundle, get_degrees_map, normalize_skill
+from ..services.catalog import get_bundle, normalize_skill
 from .. import config
 from ..services import ratelimit, storage
 from ..services.nlp_parser import ResumeFileError, extract_text_from_file, parse_resume
+from ..services.profile_store import EDITABLE_FIELDS, degree_level, is_sample, record_edit, save_parsed, set_age, set_pursuing
 
 log = logging.getLogger("careeratlas.resumes")
 
 router = APIRouter(prefix="/api", tags=["Resumes & Profile"])
 
 
-def _upsert_user_profile(db: Session, user: User, text: str, parsed: dict) -> CandidateProfile:
+def _upsert_user_profile(db: Session, user: User, text: str, parsed: dict, sample: str = "") -> tuple[CandidateProfile, list[str]]:
+    """Save a parse result as the user's profile -> (profile, names of manual entries that were kept)."""
     prof = db.query(CandidateProfile).filter(CandidateProfile.user_id == user.id).first()
     if not prof:
         prof = CandidateProfile(user_id=user.id, is_pool=False)
         db.add(prof)
-    prof.resume_text = text
-    prof.name = parsed["name"]
-    prof.email = parsed["email"] or user.email
-    prof.phone = parsed["phone"]
-    prof.skills_json = json.dumps(parsed["skills"])
-    prof.degrees_json = json.dumps(parsed["degrees"])
-    prof.level = float(parsed["level"])
-    prof.years = float(parsed["years"])
-    prof.age = parsed["age"]
-    prof.category = parsed["category"]
-    prof.pwd = bool(parsed["pwd"])
-    prof.exec_flag = bool(parsed["exec"])
-    prof.words = int(parsed["words"])
-    prof.details_json = json.dumps(parsed.get("details") or {})
-    prof.resume_sha256 = None  # set again by the upload path when a file is stored
+    kept = save_parsed(db, prof, user, text, parsed, sample)
     # Reset chat context when a fresh resume is analyzed
     db.query(ChatMessage).filter(ChatMessage.user_id == user.id).delete()
     db.commit()
     db.refresh(prof)
-    return prof
+    return prof, kept
 
 
 def _parse_limits(request: Request, user: Optional[User]) -> None:
@@ -100,9 +88,9 @@ async def upload_resume(
                             detail="Could not read this file. It may be damaged; try saving it again as PDF or DOCX.")
 
     if user:
-        prof = _upsert_user_profile(db, user, text, parsed)
+        prof, kept = _upsert_user_profile(db, user, text, parsed)
         _store_original(db, prof, user, content, ext, file.filename or f"resume.{ext}", digest)
-        return {"text": text, "profile": profile_to_dict(prof), "duplicate": False}
+        return {"text": text, "profile": profile_to_dict(prof), "duplicate": False, "keptEdits": kept}
     return {"text": text, "profile": {**parsed, "resume_text": text}, "duplicate": False}
 
 
@@ -181,24 +169,30 @@ def analyze_resume(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Resume text is too short")
     parsed = parse_resume(text)
     if user:
-        prof = _upsert_user_profile(db, user, text, parsed)
-        return {"text": text, "profile": profile_to_dict(prof)}
+        prof, kept = _upsert_user_profile(db, user, text, parsed)
+        return {"text": text, "profile": profile_to_dict(prof), "keptEdits": kept}
     return {"text": text, "profile": {**parsed, "resume_text": text}}
 
 
 @router.post("/resumes/sample/{sample_key}")
 def load_sample_resume(
     sample_key: str,
+    replace: bool = Query(default=False, description="Confirm replacing the resume already saved in this account"),
     user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     samples = get_bundle()["SAMPLE_RESUMES"]
     if sample_key not in samples:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sample resume not found")
+    if user and not replace and not is_demo_account(user.email):
+        own = db.query(CandidateProfile).filter(CandidateProfile.user_id == user.id).first()
+        if own and own.resume_text.strip() and not is_sample(own):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                                detail="You already have a resume here. Loading a sample would replace it and everything on your profile.")
     text = samples[sample_key]
     parsed = parse_resume(text)
     if user:
-        prof = _upsert_user_profile(db, user, text, parsed)
+        prof, _ = _upsert_user_profile(db, user, text, parsed, sample=sample_key)
         return {"text": text, "profile": profile_to_dict(prof)}
     return {"text": text, "profile": {**parsed, "resume_text": text}}
 
@@ -221,9 +215,15 @@ def update_profile(
     if not prof:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Upload or analyze a resume first")
 
-    deg_map = get_degrees_map()
+    before = profile_to_dict(prof)
+    age = payload.age if "age" in payload.model_fields_set else before["age"]
+    years = payload.years if payload.years is not None else prof.years
+    if (payload.age is not None or payload.years is not None) and age and years and years > age - 14:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail=f"{years:g} years of experience is not possible at age {age}")
+
     if payload.name is not None:
-        prof.name = payload.name.strip() or prof.name
+        prof.name = payload.name.strip()
     if payload.email is not None:
         prof.email = payload.email.strip()
     if payload.phone is not None:
@@ -240,11 +240,13 @@ def update_profile(
     if payload.degrees is not None:
         degs = list(dict.fromkeys(d for d in payload.degrees if d))
         prof.degrees_json = json.dumps(degs)
-        prof.level = max([0.0] + [float(deg_map.get(d, {}).get("level", 0)) for d in degs])
+        prof.level = degree_level(db, degs)
+    if payload.pursuing is not None:
+        set_pursuing(prof, payload.pursuing)
     if payload.years is not None:
         prof.years = float(payload.years)
     if "age" in payload.model_fields_set:
-        prof.age = payload.age
+        set_age(prof, payload.age)
     if payload.category is not None:
         prof.category = payload.category
     if payload.pwd is not None:
@@ -252,6 +254,9 @@ def update_profile(
     if payload.resume_text is not None:
         prof.resume_text = payload.resume_text[: config.MAX_RESUME_CHARS]
         prof.words = len(payload.resume_text.split())
+    after = profile_to_dict(prof)
+    for field in EDITABLE_FIELDS + ("skills", "degrees"):
+        record_edit(prof, field, before[field], after[field])  # a later upload keeps what was changed here
 
     db.commit()
     db.refresh(prof)

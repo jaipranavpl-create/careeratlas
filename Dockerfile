@@ -25,6 +25,8 @@ COPY backend/app backend/app
 COPY backend/migrations backend/migrations
 COPY backend/alembic.ini backend/alembic.ini
 COPY backend/scripts backend/scripts
+# the education-to-career knowledge base, imported at start-up
+COPY backend/data backend/data
 COPY index.html styles.css data.js app.js views.js ./
 COPY assets assets
 

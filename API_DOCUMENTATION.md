@@ -68,13 +68,13 @@ user · resume upload/analyze 30/h per IP and per user · AI: `AI_USER_PER_MINUT
 
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| POST | `/resumes/upload` | optional | form field `file`: PDF, DOCX or TXT, ≤ `MAX_UPLOAD_MB` (5). Type from file content. PDF ≤ 30 pages, not encrypted, must contain text; DOCX checked for zip bombs. → `{text, profile, duplicate}`; `duplicate: true` when the same file is uploaded again (existing profile and edits kept) |
-| POST | `/resumes/analyze` | optional | `{text (20–100 000 chars)}` → `{text, profile}` |
-| POST | `/resumes/sample/{sample_key}` | optional | Built-in sample resume |
+| POST | `/resumes/upload` | optional | form field `file`: PDF, DOCX or TXT, ≤ `MAX_UPLOAD_MB` (5). Type from file content. PDF ≤ 30 pages, not encrypted, must contain text; DOCX checked for zip bombs. → `{text, profile, duplicate, keptEdits}`; `keptEdits` names the entries corrected by hand (`PUT /profile`) that the new resume did not replace; `duplicate: true` when the same file is uploaded again (existing profile and edits kept) |
+| POST | `/resumes/analyze` | optional | `{text (20–100 000 chars)}` → `{text, profile, keptEdits}` |
+| POST | `/resumes/sample/{sample_key}` | optional | Built-in sample resume. 409 if the account already holds a real resume; `?replace=true` confirms replacing it |
 | GET | `/resumes/file` | user | Own original file: R2 → `{url, expiresInSeconds: 300}`; local → file download |
 | DELETE | `/resumes/file` | user | Delete own stored file |
 | GET | `/profile` | user | Own parsed profile |
-| PUT | `/profile` | user | `{name?, email?, phone?, skills? (≤150), degrees? (≤20), years? (0–60), age? (14–80), category? (General\|OBC\|SC\|ST\|EWS), pwd?, resume_text?}` |
+| PUT | `/profile` | user | `{name?, email?, phone?, skills? (≤150), degrees? (≤20), pursuing? (those of `degrees` still being studied; they do not count as finished), years? (0–60), age? (14–80), category? (General\|OBC\|SC\|ST\|EWS), pwd?, resume_text?}` |
 
 ## Jobs, matching & directory
 
@@ -84,7 +84,7 @@ user · resume upload/analyze 30/h per IP and per user · AI: `AI_USER_PER_MINUT
 | GET | `/directory?category&degree_id&sector&q` | optional | Career directory with eligibility status when signed in |
 | GET | `/jobs/private?q&company&dept&level&limit&offset` | optional | Signed in with a profile: evaluations sorted by score (`matched: true`) |
 | GET | `/jobs/govt` | optional | With `evaluations` when signed in |
-| GET | `/matches` | user | `{profile, engine, fit, stretch, govOk, govNo}` |
+| GET | `/matches` | user | `{profile, engine, fit, stretch, govOk, govNo}`. Government rows carry `status` (DIRECT, CONDITIONAL, VERIFY, NOT ELIGIBLE; the same as in `/directory`) and `conditions` |
 
 Every private-job evaluation contains `score` (1–98), `components` (value, weight, points for
 skills/semantic/degree/experience + seniority penalty), `explanation`, `missingSkills`, and
@@ -96,9 +96,9 @@ the score. Government evaluations contain `eligible`, `qOk`, `ageOk`, `relax`, `
 
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| POST | `/ats/check` | optional | `{text?, role?}` (uses your stored resume if `text` omitted) |
+| POST | `/ats/check` | optional | `{text?, role?}` (uses your stored resume if `text` omitted). Score = 60 points for the document + 40 for the role's keywords; without a known role the document alone is scaled to 100. Each check has `w` (weight) and `pts` (0–1). Limit: 30 per 10 min per address, 120 per signed-in user (429), shared with the two below |
 | POST | `/ats/improve` | optional | Suggested rewrites |
-| POST | `/ats/apply-fixes` | user | Applies fixes to your stored resume and re-parses it |
+| POST | `/ats/apply-fixes` | user | Applies fixes to your stored resume and re-parses it; entries corrected by hand stay |
 
 ## Applications (candidate)
 
@@ -122,7 +122,7 @@ A recruiter can open only **their own** postings (admins: any). In demo deployme
 | PUT / DELETE | `/jobs/private/{id}` | recruiter/admin (owner) | 403 for another recruiter's posting |
 | GET | `/recruiter/jobs/{id}/candidates?limit&offset` | recruiter/admin (owner) | Ranked candidates the recruiter may see: **applicants** to this job, **discoverable** (opted-in) candidates, **sample** profiles in demo mode. Each profile has `relation` and `contactVisible`; never `age`, `category`, `pwd` or `userId`. Discoverable candidates: no resume text, and contact details only if they allow contact |
 | POST | `/recruiter/jobs/{id}/compare` | recruiter/admin (owner) | `{profileIds: [2–4]}` among visible candidates |
-| POST | `/recruiter/jobs/{id}/auto-shortlist` | recruiter/admin (owner) | Shortlists up to 3 visible candidates scoring ≥ 60 |
+| POST | `/recruiter/jobs/{id}/auto-shortlist` | recruiter/admin (owner) | Shortlists up to 3 visible candidates scoring ≥ 60 who hold any mandatory degree |
 | PATCH | `/recruiter/jobs/{id}/candidates/{profile_id}/status` | recruiter/admin (owner) | `{status: New\|Shortlisted\|Interview\|Offer\|Rejected}`. 404 if the candidate is not visible. Mirrors into the candidate's tracker **only if they applied**, and notifies them |
 | GET | `/recruiter/jobs/{id}/candidates/{profile_id}/resume` | recruiter/admin (owner) | Original file of an **applicant** only (404 otherwise). Access is logged (ids only) |
 

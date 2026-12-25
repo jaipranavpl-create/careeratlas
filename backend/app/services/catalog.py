@@ -35,16 +35,36 @@ SYNONYM_ADD = {
 }
 
 
+_CUSTOM_SKILLS: dict[str, list[str]] = {}  # id -> words, from the database (plain text, not patterns)
+
+
 @lru_cache(maxsize=1)
 def _build_skill_regexes() -> list[tuple[str, re.Pattern]]:
     skills = get_bundle()["SKILLS"]
-    compiled = []
+    compiled = [(key, _skill_pattern([re.escape(s) for s in syns])) for key, syns in _CUSTOM_SKILLS.items()]
     for key, syns in skills.items():
         syns = [x for x in syns if x not in SYNONYM_REMOVE.get(key, set())] + SYNONYM_ADD.get(key, [])
-        # Left boundary also rejects "." so "node.js" does not yield "js" (javascript)
-        pattern = r"(?:^|[^a-z0-9+#.])(?:" + "|".join(syns) + r")(?=$|[^a-z0-9+#])"
-        compiled.append((key, re.compile(pattern, re.IGNORECASE)))
+        compiled.append((key, _skill_pattern(syns)))
     return compiled
+
+
+def _skill_pattern(alternatives: list[str]) -> re.Pattern:
+    # Left boundary also rejects "." so "node.js" does not yield "js" (javascript)
+    return re.compile(r"(?:^|[^a-z0-9+#.])(?:" + "|".join(alternatives) + r")(?=$|[^a-z0-9+#])", re.IGNORECASE)
+
+
+def load_custom_skills(db) -> int:
+    """Teach the resume parser the skills added in the Admin console (called at start-up and after
+    every change there). Returns how many there are."""
+    from ..models import CatalogSkill
+
+    built_in = get_bundle()["SKILLS"]
+    _CUSTOM_SKILLS.clear()
+    for row in db.query(CatalogSkill).filter(CatalogSkill.active.is_(True)).all():
+        if row.id not in built_in:
+            _CUSTOM_SKILLS[row.id] = sorted({row.id, *(s for s in json.loads(row.synonyms_json or "[]") if s)}, key=len, reverse=True)
+    _build_skill_regexes.cache_clear()
+    return len(_CUSTOM_SKILLS)
 
 
 @lru_cache(maxsize=1)
@@ -78,7 +98,7 @@ def normalize_skill(raw: str) -> str:
     if not cleaned:
         return ""
     skills = get_skills_map()
-    if cleaned in skills:
+    if cleaned in skills or cleaned in _CUSTOM_SKILLS:
         return cleaned
     padded = f" {cleaned} "
     for key, regex in get_skill_regexes():

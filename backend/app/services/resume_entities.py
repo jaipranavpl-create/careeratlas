@@ -121,18 +121,21 @@ def find_date_ranges(text: str, rejected: Optional[list] = None) -> list[dict]:
         a, b = _point_to_ym(start_s, False), _point_to_ym(end_s, True)
         if not a or not b:
             continue
+        today = date.today()
+        future = a > (today.year, today.month)
+        open_end = b[0] > today.year  # a contract that runs on: still employed, counted up to today
+        if not future:
+            b = min(b, (today.year, today.month))
         months = (b[0] - a[0]) * 12 + (b[1] - a[1])
-        if months < 0 or months > 50 * 12:
+        if future or months < 0 or months > 50 * 12:
             if rejected is not None:
-                today = date.today()
-                future = (a[0], a[1]) > (today.year, today.month)
                 reason = "starts in the future" if future else ("ends before it starts" if months < 0 else "longer than 50 years")
                 rejected.append({"text": m.group(0).strip(), "reason": reason})
             continue
         out.append({
             "text": m.group(0).strip(),
             "start": f"{a[0]:04d}-{a[1]:02d}",
-            "end": "present" if re.match(r"(?i)present|current|now|till|to date|ongoing|date", end_s.strip()) else f"{b[0]:04d}-{b[1]:02d}",
+            "end": "present" if open_end or re.match(r"(?i)present|current|now|till|to date|ongoing|date", end_s.strip()) else f"{b[0]:04d}-{b[1]:02d}",
             "months": months,
             "span": (m.start(), m.end()),
         })
@@ -199,7 +202,7 @@ CERT_LINE_RE = re.compile(
 
 
 def _clean(s: str) -> str:
-    s = BULLET_RE.sub("", s or "")
+    s = BULLET_RE.sub("", (s or "")[:2000])  # names and titles are short; bounds the loops below
     s = re.sub(r"\(\s*~?\d+(?:\.\d+)?\+?\s*(?:yrs?|years?|months?|mos?)\.?\s*\)", " ", s, flags=re.IGNORECASE)
     s = re.sub(r"^(?:teaching|work|role|position|designation|employer|company|organi[sz]ation)\s*:\s*", "", s, flags=re.IGNORECASE)
     s = re.sub(r"\s{2,}", " ", s).strip(" ,;:|-–—")
@@ -355,7 +358,7 @@ def extract_education(sections: dict[str, list[str]], all_lines: list[str], line
     for i, line in enumerate(lines):
         low = line.lower()
         nxt = lines[i + 1] if i + 1 < len(lines) else ""
-        degs = line_degrees(low, (low + " " + nxt.lower()))
+        degs = line_degrees(line, (low + " " + nxt.lower()))
         if not degs:
             continue
         inst = ""

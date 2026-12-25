@@ -107,7 +107,9 @@ def run_all_tests():
         assert "docker" in upd.json()["profile"]["skills"]
 
         # 4. Senior sample check
-        sen = client.post("/api/resumes/sample/senior", headers=cand_hdr)
+        # a sample replaces a real resume only after confirmation
+        assert client.post("/api/resumes/sample/senior", headers=cand_hdr).status_code == 409
+        sen = client.post("/api/resumes/sample/senior?replace=true", headers=cand_hdr)
         assert sen.status_code == 200
         m_sen = client.get("/api/matches", headers=cand_hdr).json()
         sen_titles = [item["job"]["title"] for item in m_sen["fit"]]

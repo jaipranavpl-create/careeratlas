@@ -14,7 +14,7 @@ from .models import (
 )
 from .config import ENABLE_DEMO_LOGIN
 from .security import hash_password
-from .services.catalog import get_bundle
+from .services.catalog import get_bundle, load_custom_skills
 from .services.nlp_parser import parse_resume
 
 
@@ -212,6 +212,7 @@ def seed_database(db: Session) -> None:
 
     db.commit()
     sync_rules(db)
+    load_custom_skills(db)
 
 
 def seed_govt_jobs(db: Session) -> None:

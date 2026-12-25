@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Application, CandidateProfile, GovtJob, PrivateJob, User
+from ..models import Application, CandidateProfile, GovtJob, PrivateJob, RecruiterCandidateStatus, User
 from ..schemas import ApplicationCreateRequest, ApplicationStatusUpdateRequest
 from ..security import get_current_user, require_verified
 from ..serializers import application_to_dict, govt_job_to_dict, private_job_to_dict, profile_to_dict
@@ -73,8 +73,11 @@ def apply_to_job(
         if not job:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Private job not found")
         title, company = job.title, job.company_name
-        all_jobs = [private_job_to_dict(j) for j in db.query(PrivateJob).all()] if profile else []
-        score = score_private(profile, private_job_to_dict(job), all_jobs)["score"] if profile else 0
+        if job.recruiter_id and not profile:
+            # the recruiter's list shows profiles, so an application without one would be invisible
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                detail="Please add your resume before you apply: the recruiter sees your profile, and it is still empty.")
+        score = score_private(profile, private_job_to_dict(job))["score"] if profile else 0
         if job.recruiter_id:
             owner = db.query(User).filter(User.id == job.recruiter_id, User.is_active.is_(True)).first()
     else:
@@ -82,8 +85,18 @@ def apply_to_job(
         if not gjob:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Government job not found")
         title, company = gjob.name, gjob.org
-        all_govt = [govt_job_to_dict(g) for g in db.query(GovtJob).all()] if profile else []
-        score = score_govt(profile, govt_job_to_dict(gjob), all_govt)["score"] if profile else 0
+        score = score_govt(profile, govt_job_to_dict(gjob))["score"] if profile else 0
+
+    first_status = "Applied"
+    if payload.kind == "private" and job.recruiter_id:
+        # The recruiter may already have decided about this person (found in a search, or an earlier
+        # application that was withdrawn): both sides must see the same status from the start
+        decided = db.query(RecruiterCandidateStatus).filter(RecruiterCandidateStatus.job_id == job.id,
+                                                            RecruiterCandidateStatus.candidate_profile_id == prof_row.id).first()
+        if decided and decided.status == "Rejected":
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The recruiter has already closed your earlier application for this job.")
+        if decided and decided.status in STAGES:
+            first_status = decided.status
 
     app_row = Application(
         id="app_" + uuid.uuid4().hex[:10],
@@ -94,7 +107,7 @@ def apply_to_job(
         company=company,
         score=int(score),
         applied_date=datetime.now().strftime("%d/%m/%Y"),
-        status="Applied",
+        status=first_status,
     )
     db.add(app_row)
     if owner is not None:
@@ -102,8 +115,12 @@ def apply_to_job(
                f"A candidate applied to your posting \"{title}\" (match score {int(score)}%). "
                "Open the Recruiter workspace to review the application.", "#/recruiter")
     if payload.kind == "private":
-        notify(db, background, user, "application_submitted", f"Application submitted: {title}",
-               f"Your application for {title} at {company} was submitted.", "#/tracker")
+        if job.recruiter_id:
+            notify(db, background, user, "application_submitted", f"Application submitted: {title}",
+                   f"Your application for {title} at {company} was submitted.", "#/tracker")
+        else:  # a catalogue record has no recruiter here: nothing was sent to an employer
+            notify(db, background, user, "application_submitted", f"Added to your tracker: {title}",
+                   f"{title} at {company} is saved in your tracker. Nothing was sent to the employer: apply on their own site.", "#/tracker")
     try:
         db.commit()
     except IntegrityError:

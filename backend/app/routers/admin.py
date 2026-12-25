@@ -30,6 +30,7 @@ from ..security import require_role
 from ..seed_data import READ_ONLY_RULES, seed_govt_jobs
 from ..services import matcher
 from ..services.audit import audit
+from ..services.catalog import load_custom_skills
 from ..serializers import (
     degree_to_dict,
     govt_job_to_dict,
@@ -305,6 +306,7 @@ def create_admin_skill(
     db.add(row)
     audit(db, user, "skill.create", "skill", sid)
     db.commit()
+    load_custom_skills(db)
     db.refresh(row)
     return {"skill": skill_to_dict(row)}
 
@@ -321,6 +323,7 @@ def delete_admin_skill(
     db.delete(row)
     audit(db, user, "skill.delete", "skill", skill_id)
     db.commit()
+    load_custom_skills(db)
     return {"deleted": True, "id": skill_id}
 
 
@@ -331,7 +334,7 @@ def list_rules(
     db: Session = Depends(get_db),
 ):
     rows = db.query(EligibilityRule).all()
-    return {"rules": [rule_to_dict(r) for r in rows]}
+    return {"rules": [{**rule_to_dict(r), "readOnly": r.rule_key in READ_ONLY_RULES} for r in rows]}
 
 
 @router.put("/rules/{rule_key}")

@@ -4,11 +4,12 @@ from datetime import date
 from typing import Optional
 
 from docx import Document
+from docx.text.paragraph import Paragraph
 from pypdf import PdfReader
 
 from ..config import ENABLE_SPACY, SPACY_MODEL
 from .catalog import get_degrees_map, get_skill_regexes
-from .resume_entities import extract_entities, split_sections
+from .resume_entities import LOCATION_RE, TITLE_END_RE, extract_entities, heading_of, split_sections
 
 _SPACY_NLP = None
 _SPACY_CHECKED = False
@@ -62,6 +63,23 @@ def _check_docx_zip(content: bytes) -> None:
         raise ResumeFileError("This file is not a Word document (no document body found).")
 
 
+def _docx_blocks(container) -> list[str]:
+    """Paragraphs and tables in the order they appear on the page (a job laid out in a table must
+    stay under its own heading)."""
+    out: list[str] = []
+    for block in container.iter_inner_content():
+        if isinstance(block, Paragraph):
+            out.append(block.text)
+            continue
+        for row in block.rows:
+            cells = [c.text.strip() for c in dict.fromkeys(row.cells) if c.text.strip()]  # a merged cell is listed repeatedly
+            if any("\n" in c for c in cells):
+                out += cells  # side-by-side columns: read each one from top to bottom
+            elif cells:
+                out.append(" | ".join(cells))
+    return [t for t in out if t]
+
+
 def extract_text_from_file(filename: str, content: bytes) -> str:
     """Extract plain text from a PDF, DOCX or TXT resume.
 
@@ -109,13 +127,10 @@ def extract_text_from_file(filename: str, content: bytes) -> str:
             doc = Document(io.BytesIO(content))
         except Exception:
             raise ResumeFileError("This DOCX file is damaged or could not be read.") from None
-        parts = [p.text for p in doc.paragraphs if p.text]
-        for table in doc.tables:
-            for row in table.rows:
-                row_text = " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
-                if row_text:
-                    parts.append(row_text)
-        text = "\n".join(parts)
+        # page headers often hold the name and contact details
+        parts = [x for s in doc.sections for h, used in ((s.header, True), (s.first_page_header, s.different_first_page_header_footer))
+                 if used and not h.is_linked_to_previous for x in _docx_blocks(h)]
+        text = "\n".join(list(dict.fromkeys(parts)) + _docx_blocks(doc))
     else:
         try:
             text = content.decode("utf-8")
@@ -127,20 +142,24 @@ def extract_text_from_file(filename: str, content: bytes) -> str:
     return text.strip()
 
 
-BENG_RE = re.compile(r"\b(b\.?\s?tech|b\.\s?e\b\.?|bachelor of (engineering|technology))")
-MENG_RE = re.compile(r"\b(m\.?\s?tech|m\.\s?e\.|master of (engineering|technology))")
+BENG_RE = re.compile(r"\b(b\.?[\s-]?tech|b\.\s?e\b\.?|bachelor(?:['’]?s)? (?:of|in) (engineering|technology))")
+MENG_RE = re.compile(r"\b(m\.?[\s-]?tech|m\.\s?e\b\.?|master(?:['’]?s)? (?:of|in) (engineering|technology))")
 
 STREAMS = [
     ("btech_eee", re.compile(r"electrical|\beee\b")),
     ("btech_ece", re.compile(r"electronics|\bece\b|e&tc|telecom")),
     ("btech_aids", re.compile(r"artificial intelligence|data science|ai\s*&\s*(ds|ml)|aiml")),
     ("btech_cse", re.compile(r"computer science|\bcse\b|computer engineering")),
-    ("btech_it", re.compile(r"information technology|\(it\)|\bit\b")),
+    ("btech_it", re.compile(r"information (?:technology|science)|\(it\)|\bit\b")),
     ("btech_mech", re.compile(r"mechanical|\bmech\b|automobile|production")),
     ("btech_civil", re.compile(r"civil")),
     ("btech_chem", re.compile(r"chemical")),
     ("btech_aero", re.compile(r"aeronautic|aerospace")),
 ]
+
+# "Physiotherapy clinic" and "hotel management software" are work; with one of these words the same
+# phrase names a course of study
+_STUDIED_RE = re.compile(r"\b(?:bachelor|master|degree|diploma|graduat\w+|college|university|institute|ihm|b\.?\s?sc|b\.?\s?a|m\.?\s?a|bpt|bhm)\b")
 
 DEG_TESTS = [
     ("mtech", lambda s: bool(MENG_RE.search(s))),
@@ -156,17 +175,17 @@ DEG_TESTS = [
     ("md", lambda s: bool(re.search(r"\b(md|m\.d\.|ms)\b.{0,15}(medicine|surgery|paediatric|pediatric|ortho|gynae)|doctor of medicine", s))),
     ("bpharm", lambda s: bool(re.search(r"\bb\.?\s?pharm", s))),
     ("dpharm", lambda s: bool(re.search(r"\bd\.?\s?pharm", s))),
-    ("bpt", lambda s: bool(re.search(r"\bbpt\b|physiotherapy", s))),
+    ("bpt", lambda s: bool(re.search(r"\bbpt\b", s)) or bool("physiotherapy" in s and _STUDIED_RE.search(s))),
     ("mcom", lambda s: bool(re.search(r"\bm\.?\s?com\b|master of commerce", s))),
     ("bcom", lambda s: bool(re.search(r"\bb\.?\s?com\b|bachelor of commerce", s))),
     ("mba", lambda s: bool(re.search(r"\bmba\b|\bpgdm\b|master of business administration", s))),
     ("bba", lambda s: bool(re.search(r"\bbba\b|\bbms\b(?!\s+(college|institute|school))|bachelor of business", s))),
     ("ma", lambda s: bool(re.search(r"\bm\.a\.?(?=[\s,(]|$)|\bma\s+(in\s+)?(english|economics|history|psychology|political|sociology|hindi|public|education)|master of arts", s))),
     ("ba", lambda s: bool(re.search(r"\bb\.a\.?(?=[\s,(]|$)|\bba\s+(in\s+)?(english|economics|history|psychology|political|sociology|hindi|hons|llb|journalism)|bachelor of arts", s))),
-    ("bjmc", lambda s: bool(re.search(r"bjmc|mass communication", s))),
+    ("bjmc", lambda s: "bjmc" in s or bool("mass communication" in s and _STUDIED_RE.search(s))),
     ("bdes", lambda s: bool(re.search(r"\bb\.?\s?des\b|bachelor of design", s))),
     ("barch", lambda s: bool(re.search(r"\bb\.?\s?arch\b|bachelor of architecture", s))),
-    ("bhm", lambda s: bool(re.search(r"\bbhm\b|hotel management", s))),
+    ("bhm", lambda s: bool(re.search(r"\bbhm\b", s)) or bool("hotel management" in s and _STUDIED_RE.search(s))),
     ("llb", lambda s: bool(re.search(r"\bllb\b|ll\.b|bachelor of laws", s))),
     ("llm", lambda s: bool(re.search(r"\bllm\b|ll\.m|master of laws", s))),
     ("bed", lambda s: bool(re.search(r"\bb\.\s?ed\b|bachelor of education", s))),
@@ -175,10 +194,34 @@ DEG_TESTS = [
     ("cs", lambda s: bool(re.search(r"company secretary", s))),
     ("cma", lambda s: bool(re.search(r"\bcma\b|icwa|cost (and|&) management", s))),
     ("phd", lambda s: bool(re.search(r"\bph\.?\s?d\b|doctor of philosophy", s))),
-    ("diploma_eng", lambda s: bool(re.search(r"(diploma|polytechnic).{0,40}(engineering|mechanical|civil|electrical|electronics|computer)|polytechnic", s))),
+    ("diploma_eng", lambda s: bool(re.search(r"(diploma|polytechnic).{0,40}(engineering|mechanical|civil|electrical|electronics|computer)", s))
+        or bool("polytechnic" in s and not re.search(r"\b(?:lecturer|teacher|instructor|faculty|professor|principal|staff|officer|assistant)\b", s))),
     ("iti", lambda s: bool(re.search(r"\biti\b|industrial training institute", s))),
     ("10th", lambda s: bool(re.search(r"\b(10th|sslc|matriculation|class 10)\b", s))),
 ]
+
+# "Intermediate" is both a Class 12 qualification ("Intermediate (MPC), UP Board") and a skill level
+# ("Python (Intermediate)"). It counts as a qualification only with evidence of schooling.
+_INTER_SCHOOL_RE = re.compile(
+    r"\bboard\b|\bjunior college\b|\b(?:mpc|bi\.?pc|pcmb?|pcb|cec|mec|hec)\b|\b10\s*\+\s*2\b|\b(?:public|board) exam")
+_INTER_LEVEL_RE = re.compile(
+    r"\((?:upper[- ]|lower[- ])?intermediate(?: level)?\)|\bintermediate[- ](?:level|proficiency|knowledge|skills?|user|speaker)\b"
+    r"|\b(?:beginner|basic|elementary|advanced|expert|fluent|native|proficient|conversational)\b")
+_INTER_START_RE = re.compile(r"^[^a-z]*(?:(?:education|completed|passed)\b[ :\-]*)?intermediate\b(?!\s*:)")
+_INTER_DETAIL_RE = re.compile(
+    r"\b(?:college|school|academy|vidyalaya)\b|(?<!data )(?<!computer )\bscience\b|\b(?:commerce|arts|humanities|marks|percentage|c?gpa)\b"
+    r"|\d\s*%|\b(?:19|20)\d{2}\b")
+
+
+def _intermediate_is_class12(line: str, ctx: str) -> bool:
+    if "intermediate" not in line:
+        return False
+    if _INTER_SCHOOL_RE.search(line):
+        return True
+    if _INTER_LEVEL_RE.search(line) or not _INTER_START_RE.match(line):
+        return False
+    return bool(_INTER_DETAIL_RE.search(line) or (line.strip(" .,-") == "intermediate" and _INTER_SCHOOL_RE.search(ctx)))
+
 
 MONTHS = {
     "jan": 0, "feb": 1, "mar": 2, "apr": 3, "may": 4, "jun": 5,
@@ -194,9 +237,103 @@ RANGE_RE = re.compile(
 )
 
 
+# ---- short forms that are also ordinary words ---------------------------------------------------
+# BE, ME, MS, BA, MA, BEd: "to be", "about me", "MS Excel", "100-bed hospital". They count only in
+# capitals, where a qualification can stand (start of the line, after a separator or "completed"),
+# and followed by a branch or subject, or on a line that names a place of study.
+_AT = (r"(?:^[\W\d]*|[|,;:•(/&+–—-]\s*|\b(?:[Cc]ompleted|[Pp]ursued|[Pp]ursuing|[Hh]olds?|[Hh]olding|[Dd]egree|[Ff]inished|[Pp]assed|[Dd]id|[Ww]ith|[Aa]n?|[Aa]nd|(?:19|20)\d{2})\s+)")
+_BRANCH = (r"(?:computer|mechanical|civil|electrical|electronics?|information|instrumentation|telecom|communication|automobile|"
+           r"aeronautical|aerospace|chemical|biomedical|biotech|industrial|production|manufacturing|mechatronics|mining|metallurg|"
+           r"petroleum|textile|structural|thermal|vlsi|embedded|power (?:systems|electronics)|environmental|software engineering|robotics|"
+           r"data science|artificial intelligence|cse\b|ece\b|eee\b|ise\b|aiml\b|e\s?&\s?c|it\b|cs\b|mech\b)")
+_SUBJECT = (r"(?:computer|data|information|software engineering|cyber|artificial|machine learning|robotics|business analytics|analytics|"
+            r"engineering|electrical|electronics?|mechanical|civil|chemical|industrial|physics|chemistry|mathematics|maths|statistics|"
+            r"biology|biotech|finance|management|economics|marketing|supply chain|public health|environmental)")
+_ARTS = (r"(?:english|economics|history|psychology|political|sociology|hindi|malayalam|tamil|telugu|kannada|sanskrit|urdu|bengali|marathi|"
+         r"philosophy|geography|journalism|literature|public|education|social|hons|honou?rs|arts|humanities)")
+_STUDY_RE = re.compile(r"\b(?:university|college|institute|vidyalaya|vidyapeeth|ignou|iit|nit|bits|vtu|autonomous)\b")
+_BE_RE = re.compile(rf"{_AT}BE\b\.?(?=\s*[(,–—:-]?\s*(?:[Ii][Nn]\s+)?(?i:{_BRANCH})|(?P<alone>))")
+_ME_RE = re.compile(rf"{_AT}ME\b\.?(?=\s*[(,–—:-]?\s*(?:[Ii][Nn]\s+)?(?i:{_BRANCH}))")
+_MS_RE = re.compile(rf"{_AT}(?:MS|M\.\s?S\.?)(?=\s*[(,–—:-]?\s*(?:[Ii][Nn]\s+)?(?i:{_SUBJECT}))")
+_BA_RE = re.compile(rf"{_AT}BA\b\.?(?=\s*[(,–—:-]?\s*(?:[Ii][Nn]\s+)?(?i:{_ARTS})|(?P<alone>))")
+_MA_RE = re.compile(rf"{_AT}MA\b\.?(?=\s*[(,–—:-]?\s*(?:[Ii][Nn]\s+)?(?i:{_ARTS})|(?P<alone>))")
+_BED_RE = re.compile(rf"{_AT}(?:B\.?\s?Ed\b|BED\b(?P<alone>))")
+# After the bare letters: end of the line, a separator, or "from/at" - never another word
+_ALONE_NEXT_RE = re.compile(r"\s*(?:$|[,(|;–—-]|(?:[Ff]rom|FROM|[Aa]t|\d{4})\b)")
+
+
+def _short_form(rx: re.Pattern, raw: str, low: str) -> bool:
+    for m in rx.finditer(raw):
+        if m.groupdict().get("alone") is None:
+            return True
+        if _STUDY_RE.search(low) and _ALONE_NEXT_RE.match(raw, m.end()):
+            return True
+    return False
+
+
+# Kerala and other state boards: "Plus Two", "+2", "10+2", "HSE", "VHSE". Not "+2 years" or "HSE Officer".
+_STREAM = r"(?:science|commerce|humanities|arts|biology|bio[- ]?maths|computer|pcmb?|pcb)"
+_PLUS_TWO_RE = re.compile(
+    rf"(?:^[^a-z0-9+]*|[|,;:•(/–—-]\s*|\b(?:completed|passed|education)\s+)(?:plus[- ]?(?:two|2)|\+\s?2)\b"
+    rf"(?=\s*(?:$|[,(:|–—-]|{_STREAM}\b|from\b|with\b|exam|level\b|stage\b|(?:kerala|state|cbse|hse|board)\b|(?:19|20)\d\d\b))"
+    rf"|\b10\s?\+\s?2\b(?!\s*(?:years?|yrs?|months?))"
+    rf"|\bvhse\b|\bhse\s*[,(:–—-]?\s*(?:{_STREAM}|board|exam)\b|\b(?:kerala|state)\s+hse\b(?!\s+(?:officer|manager|engineer|executive|department))")
+# ---- whose qualification is it, and is it finished? --------------------------------------------
+# "Mentored 5 MBA interns", "Taught class 10 students": the line describes work with other people
+_DEG_WORD = (r"(?:b\.?[\s-]?tech|m\.?[\s-]?tech|[bm]\.?\s?e\.?|mba|mca|bca|bba|mbbs|ph\.?\s?d|[bm]\.?\s?sc|[bm]\.?\s?com|[bm]\.?\s?a\.?|b\.?\s?ed"
+             r"|ll\.?\s?[bm]|pgdm|diploma|iti|polytechnic|engineering|nursing|(?:class\s*)?(?:10|12|xii|x)(?:th)?|plus two|\+2|sslc|hsc"
+             r"|under\s?graduate|post\s?graduate)")
+_OTHER_PEOPLE_RE = re.compile(
+    rf"(?<![a-z]){_DEG_WORD}(?:\s*(?:,|/|&|and|or)\s*{_DEG_WORD})*\s+(?:[a-z]+(?:-[a-z]+)?\s+){{0,2}}"
+    r"(?:students|interns|trainees|graduates|freshers|candidates|aspirants|applicants|scholars|holders|batches|classes|pupils|learners|supervisors?)\b")
+_WORK_LINE_RE = re.compile(
+    r"^[\W\d]*(?:i\s+)?(?:mentor(?:ed|ing)|taught|teach(?:ing)?|coach(?:ed|ing)|tutor(?:ed|ing)|train(?:ed|ing)(?!\s+(?:nurse|teacher|graduate|in)\b)"
+    r"|recruit(?:ed|ing)|hir(?:ed|ing)|interview(?:ed|ing)|screen(?:ed|ing)|supervis(?:ed|ing)|guid(?:ed|ing)|lectur(?:ed|ing)|counsell?(?:ed|ing)"
+    r"|evaluat(?:ed|ing)|manag(?:ed|ing)|led|handl(?:ed|ing)|develop(?:ed|ing)|design(?:ed|ing)|built|creat(?:ed|ing)|organi[sz](?:ed|ing)"
+    r"|conduct(?:ed|ing)|assist(?:ed|ing)|support(?:ed|ing)|worked|deliver(?:ed|ing)|prepar(?:ed|ing)|coordinat(?:ed|ing)|onboard(?:ed|ing))\b(?!\s*[:|–—-])")
+_OWN_STUDY_RE = re.compile(r"\b(?:complet(?:ed|ing)|obtained|earned|graduated|secured|holds?|holding|my)\b")
+_WITH_CA_RE = re.compile(r"\b(?:under|assistant to|report(?:ed|ing) to|with|for)\s+(?:an?\s+|the\s+|senior\s+|practi[sc]ing\s+)*chartered accountants?\b")
+
+
+def _about_others(line: str) -> bool:
+    return bool(_OTHER_PEOPLE_RE.search(line) or (_WORK_LINE_RE.match(line) and not _OWN_STUDY_RE.search(line)))
+
+
+_STUDYING_RE = re.compile(
+    r"\b(?:pursuing|currently (?:studying|enrolled|doing)|studying|ongoing|in progress|expected|appearing|undergoing|awaiting (?:final )?results?"
+    r"|(?:pre-?final|final|1st|2nd|3rd|4th|first|second|third|fourth)[- ]year(?!s?\s*project))\b"
+    r"|\b(?:19|20)\d\d\s*(?:-|–|—|to|till)\s*(?:present|current|now|date|ongoing)\b|\bca[\s-]*(?:inter|intermediate|ipcc|foundation)\b")
+_FINISHED_RE = re.compile(r"\b(?:completed|graduated|passed|awarded|obtained|secured)\b")
+
+
+def study_status(line: str, nxt: str = "", today: Optional[date] = None) -> str:
+    """studying | finished | unknown, for a line that names a qualification. The years are often on
+    the line below it."""
+    text = line.lower()
+    if not re.search(r"\b(?:19|20)\d\d\b", text) and nxt and not line_degrees(nxt, nxt.lower()):
+        below = nxt.lower()
+        if _STUDY_RE.search(below) or re.search(r"\bschool\b", below) or not re.search(r"[a-z]{3}", re.sub(r"present|current|expected|to\b", "", below)):
+            text += " " + below
+    years = [int(y) for y in re.findall(r"\b(?:19|20)\d\d\b", text)]
+    if _STUDYING_RE.search(text) or (years and max(years) > (today or date.today()).year):
+        return "studying"
+    return "finished" if years or _FINISHED_RE.search(text) else "unknown"
+
+
+_DOTTED_RE = re.compile(r"\b[a-z](?:\.\s?[a-z]){2,}\b\.?")
+
+
 def line_degrees(line: str, ctx: str) -> list[str]:
+    """Qualification ids named in one line. Pass the line as written: capitals decide the short
+    forms (BE, MS, BA). `ctx` is the lower-case line plus the next one, for the engineering branch."""
+    raw = line
+    # "M.B.A." and "M.B.B.S." are the same words as "MBA" and "MBBS"
+    line = _DOTTED_RE.sub(lambda m: re.sub(r"[.\s]", "", m.group(0)) + " ", line.lower())
+    if _about_others(line):
+        return []
+    line = _WITH_CA_RE.sub(" ", line)
     out: list[str] = []
-    if BENG_RE.search(line) and not MENG_RE.search(line):
+    if BENG_RE.search(line) or _short_form(_BE_RE, raw, line):
         st = next((sid for sid, rx in STREAMS if rx.search(line)), None) or next(
             (sid for sid, rx in STREAMS if rx.search(ctx)), None
         )
@@ -204,8 +341,11 @@ def line_degrees(line: str, ctx: str) -> list[str]:
     for deg_id, test in DEG_TESTS:
         if test(line):
             out.append(deg_id)
-    if re.search(r"\b(12th|xii|hsc|higher secondary|intermediate|class 12|puc|senior secondary)\b", line):
-        if re.search(r"pcm|pcb|science", line):
+    for deg_id, rx in (("mtech", _ME_RE), ("msc", _MS_RE), ("ba", _BA_RE), ("ma", _MA_RE), ("bed", _BED_RE)):
+        if deg_id not in out and _short_form(rx, raw, line):
+            out.append(deg_id)
+    if re.search(r"\b(12th|xii|hsc|higher secondary|class 12|puc|senior secondary)\b", line) or _PLUS_TWO_RE.search(line) or _intermediate_is_class12(line, ctx):
+        if re.search(r"pcm|pcb|science|biology|bio[- ]?maths", line):
             out.append("12th_sci")
         elif "commerce" in line:
             out.append("12th_com")
@@ -247,7 +387,7 @@ def detect_years(lines: list[str]) -> float:
         ):
             sec = "exp"
             continue
-        if sec == "other" or line_degrees(s, s):
+        if sec == "other" or line_degrees(line.strip(), s):
             continue
         for m in RANGE_RE.finditer(s):
             m1, y1, m2, y2 = m.group(1), m.group(2), m.group(3), m.group(4)
@@ -256,6 +396,7 @@ def detect_years(lines: list[str]) -> float:
                 end = int(y2) * 12 + (MONTHS[m2[:3].lower()] if m2 else 0)
             else:
                 end = now_m
+            end = min(end, now_m)  # nobody has worked in the future
             if end > start:
                 intervals.append((start, end))
 
@@ -274,22 +415,111 @@ def detect_years(lines: list[str]) -> float:
     return round(total / 12.0, 1)
 
 
-def detect_age(raw: str) -> Optional[int]:
+_MONTH_RE = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*"
+_DOB_LABEL = r"(?:\bdob|\bd\.\s?o\.\s?b\.?|\bdate of birth|\bbirth\s?date|\bborn(?: on)?)\s*[:\-–]?\s*"
+_DOB_FORMS = (  # (pattern after the label, order of the groups)
+    (re.compile(_DOB_LABEL + r"((?:19|20)\d\d)\s?[/\-.]\s?(\d{1,2})\s?[/\-.]\s?(\d{1,2})\b"), "ymd"),
+    (re.compile(_DOB_LABEL + r"(\d{1,2})\s?[/\-. ]\s?(\d{1,2})\s?[/\-. ]\s?((?:19|20)\d\d|\d\d)\b"), "dmy"),
+    (re.compile(_DOB_LABEL + rf"(\d{{1,2}})(?:st|nd|rd|th)?[\s\-./,]*{_MONTH_RE}[\s\-./,'’]*((?:19|20)\d\d|\d\d)\b"), "dmy"),
+    (re.compile(_DOB_LABEL + _MONTH_RE + r"\.?\s*(\d{1,2})(?:st|nd|rd|th)?[\s,]+((?:19|20)\d\d)\b"), "mdy"),
+)
+
+
+def full_years(since: date, today: Optional[date] = None) -> int:
+    n = today or date.today()
+    return n.year - since.year - ((n.month, n.day) < (since.month, since.day))
+
+
+def detect_dob(raw: str) -> Optional[date]:
+    """Labelled date of birth, day first (as written in India): 15/03/2001, 15 March 2001, 2001-03-15."""
     s = raw.lower()
-    m = re.search(r"\bage\s*[:\-]?\s*(\d{2})\b", s)
-    if m:
-        return int(m.group(1))
-    m = re.search(r"(?:dob|d\.o\.b\.?|date of birth)\s*[:\-]?\s*(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})", s)
-    if m:
-        day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        try:
-            b = date(year, month, day)
-            n = date.today()
-            age = n.year - b.year - ((n.month, n.day) < (b.month, b.day))
-            return age
-        except ValueError:
-            return None
+    for rx, order in _DOB_FORMS:
+        m = rx.search(s)
+        if not m:
+            continue
+        part = dict(zip(order, m.groups()))
+        month = MONTHS[part["m"][:3]] + 1 if part["m"].isalpha() else int(part["m"])
+        year, day = int(part["y"]), int(part["d"])
+        if month > 12 >= day:
+            month, day = day, month  # month written first
+        for y in ([year] if year > 99 else [2000 + year, 1900 + year]):
+            try:
+                b = date(y, month, day)
+            except ValueError:
+                break
+            if 14 <= full_years(b) <= 90:
+                return b
     return None
+
+
+def detect_age(raw: str) -> Optional[int]:
+    dob = detect_dob(raw)
+    if dob:
+        return full_years(dob)
+    m = re.search(r"\bage\s*[:\-]?\s*(\d{2})\b", raw.lower())
+    return int(m.group(1)) if m else None
+
+
+# ---- name ---------------------------------------------------------------------------------------
+_DOC_TITLE_RE = re.compile(
+    r"^(?:my\s+)?(?:resume|résumé|curriculum\s+vitae|c\.?\s?v\.?|bio[\s-]?data|personal\s+(?:details|profile|information)|contact(?:\s+(?:details|information))?)"
+    r"\s*(?:$|[:|–—-]+\s*|of\s+)", re.IGNORECASE)
+_NAME_LABEL_RE = re.compile(r"^(?:full\s+|candidate(?:['’]s)?\s+)?name\s*[:\-–]\s*(?=\S)", re.IGNORECASE)
+
+
+def detect_name(lines: list[str]) -> str:
+    """The first line near the top that can be a person's name; "Candidate" when there is none."""
+    for line in lines[:10]:
+        s = _NAME_LABEL_RE.sub("", _DOC_TITLE_RE.sub("", line))  # "RESUME", "Curriculum Vitae of Asha Nair", "Name: Asha Nair"
+        if LOCATION_RE.match(s) or heading_of(s):
+            continue
+        s = re.split(r"\s*[|•·,]\s*|\s{3,}|\s[–—-]\s", s)[0].strip(" -–—:")  # "Asha Nair, B.Tech", "Asha Nair | Data Analyst"
+        if not s or re.search(r"[@\d:/]", s) or len(s) >= 40 or len(s.split()) > 4 or LOCATION_RE.match(s) or heading_of(s) or TITLE_END_RE.search(s):
+            continue
+        return s
+    return "Candidate"
+
+
+# ---- disability status ---------------------------------------------------------------------------
+# It adds 10 years to government age limits, so it is set only when the candidate declares it.
+# "PWD" is also the Public Works Department, a common employer ("Junior Engineer, Kerala PWD"), and
+# phrases such as "taught differently abled children" describe work, not the candidate.
+_DIS_PHRASE = (r"(?:person\s+with\s+(?:a\s+)?(?:benchmark\s+)?disabilit(?:y|ies)|(?:differently|specially)[- ]abled"
+               r"|physically\s+(?:challenged|handicapped)|divyang(?:jan)?)")
+_DIS_LABEL_RE = re.compile(
+    rf"(?:^|,\s*)(?:any\s+|physical\s+)?(?:pwb?d|{_DIS_PHRASE}|disability|disabled)(?:\s+(?:category|status|candidate))?\s*[:=\-–]\s*(\S.*)$",
+    re.IGNORECASE)
+_DIS_NO_RE = re.compile(r"(?:no|none|nil|n\.?/?a|not applicable|false)\b", re.IGNORECASE)
+_DIS_YES_RE = re.compile(
+    r"(?:yes|y|true)\b|(?:locomotor|visual|hearing|ortho|low vision|blind|deaf)"
+    r"|\d{1,3}\s*%\s*(?:$|[,(;]|(?:benchmark|locomotor|visual|hearing|ortho|disab))", re.IGNORECASE)
+_DIS_ALONE_RE = re.compile(rf"(?:{_DIS_PHRASE}|pwbd)(?:\s+(?:category|candidate|status))?\s*(?:\([^)]*\))?\.?", re.IGNORECASE)
+_DIS_PWD_ALONE_RE = re.compile(r"PwD(?:\s+(?:[Cc]ategory|[Cc]andidate))?|(?i:pwd\s+(?:category|candidate|quota))")
+_DIS_CATEGORY_RE = re.compile(
+    r"(?:(?:category|caste|reservation|quota)\s*[:\-]?\s*)(?:(?:general|gen|ur|obc|sc|st|ews)\b\s*(?:\(?ncl\)?)?\s*[,/&+(\-–]*\s*(?:and\s+)?)?pwb?d\)?"
+    r"|(?:general|gen|ur|obc|sc|st|ews)\s*(?:\(?ncl\)?)?\s*[,/&+(\-–]+\s*pwb?d\)?(?:\s+(?:category|candidate))?", re.IGNORECASE)
+_DIS_PERCENT_RE = re.compile(r"\b\d{2,3}\s*%\s+(?:[a-z]+\s+){0,2}disabilit(?:y|ies)\b(?!\s+(?:claims?|insurance|cases?|benefits?))", re.IGNORECASE)
+
+
+def detect_pwd(lines: list[str]) -> bool:
+    """True only when the resume states that the candidate has a disability; "PwD: No" means no."""
+    found = False
+    for line in lines:
+        if not re.search(r"(?i)pwb?d|abled|disab|handicap|challenged|divyang", line):
+            continue
+        for seg in re.split(r"[|;•·\t]|\s{2,}", line):
+            seg = seg.strip(" -–*●▪")
+            if not seg or len(seg) > 90:
+                continue
+            label = _DIS_LABEL_RE.search(seg)
+            if label:
+                if _DIS_NO_RE.match(label.group(1)):
+                    return False
+                found = found or bool(_DIS_YES_RE.match(label.group(1)))
+            elif (_DIS_ALONE_RE.fullmatch(seg) or _DIS_PWD_ALONE_RE.fullmatch(seg) or _DIS_CATEGORY_RE.fullmatch(seg)
+                  or _DIS_PERCENT_RE.search(seg)):
+                found = True
+    return found
 
 
 def cand_level(years: float, exec_flag: bool = False) -> int:
@@ -322,7 +552,7 @@ def extract_skills(raw: str, sections: dict[str, list[str]]) -> list[str]:
     """
     # Only lines that actually name a qualification are skipped; whole sections are not,
     # because skill lists without a heading often follow the education block.
-    body = "\n".join(l for l in raw.split("\n") if not line_degrees(l.lower(), l.lower()))
+    body = "\n".join(l for l in raw.split("\n") if not line_degrees(l, l.lower()))
     low = body.lower()
     spans: dict[str, list[tuple[int, int]]] = {}
     for key, rx in get_skill_regexes():
@@ -348,28 +578,33 @@ def extract_skills(raw: str, sections: dict[str, list[str]]) -> list[str]:
     return skills
 
 
+# Every quantifier is bounded: an open-ended "[\w.+-]+@" retries from each character of a long run
+# without "@", so 100 KB of one letter kept the whole server busy for minutes.
+EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+")
+# A 30-page resume has about 1,500 lines; every line is checked against all qualification patterns
+MAX_RESUME_LINES = 3000
+
+
 def parse_resume(text: str) -> dict:
-    raw = text.replace("\r", "")
+    raw = "\n".join(text.replace("\r", "").split("\n")[:MAX_RESUME_LINES])
     lines = [l.strip() for l in raw.split("\n") if l.strip()]
     low = raw.lower()
     deg_map = get_degrees_map()
 
-    degrees_seen: list[str] = []
-    seen_set: set[str] = set()
+    status: dict[str, set[str]] = {}  # qualification -> what its mentions say
     for i, line in enumerate(lines):
-        ctx = (line + " " + (lines[i + 1] if i + 1 < len(lines) else "")).lower()
-        for d in line_degrees(line.lower(), ctx):
-            if d not in seen_set:
-                seen_set.add(d)
-                degrees_seen.append(d)
+        nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        found = line_degrees(line, (line + " " + nxt).lower())
+        for d in found:
+            status.setdefault(d, set()).add(study_status(line, nxt))
+    degrees_seen = list(status)
+    # still being studied: shown on the profile, but it does not meet a completed-degree rule yet
+    pursuing = [d for d, seen in status.items() if "studying" in seen and "finished" not in seen]
 
     sections = split_sections(lines)
     skills = extract_skills(raw, sections)
 
-    name = next(
-        (l for l in lines if not re.search(r"[@\d:|]", l) and len(l) < 40 and len(l.split()) <= 4),
-        "Candidate",
-    )
+    name = detect_name(lines)
 
     nlp = get_spacy_nlp()
     nlp_engine = "regex+lexicon"
@@ -381,7 +616,7 @@ def parse_resume(text: str) -> dict:
             if persons:
                 name = persons[0][:40]
 
-    email_m = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", raw)
+    email_m = EMAIL_RE.search(raw)
     phone_m = re.search(r"(\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}", raw)
     cat_m = re.search(r"(?:category|caste)\s*[:\-]?\s*(general|gen|obc|sc|st|ews)\b", low)
     if not cat_m:
@@ -401,17 +636,25 @@ def parse_resume(text: str) -> dict:
     exec_flag = bool(re.search(r"\b(chief|ceo|coo|cfo|cto|managing director|vice president|general manager)\b", low))
     level = max([0.0] + [float(deg_map.get(d, {}).get("level", 0)) for d in degrees_seen])
 
+    dob, age = detect_dob(raw), detect_age(raw)
+    details["pursuing"] = pursuing
+    if dob:
+        details["dob"] = dob.isoformat()  # the age is worked out from this whenever it is needed
+    elif age is not None:
+        details["ageAsOf"] = date.today().isoformat()
+
     out = {
         "name": name,
         "email": email_m.group(0) if email_m else "",
         "phone": phone_m.group(0) if phone_m else "",
         "skills": skills,
         "degrees": degrees_seen,
+        "pursuing": pursuing,
         "level": level,
         "years": years,
-        "age": detect_age(raw),
+        "age": age,
         "category": cat_map[cat_m.group(1)] if cat_m else "General",
-        "pwd": bool(re.search(r"\b(pwd|pwbd|differently abled|person with disability)\b", low)),
+        "pwd": detect_pwd(lines),
         "exec": exec_flag,
         "words": len(raw.split()),
         "seniority": cand_level(years, exec_flag),

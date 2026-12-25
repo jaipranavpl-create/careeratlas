@@ -2,7 +2,7 @@ from typing import Optional
 
 from .ats_engine import ats_check
 from .catalog import get_bundle, get_degrees_map
-from .matcher import eval_govt, eval_private, match_all_jobs
+from .matcher import match_all_jobs, score_govt, score_private
 from .nlp_parser import cand_level
 
 
@@ -26,7 +26,7 @@ def build_private_roadmap(profile: dict, role_title: Optional[str] = None) -> di
         "salary": role["sal"],
         "dept": role["dept"],
     }
-    ev = eval_private(profile, job_proxy)
+    ev = score_private(profile, job_proxy)
     detail = ev["sm"]["detail"]
     gaps = [d for d in detail if d["st"] == "miss"] + [d for d in detail if d["st"] == "partial"]
 
@@ -84,7 +84,7 @@ def build_private_roadmap(profile: dict, role_title: Optional[str] = None) -> di
     ladder_raw.sort(key=lambda r: (r["lv"], r["x"]))
     ladder = []
     for r in ladder_raw:
-        e = eval_private(profile, {
+        e = score_private(profile, {
             "id": "ladder", "title": r["t"], "level": r["lv"], "minExp": r["x"],
             "degrees": r["d"], "skills": r["s"], "salary": r["sal"], "dept": r["dept"],
         })
@@ -107,7 +107,7 @@ def build_private_roadmap(profile: dict, role_title: Optional[str] = None) -> di
 
 def build_govt_roadmap(profile: dict, govt_job: dict) -> dict:
     resources = get_bundle()["RESOURCES"]
-    ev = eval_govt(profile, govt_job)
+    ev = score_govt(profile, govt_job)
     miss = [d for d in ev["sm"]["detail"] if d["st"] != "have"]
     age_left = (ev["maxAge"] - int(profile["age"])) if ev["ageKnown"] else None
 
@@ -166,9 +166,11 @@ def build_govt_roadmap(profile: dict, govt_job: dict) -> dict:
 
 
 def _lpa_str(sal: list) -> str:
+    if not (sal[0] or sal[1]):
+        return "not disclosed"
     if sal[1] >= 100:
         return f"₹{sal[0] / 100:.1f}–{sal[1] / 100:.1f} Cr"
-    return f"₹{sal[0]}–{sal[1]} LPA"
+    return f"₹{sal[0]:g}–{sal[1]:g} LPA"
 
 
 def assistant_context(profile: dict, private_jobs: list[dict], govt_jobs: list[dict]) -> dict:
@@ -226,7 +228,7 @@ def generate_assistant_reply(
             "local-nlp",
         )
 
-    if re.search(r"gov|sarkari|upsc|ssc|bank|railway|psu|exam|ias", s):
+    if re.search(r"\bgov|sarkari|\bupsc\b|\bssc\b|\bbank|railway|\bpsus?\b|\bexams?\b|\bias\b", s):
         if not res["govOk"]:
             return (
                 "With your current profile I couldn't find eligible government recruitments. "
@@ -259,8 +261,9 @@ def generate_assistant_reply(
         ]
         return "Skills that would unlock the most jobs for you:\n" + "\n".join(lines), "local-nlp"
 
-    if re.search(r"ats|resume|cv|mistake|keyword", s):
-        target_role = top[0]["job"]["title"] if top else roles[0]["t"]
+    if re.search(r"\bats\b|resume|\bcv\b|mistake|keyword", s):
+        known = {r["t"] for r in roles}  # a recruiter's own job title has no keyword list
+        target_role = next((r["job"]["title"] for r in res["fit"] if r["job"]["title"] in known), roles[0]["t"])
         ats = ats_check(profile.get("resume_text", ""), target_role)
         bad = [c for c in ats["checks"] if c["ok"] is not True][:4]
         reply = f"Your ATS score is {ats['score']}%."

@@ -140,9 +140,11 @@ test("dashboard, roadmap and assistant visuals use real data and work by keyboar
   // readiness hero and insight figures match the API response
   await expect(page.locator(".dash-hero")).toBeVisible({ timeout: 20_000 });
   if (data.fit.length) await expect(page.locator(".dash-hero h2")).toContainText(data.fit[0].job.title);
-  await expect(page.locator(".insight").first()).toContainText(`How your ${data.fit.length.toLocaleString("en-IN")} fitting private roles score`);
+  // counted like the Matches page, which hides scores under 25% by default
+  const shown = data.fit.filter((r: { score: number }) => r.score >= 25).length;
+  await expect(page.locator(".insight").first()).toContainText(`How your ${shown.toLocaleString("en-IN")} private roles score`);
   const bars = await page.locator(".vbar .v").allTextContents();
-  expect(bars.map(Number).reduce((a, b) => a + b, 0)).toBe(data.fit.length);
+  expect(bars.map(Number).reduce((a, b) => a + b, 0)).toBe(shown);
   // a brand-new account has no applications: empty state, no invented pipeline
   await expect(page.locator(".insight").nth(2)).toContainText("No applications yet.");
 

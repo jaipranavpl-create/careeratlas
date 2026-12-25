@@ -191,6 +191,7 @@ def health():
         "database": {"ok": db_ok, "dialect": engine.dialect.name},
         "storage": config.STORAGE_BACKEND,
         "demoLogin": config.ENABLE_DEMO_LOGIN,
+        "apiDocs": config.ENABLE_API_DOCS,
         "recruiterSignup": config.ALLOW_RECRUITER_SIGNUP,
         "socialLogin": {p: oauth_service.enabled(p) for p in oauth_service.PROVIDERS},
         "emailConfigured": mailer.configured(),

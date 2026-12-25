@@ -1,8 +1,7 @@
-import re
 from typing import Optional
 
 from .catalog import PROF_DEGREES, get_bundle, get_degrees_map
-from .matcher import eval_govt, eval_private
+from .matcher import current_relaxation, eval_govt, eval_private, govt_conditions, score_govt, score_private
 
 DIRECTORY_CATEGORIES = [
     {"id": "all", "label": "All Qualifications"},
@@ -36,25 +35,6 @@ def _bucket_for_degree(deg_id: str, level: float) -> str:
     if level >= 4.0:
         return "pg"
     return "ug"
-
-
-def _govt_additional_quals(g: dict) -> list[str]:
-    text = g.get("qual", {}).get("text", "")
-    notes = []
-    if re.search(r"gate", text, re.IGNORECASE):
-        notes.append("Valid GATE score")
-    if re.search(r"ctet", text, re.IGNORECASE):
-        notes.append("CTET qualification")
-    if re.search(r"\b60%|\b65%|\b55%|\b50%", text):
-        pct = re.findall(r"\d{2}%", text)
-        notes.append(f"Minimum marks requirement ({', '.join(pct)})")
-    if re.search(r"pcm", text, re.IGNORECASE):
-        notes.append("PCM subjects at 12th level")
-    if g.get("needAll") and g.get("qual", {}).get("any"):
-        notes.append("Additional professional/teaching qualification required")
-    if re.search(r"defence|police|army|navy|air force|constable|sub-inspector|capf|cds|nda", f"{g.get('sector','')} {g.get('name','')}", re.IGNORECASE):
-        notes.append("Physical & medical fitness standards per official notification")
-    return notes
 
 
 def _govt_official_source(org: str) -> str:
@@ -101,11 +81,11 @@ def _govt_buckets(g: dict, deg_map: dict) -> list[str]:
 
 
 def _format_salary(sal: list) -> str:
-    if not sal or len(sal) < 2:
-        return "As per company norms"
+    if not sal or len(sal) < 2 or not (sal[0] or sal[1]):
+        return "Not disclosed"
     if sal[1] >= 100:
         return f"₹{sal[0] / 100:.1f}–{sal[1] / 100:.1f} Cr PA"
-    return f"₹{sal[0]}–{sal[1]} LPA"
+    return f"₹{sal[0]:g}–{sal[1]:g} LPA"
 
 
 def build_directory_entries(
@@ -122,10 +102,12 @@ def build_directory_entries(
     levels = bundle["LEVELS"]
     companies = bundle["COMPANIES"]
 
-    # Group private jobs by designation (title) to keep directory concise while preserving live openings count
+    # Group the catalogue's jobs by designation (title) to keep the directory concise. A recruiter's
+    # posting is always listed by itself: inside a group it would be invisible, and "Apply" would go
+    # to the catalogue record instead of the recruiter.
     grouped_priv: dict[str, dict] = {}
     for j in private_jobs:
-        title = j["title"]
+        title = j["id"] if j.get("custom") else j["title"]
         if title not in grouped_priv:
             co = companies.get(j["company"], {})
             grouped_priv[title] = {
@@ -159,11 +141,15 @@ def build_directory_entries(
         }
         degree_only_mode = True
 
+    rx = current_relaxation()  # admin-editable rule
+    sc_st = f"SC/ST +{rx['SC']}" if rx["SC"] == rx["ST"] else f"SC +{rx['SC']}, ST +{rx['ST']}"
+    relax_txt = f" (OBC +{rx['OBC']}, {sc_st}, PwBD +{rx['PwBD']})"
     entries: list[dict] = []
 
     if sector in ("all", "private"):
-        for title, grp in grouped_priv.items():
+        for grp in grouped_priv.values():
             j = grp["rep"]
+            title = j["title"]
             deg_ids = j.get("degrees", [])
             buckets = _private_buckets(deg_ids, deg_map)
             if category_bucket != "all" and category_bucket not in buckets:
@@ -180,7 +166,7 @@ def build_directory_entries(
             match_score = None
 
             if eval_prof is not None:
-                ev = eval_private(eval_prof, j)
+                ev = eval_private(eval_prof, j) if degree_only_mode else score_private(eval_prof, j)
                 match_score = ev["score"] if not degree_only_mode else None
                 if degree_only_mode:
                     if degree_id in deg_ids and min_exp == 0:
@@ -251,29 +237,24 @@ def build_directory_entries(
                     continue
 
             deg_names = [deg_map[d]["name"] for d in any_degs if d in deg_map] if any_degs else [qual.get("text", "Specified minimum qualification")]
-            add_quals = _govt_additional_quals(g)
+            add_quals = govt_conditions(g)
             age_arr = g.get("age", [18, 30])
-            age_txt = f"{age_arr[0]}–{age_arr[1]} years" + (" (no category relaxation)" if g.get("noRelax") else " (OBC +3, SC/ST +5, PwBD +10)")
+            age_txt = f"{age_arr[0]}–{age_arr[1]} years" + (" (no category relaxation)" if g.get("noRelax") else relax_txt)
 
             elig_status = "VERIFY"
             elig_reason = "Verify age, marks percentage, and official notification criteria."
             match_score = None
 
             if eval_prof is not None:
-                ev = eval_govt(eval_prof, g)
+                ev = eval_govt(eval_prof, g) if degree_only_mode else score_govt(eval_prof, g)
                 match_score = ev["score"] if not degree_only_mode else None
-                if not ev["qOk"] or not ev["ageOk"]:
-                    elig_status = "NOT ELIGIBLE"
-                    elig_reason = "; ".join(ev["reasons"])
-                elif not ev["ageKnown"]:
-                    elig_status = "VERIFY"
-                    elig_reason = f"Qualification matches ({qual.get('text')}); enter age/DOB to confirm {age_arr[0]}–{ev['maxAge']} limit."
-                elif add_quals:
-                    elig_status = "CONDITIONAL"
-                    elig_reason = f"Meets base qualification & age; subject to: {'; '.join(add_quals)}."
-                else:
-                    elig_status = "DIRECT"
-                    elig_reason = f"Meets qualification and age ({eval_prof['age']} within {age_arr[0]}–{ev['maxAge']})."
+                elig_status = ev["status"]
+                elig_reason = {
+                    "NOT ELIGIBLE": "; ".join(ev["reasons"]),
+                    "VERIFY": f"Qualification matches ({qual.get('text')}); enter age/DOB to confirm {age_arr[0]}–{ev['maxAge']} limit.",
+                    "CONDITIONAL": f"Meets base qualification & age; subject to: {'; '.join(ev['conditions'])}.",
+                    "DIRECT": f"Meets qualification and age ({eval_prof['age']} within {age_arr[0]}–{ev['maxAge']}).",
+                }[elig_status]
 
             entries.append({
                 "id": g["id"],

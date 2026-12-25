@@ -42,29 +42,25 @@ function appStatusText(jobId, kind) {
   if (!a) return `<span class="muted">${kind === "govt" ? "Not tracked" : "Not applied"}</span>`;
   return `<span class="badge accent">${esc(a.status)}</span>`;
 }
-function degreeNames(ids, n = 2) {
-  const names = (ids || []).map(d => (DEG[d] || { name: d }).name);
+function degreeNames(ids, n = 2, studying = []) {
+  const names = (ids || []).map(d => (DEG[d] || { name: d }).name + ((studying || []).includes(d) ? " (studying)" : ""));
   if (!names.length) return "Any relevant qualification";
   return esc(names.slice(0, n).join(", ")) + (names.length > n ? ` +${names.length - n} more` : "");
 }
 
 // ------------------------------------------------------------- DATA LOADERS --
+const matchesKey = () => JSON.stringify([S.profile.skills, S.profile.degrees, S.profile.pursuing, S.profile.years, S.profile.age, S.profile.category, S.profile.pwd, S.govt.length, allPrivate().length]);
 async function ensureMatches() {
   if (!API_STATE.online || !S.profile || !getToken()) return;
-  const key = JSON.stringify([S.profile.skills, S.profile.degrees, S.profile.years, S.profile.age, S.profile.category, S.profile.pwd, S.govt.length, allPrivate().length]);
+  const key = matchesKey();
   if (API_STATE.matches && API_STATE.matchesKey === key) return;
-  if (API_STATE.loading.has("matches")) return;
-  API_STATE.loading.add("matches");
-  try {
-    const res = await apiFetch("/api/matches");
+  await loadInto("matches", key, () => apiFetch("/api/matches"), res => {
+    if (!S.profile || matchesKey() !== key) return; // the profile was edited meanwhile: ask again
     API_STATE.matches = res;
     if (res.profile) S.profile = res.profile;
     // key the cache on the profile actually in use (the server may return a normalised one)
-    API_STATE.matchesKey = JSON.stringify([S.profile.skills, S.profile.degrees, S.profile.years, S.profile.age, S.profile.category, S.profile.pwd, S.govt.length, allPrivate().length]);
-    markFresh();
-    render();
-  } catch {}
-  finally { API_STATE.loading.delete("matches"); }
+    API_STATE.matchesKey = matchesKey();
+  });
 }
 
 async function ensureDirectory() {
@@ -72,37 +68,33 @@ async function ensureDirectory() {
   const d = UI.dir;
   const key = JSON.stringify([d.category, d.degreeId, d.sector, d.q, S.profile ? S.profile.skills : [], S.profile ? S.profile.degrees : [], S.profile ? S.profile.age : null, S.govt.length, allPrivate().length]);
   if (API_STATE.directory && API_STATE.directoryKey === key) return;
-  if (API_STATE.loading.has("directory")) return;
-  API_STATE.loading.add("directory");
-  API_STATE.directoryError = "";
-  try {
-    const params = new URLSearchParams({ category: d.category, degree_id: d.degreeId, sector: d.sector, q: d.q });
-    const res = await apiFetch("/api/directory?" + params.toString());
+  const params = new URLSearchParams({ category: d.category, degree_id: d.degreeId, sector: d.sector, q: d.q });
+  await loadInto("directory", key, () => apiFetch("/api/directory?" + params.toString()), res => {
     API_STATE.directory = res;
     API_STATE.directoryKey = key;
-    markFresh();
-    render();
-  } catch (e) {
-    API_STATE.directoryError = e.message || "Could not load the career directory.";
-    render();
-  }
-  finally { API_STATE.loading.delete("directory"); }
+  });
 }
+
+// The role the ATS report is scored against, the same on every page: the one picked on the Resume
+// page, otherwise the best match that has a keyword list. "" while the matches are still loading.
+function atsTargetRole() {
+  if (UI.atsRole) return UI.atsRole;
+  const R = API_STATE.matches;
+  if (!R) return API_STATE.online && !API_STATE.errors.matches ? "" : ROLES[0].t;
+  const best = R.fit.concat(R.stretch).find(r => ROLES.some(x => x.t === r.job.title));
+  return best ? best.job.title : ROLES[0].t;
+}
+// The loaded report, only if it belongs to this text and role
+const atsFor = (text, role) => role && API_STATE.ats && API_STATE.atsKey === text + "||" + role ? API_STATE.ats : null;
 
 async function ensureAts(text, role) {
   if (!API_STATE.online || !text) return;
   const key = text + "||" + (role || "");
   if (API_STATE.ats && API_STATE.atsKey === key) return;
-  if (API_STATE.loading.has("ats")) return;
-  API_STATE.loading.add("ats");
-  try {
-    const res = await apiFetch("/api/ats/check", { method: "POST", json: { text, role } });
+  await loadInto("ats", key, () => apiFetch("/api/ats/check", { method: "POST", json: { text, role } }), res => {
     API_STATE.ats = res;
     API_STATE.atsKey = key;
-    markFresh();
-    render();
-  } catch {}
-  finally { API_STATE.loading.delete("ats"); }
+  });
 }
 
 function needProfileCard(title = "Upload a resume to personalise this page") {
@@ -134,9 +126,10 @@ function pOverview() {
   }
   ensureMatches();
   const R = API_STATE.matches;
-  const topRole = R && R.fit[0] ? R.fit[0].job.title : ROLES[0].t;
-  ensureAts(S.text, topRole);
-  const atsScore = API_STATE.ats ? API_STATE.ats.score : null;
+  const atsRole = atsTargetRole();
+  if (atsRole) ensureAts(S.text, atsRole);
+  const atsReport = atsFor(S.text, atsRole);
+  const atsScore = atsReport ? atsReport.score : null;
   const comp = profileCompletion(S.profile);
 
   const missingSet = new Set();
@@ -151,11 +144,11 @@ function pOverview() {
     ${R ? `
     <div class="grid g4" style="margin-bottom:18px" data-stagger>
       ${statTile("Profile completion", "user-check", comp, comp >= 80 ? "Looking complete" : "Add details in Profile", { suffix: "%", bar: comp, feature: true })}
-      ${statTile("ATS score", "file-check", atsScore !== null ? atsScore : "…", atsScore === null ? "Checking your resume…" : atsScore >= 80 ? "ATS ready" : "Review ATS suggestions", atsScore !== null ? { suffix: "%" } : {})}
-      ${statTile("Private roles that fit", "building-2", R.fit.length, `${fmtNum(R.stretch.length)} next-level stretch roles`)}
-      ${statTile("Eligible government jobs", "landmark", R.govOk.length, "Checked for qualification & age")}
+      ${statTile("ATS score", "file-check", atsScore !== null ? atsScore : API_STATE.errors.ats ? "—" : "…", atsScore === null ? (API_STATE.errors.ats ? "Not available right now" : "Checking your resume…") : `${atsScore >= 80 ? "ATS ready" : "Review suggestions"} · for ${esc(atsRole)}`, atsScore !== null ? { suffix: "%" } : {})}
+      ${statTile("Private roles that fit", "building-2", shownMatches(R.fit).length, `${fmtNum(shownMatches(R.stretch).length)} next-level stretch roles`)}
+      ${statTile("Eligible government jobs", "landmark", R.govOk.length, (n => n ? `${n} also need an exam score, marks or fitness` : "Checked for qualification & age")(R.govOk.filter(r => r.status === "CONDITIONAL").length))}
     </div>
-    ${dashInsights(R)}` : `<div style="margin-bottom:18px">${loadingBlock("Computing your matches…", "tiles", 4)}</div>`}
+    ${dashInsights(R)}` : `<div style="margin-bottom:18px">${loadError("matches", "your matches") || loadingBlock("Computing your matches…", "tiles", 4)}</div>`}
     ${dashQualPath()}
 
     <div class="grid g2" style="margin-bottom:18px" data-stagger>
@@ -165,14 +158,14 @@ function pOverview() {
       </div>
       <div class="card">
         <div class="card-header"><h3 class="card-title">Priority skills to add · ${missingSet.size}</h3><button class="btn ghost sm" onclick="go('skills')">Skill gap report</button></div>
-        <div class="chips">${[...missingSet].slice(0, 14).map(s => `<span class="chip miss">✕ ${esc(s)}</span>`).join("") || `<span class="small muted">${R ? "Strong coverage across your top matches." : "Waiting for matches…"}</span>`}</div>
+        <div class="chips">${[...missingSet].slice(0, 14).map(s => `<span class="chip miss">✕ ${esc(s)}</span>`).join("") || `<span class="small muted">${R ? "Strong coverage across your top matches." : API_STATE.errors.matches ? "Not available right now." : "Waiting for matches…"}</span>`}</div>
       </div>
     </div>
 
     <div class="grid g2" data-stagger>
       <div class="card">
         <div class="card-header"><h3 class="card-title">Recommended for you</h3><button class="btn ghost sm" onclick="go('matches')">All matches</button></div>
-        ${!R ? skeleton("list", 3) : `
+        ${!R ? (API_STATE.errors.matches ? `<p class="small muted">Not available right now.</p>` : skeleton("list", 3)) : `
           <div class="preview-list">
             ${R.fit.slice(0, 4).map(r => `
               <div class="preview-row">
@@ -222,10 +215,10 @@ function pProfile() {
         </div>
         <div class="row">
           <div class="field"><label for="pf_phone">Phone</label><input id="pf_phone" value="${esc(p.phone)}" onchange="updateProfileField('phone',this.value)"></div>
-          <div class="field"><label for="pf_years">Experience (years)</label><input id="pf_years" type="number" step="0.5" min="0" value="${p.years}" onchange="updateProfileField('years',+this.value||0)"></div>
+          <div class="field"><label for="pf_years">Experience (years)</label><input id="pf_years" type="number" step="any" min="0" max="60" value="${p.years}" onchange="updateProfileField('years',+this.value||0)"></div>
         </div>
         <div class="row">
-          <div class="field"><label for="pf_age">Age</label><input id="pf_age" type="number" min="14" max="75" value="${p.age ?? ""}" placeholder="For govt eligibility" onchange="updateProfileField('age',this.value===''?null:+this.value)"></div>
+          <div class="field"><label for="pf_age">Age</label><input id="pf_age" type="number" min="14" max="80" value="${p.age ?? ""}" placeholder="For govt eligibility" onchange="updateProfileField('age',this.value===''?null:+this.value)"></div>
           <div class="field"><label for="pf_cat">Reservation category</label>
             <select id="pf_cat" onchange="updateProfileField('category',this.value)">
               ${["General", "EWS", "OBC", "SC", "ST"].map(c => `<option ${c === p.category ? "selected" : ""}>${c}</option>`).join("")}
@@ -246,12 +239,13 @@ function pProfile() {
         <div class="field">
           <label for="pf_deg">Degrees & qualifications</label>
           <div class="chips" style="margin-bottom:10px">
-            ${p.degrees.map(d => `<span class="chip brand">${esc((DEG[d] || { name: d }).name)} <button class="chip-rm" aria-label="Remove ${esc((DEG[d] || { name: d }).name)}" onclick="rmDeg('${jsq(d)}')">×</button></span>`).join("") || `<span class="small muted">None detected</span>`}
+            ${p.degrees.map(d => `<span class="chip brand">${esc((DEG[d] || { name: d }).name)} <button class="link-btn" aria-label="${esc((DEG[d] || { name: d }).name)}: ${isStudying(d) ? "studying, change to finished" : "finished, change to studying"}" onclick="toggleStudying('${jsq(d)}')">${isStudying(d) ? "studying" : "finished"}</button> <button class="chip-rm" aria-label="Remove ${esc((DEG[d] || { name: d }).name)}" onclick="rmDeg('${jsq(d)}')">×</button></span>`).join("") || `<span class="small muted">None detected</span>`}
           </div>
           <select id="pf_deg" onchange="addDeg(this.value);this.value=''">
             <option value="">+ Add a degree or qualification…</option>
             ${allDegrees().map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}
           </select>
+          ${p.degrees.length ? `<span class="hint">Click “finished” or “studying” to change it. A course you are still studying does not count for posts that need the finished qualification.</span>` : ""}
         </div>
         <div class="field" style="margin-top:18px">
           <label for="pf_skill">Skills · ${p.skills.length}</label>
@@ -357,6 +351,7 @@ async function setAiConsent(on, el) {
 
 async function updateProfileField(field, val) {
   if (!S.profile) return;
+  const previous = S.profile[field];
   S.profile[field] = val;
   invalidateCaches();
   saveState();
@@ -364,9 +359,15 @@ async function updateProfileField(field, val) {
     try {
       const res = await apiFetch("/api/profile", { method: "PUT", json: { [field]: val } });
       S.profile = res.profile;
+      invalidateCaches();
       saveState();
       toast("Profile updated");
-    } catch (e) { toast(e.message || "Update failed"); }
+    } catch (e) {
+      if (S.profile) { S.profile[field] = previous; invalidateCaches(); saveState(); } // not saved: do not show it
+      const el = document.activeElement;
+      if (el && /^pf_/.test(el.id)) el.blur(); // render() keeps the text of a focused field
+      toast(e.message || "Update failed", "error");
+    }
   }
   render();
 }
@@ -385,6 +386,12 @@ function addDeg(id) {
   if (!id || !S.profile || S.profile.degrees.includes(id)) return;
   updateProfileField("degrees", S.profile.degrees.concat([id]));
 }
+const isStudying = id => !!S.profile && (S.profile.pursuing || []).includes(id);
+function toggleStudying(id) {
+  if (!S.profile) return;
+  const now = S.profile.pursuing || [];
+  updateProfileField("pursuing", isStudying(id) ? now.filter(d => d !== id) : now.concat([id]));
+}
 function rmDeg(id) {
   if (!S.profile) return;
   updateProfileField("degrees", S.profile.degrees.filter(d => d !== id));
@@ -402,7 +409,7 @@ function parsedSummary() {
       <div class="job-facts" style="margin-top:0">
         ${fact("user-round", "Name", esc(p.name || "Not detected"))}
         ${fact("briefcase", "Experience", `${fmtNum(p.years)} yrs · ${esc(LEVELS[candLevel(p)])}`)}
-        ${fact("graduation-cap", "Qualifications", degreeNames(p.degrees, 2))}
+        ${fact("graduation-cap", "Qualifications", degreeNames(p.degrees, 2, p.pursuing))}
         ${fact("calendar", "Age", p.age ? esc(p.age) : `<span class="muted">Not found — add in Profile</span>`)}
         ${fact("users", "Category", esc(p.category || "General"))}
         ${fact("text", "Resume length", `${fmtNum(p.words || 0)} words`)}
@@ -451,7 +458,10 @@ async function handleResumeFile(file) {
   if (!file) return;
   if ($("#fileLabel")) $("#fileLabel").textContent = file.name;
   if (!S.user && API_STATE.online && !demoEnabled()) { openAuthModal("register"); toast("Create a free account to save and analyse your resume"); return; }
-  if (!S.user && API_STATE.online) await demoLogin("candidate", "analyze");
+  if (!S.user && API_STATE.online) {
+    await demoLogin("candidate", "analyze");
+    if (!S.user) return; // demoLogin has shown the reason
+  }
   try {
     toast("Parsing " + file.name + "…");
     const fd = new FormData();
@@ -462,24 +472,37 @@ async function handleResumeFile(file) {
     S.chat = [];
     invalidateCaches();
     saveState();
-    toast("Resume uploaded and parsed");
+    toast("Resume uploaded and parsed." + keptNote(res), "success");
     await ensureMatches();
     render();
   } catch (e) {
-    toast(e.message || "Could not parse uploaded file");
+    toast(e.message || "Could not parse uploaded file", "error");
+    const input = $("#resumeFile"); // let the same file be chosen again
+    if (input) input.value = "";
+    if ($("#fileLabel")) $("#fileLabel").textContent = "";
   }
+}
+
+// Corrections made on the Profile page survive a new upload: say which, so an old one is noticed
+function keptNote(res) {
+  const kept = res.keptEdits || [];
+  return kept.length ? ` We kept your own entries for: ${kept.join(", ")}. Change them in Profile.` : "";
 }
 
 async function loadSample(key, run) {
   try {
     if (!S.user && API_STATE.online && !demoEnabled()) { openAuthModal("register"); return; }
     if (!S.user && API_STATE.online) {
-      const auth = await apiFetch("/api/auth/demo-login", { method: "POST", json: { role: "candidate" } });
-      setToken(auth.access_token);
-      S.user = auth.user;
-      S.role = "candidate";
+      await startSession(await apiFetch("/api/auth/demo-login", { method: "POST", json: { role: "candidate" } }));
     }
-    const res = await apiFetch(`/api/resumes/sample/${key}`, { method: "POST" });
+    const load = q => apiFetch(`/api/resumes/sample/${key}${q}`, { method: "POST" });
+    let res;
+    try { res = await load(""); }
+    catch (e) {
+      if (e.status !== 409) throw e; // 409: this account already has a real resume
+      if (!confirm("Replace your resume with this sample?\n\nYour saved resume text, skills, qualifications and everything you corrected in Profile will be lost.")) return;
+      res = await load("?replace=true");
+    }
     S.text = res.text;
     S.profile = res.profile;
     S.chat = [];
@@ -499,10 +522,7 @@ async function submitResumeText() {
   if (!S.user && API_STATE.online && !demoEnabled()) { openAuthModal("register"); toast("Create a free account to save and analyse your resume"); return; }
   try {
     if (!S.user && API_STATE.online) {
-      const auth = await apiFetch("/api/auth/demo-login", { method: "POST", json: { role: "candidate" } });
-      setToken(auth.access_token);
-      S.user = auth.user;
-      S.role = "candidate";
+      await startSession(await apiFetch("/api/auth/demo-login", { method: "POST", json: { role: "candidate" } }));
     }
     const res = await apiFetch("/api/resumes/analyze", { method: "POST", json: { text } });
     S.text = res.text;
@@ -510,18 +530,20 @@ async function submitResumeText() {
     S.chat = [];
     invalidateCaches();
     saveState();
-    toast("Resume analysed successfully");
+    toast("Resume analysed successfully." + keptNote(res), "success");
     go("matches");
   } catch (e) {
-    toast(e.message || "Analysis failed");
+    toast(e.message || "Analysis failed", "error");
   }
 }
 
 function renderAtsSection() {
   const roleTitles = [...new Set(ROLES.map(r => r.t))];
-  if (!UI.atsRole) UI.atsRole = roleTitles[0];
-  ensureAts(S.text, UI.atsRole);
-  const A = API_STATE.ats;
+  ensureMatches(); // the best match is the default target role
+  const role = atsTargetRole();
+  if (role) ensureAts(S.text, role);
+  const A = atsFor(S.text, role);
+  if (!A && API_STATE.errors.ats) return loadError("ats", "the ATS report");
   if (!A) return `<div class="card">${loadingBlock("Running ATS compatibility analysis…", "list", 2)}</div>`;
   const imp = A.improved || { changes: [] };
   return `
@@ -530,7 +552,8 @@ function renderAtsSection() {
         <div><span class="eyebrow-text">ATS checker</span><h3 style="font-size:20px;margin-top:6px">ATS compatibility & mistake report</h3><p class="small muted" style="margin:0">Formatting, action verbs, quantified impact, spelling and role keywords.</p></div>
         <div class="field" style="min-width:240px;margin:0">
           <label for="atsRole">Target role</label>
-          <select id="atsRole" onchange="UI.atsRole=this.value;render()">${roleTitles.map(t => `<option ${t === UI.atsRole ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+          <select id="atsRole" onchange="UI.atsRole=this.value;render()">${roleTitles.map(t => `<option ${t === role ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+          ${UI.atsRole ? "" : `<span class="hint">Your best match. Pick the job you are applying for.</span>`}
         </div>
       </div>
       <div class="split ats">
@@ -564,17 +587,18 @@ function renderAtsSection() {
 
 async function applyAtsFixes() {
   try {
-    const res = await apiFetch("/api/ats/apply-fixes", { method: "POST", json: { text: S.text, role: UI.atsRole } });
+    const role = UI.atsRole = atsTargetRole(); // keep comparing with the same role after the text changes
+    const res = await apiFetch("/api/ats/apply-fixes", { method: "POST", json: { text: S.text, role } });
     S.text = res.text;
     S.profile = res.profile;
     invalidateCaches();
     API_STATE.ats = res.ats;
-    API_STATE.atsKey = S.text + "||" + UI.atsRole;
+    API_STATE.atsKey = S.text + "||" + role;
     saveState();
     markFresh();
     toast(`Applied ${res.changes.length} improvements`);
     render();
-  } catch (e) { toast(e.message || "Could not apply fixes"); }
+  } catch (e) { toast(e.message || "Could not apply fixes", "error"); }
 }
 
 // ------------------------------------------------------------- JOB CARDS -----
@@ -589,7 +613,7 @@ function privateJobCard(j, opts = {}) {
       <div style="min-width:0">
         <div class="job-tags" style="margin-bottom:8px">
           ${recordTag("private", j)}
-          ${r ? `<span class="badge ${opts.stretch ? "conditional" : "direct"}"><span class="dot"></span>${opts.stretch ? "Next level" : "Good fit"}</span>` : ""}
+          ${r ? `<span class="badge ${opts.stretch || r.score < 60 ? "conditional" : "direct"}"><span class="dot"></span>${opts.stretch ? "Next level" : r.score < 60 ? "Partial fit" : "Good fit"}</span>` : ""}
           <span class="badge info">${esc(LEVELS[j.level])}</span>
         </div>
         <h3>${esc(j.title)}</h3>
@@ -617,7 +641,7 @@ function privateJobCard(j, opts = {}) {
         <div class="job-actions">
           <button class="btn sm" ${a ? "disabled" : ""} onclick="applyJob('private','${jsq(j.id)}',${r ? r.score : 0})">${a ? "Applied" : "Apply"}</button>
           ${r ? `<button class="btn ghost sm" aria-expanded="false" onclick="const c=this.closest('.job-card');c.classList.toggle('open');this.setAttribute('aria-expanded',c.classList.contains('open'))">Details</button>
-          <button class="btn soft sm" onclick="UI.roadRole='${jsq(j.title)}';UI.roadTab='private';go('roadmap')">Roadmap</button>` : ""}
+          ${ROLES.some(x => x.t === j.title) ? `<button class="btn soft sm" onclick="UI.roadRole='${jsq(j.title)}';UI.roadTab='private';go('roadmap')">Roadmap</button>` : ""}` : ""}
         </div>
       </div>
     </article>`;
@@ -637,7 +661,7 @@ function scoreBreakdown(r) {
 
 function govtJobCard(g, ev, opts = {}) {
   const a = appFor(g.id);
-  const st = !ev ? "VERIFY" : !ev.eligible ? "NOT ELIGIBLE" : !ev.ageKnown ? "VERIFY" : "DIRECT";
+  const st = ev ? ev.status : "VERIFY"; // decided by the server, so every page says the same
   const maxAge = ev ? ev.maxAge : g.age[1];
   return `
     <article class="job-card">
@@ -656,6 +680,7 @@ function govtJobCard(g, ev, opts = {}) {
           ${fact("landmark", "Official source", esc(govtOfficialSource(g.org)))}
           ${fact("activity", "Your status", appStatusText(g.id, "govt"))}
         </div>
+        ${ev && ev.eligible && (ev.conditions || []).length ? `<div class="notice" style="margin-bottom:10px">${icon("info")}<span>You meet the degree${ev.ageKnown ? " and age" : ""} rule. Also needed: ${esc(ev.conditions.join("; "))}.</span></div>` : ""}
         ${ev && !ev.eligible && ev.reasons ? `<div class="small" style="color:var(--danger)">${ev.reasons.map(esc).join("; ")}</div>` : ""}
         ${ev && ev.sm ? `<div class="job-details">${chipsFor(ev.sm.detail)}</div>` : ""}
       </div>
@@ -676,7 +701,7 @@ function pMatches() {
   if (!S.profile) return head + needProfileCard();
   ensureMatches();
   const R = API_STATE.matches;
-  if (!R) return head + loadingBlock("Computing semantic and eligibility matches…", "list", 4);
+  if (!R) return head + (loadError("matches", "your matches") || loadingBlock("Computing semantic and eligibility matches…", "list", 4));
 
   const f = UI.matchFilter;
   const filt = list => list.filter(r => {
@@ -700,7 +725,7 @@ function pMatches() {
       </div>
       <div class="job-list" data-stagger>
         ${list.slice(0, UI.matchTab === "private" ? UI.matchLimit : 25).map(r => privateJobCard(r.job, { match: r, stretch: UI.matchTab === "stretch" })).join("") ||
-          emptyBlock(UI.matchTab === "private" ? "No matches under these filters" : "No stretch roles right now", UI.matchTab === "private" ? "Try lowering the minimum score or clearing the search." : "Your current seniority already covers the roles in this catalogue.", "search-x")}
+          emptyBlock((UI.matchTab === "private" ? R.fit : R.stretch).length ? "No matches under these filters" : UI.matchTab === "private" ? "No matching roles yet" : "No stretch roles right now", (UI.matchTab === "private" ? R.fit : R.stretch).length ? "Try lowering the minimum score or clearing the search." : UI.matchTab === "private" ? "Add more skills and qualifications in Profile to widen your matches." : "Your current seniority already covers the roles in this catalogue.", "search-x")}
       </div>
       ${UI.matchTab === "private" && fit.length > UI.matchLimit ? `<div style="text-align:center;margin-top:16px"><button class="btn ghost" onclick="UI.matchLimit+=20;render()">Load more · ${fit.length - UI.matchLimit} left</button></div>` : ""}
     `;
@@ -719,7 +744,7 @@ function pMatches() {
   }
 
   return `
-    ${pageHeader("My jobs", "Your matches", `Matched against ${S.profile.skills.length} skills and ${fmtNum(S.profile.years)} yrs experience · engine: ${esc(R.engine)}`)}
+    ${pageHeader("My jobs", "Your matches", `Matched against ${S.profile.skills.length} skills and ${fmtNum(S.profile.years)} yrs experience`)}
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="${UI.matchTab === "private"}" class="${UI.matchTab === "private" ? "on" : ""}" onclick="UI.matchTab='private';render()">${icon("building-2")} Private · ${fit.length}</button>
       <button role="tab" aria-selected="${UI.matchTab === "govt"}" class="${UI.matchTab === "govt" ? "on" : ""}" onclick="UI.matchTab='govt';render()">${icon("landmark")} Government · ${R.govOk.length}</button>
@@ -738,7 +763,10 @@ async function applyJob(kind, jobId, score) {
     saveState();
     toast(kind === "govt" ? "Added to your tracker" : "Application recorded in your tracker");
     render();
-  } catch (e) { toast(e.message || "Could not apply"); }
+  } catch (e) {
+    toast(e.message || "Could not apply", "error");
+    if (e.status === 400 && !S.profile) go("analyze"); // a recruiter needs a profile to look at
+  }
 }
 
 // ------------------------------------------------------------- DIRECTORY -----
@@ -787,8 +815,8 @@ function pDirectory() {
       ${d.category !== "all" || d.degreeId || d.sector !== "all" || d.q ? `<button class="btn text sm" onclick="UI.dir={category:'all',degreeId:'',sector:'all',q:'',limit:30};render()">${icon("rotate-ccw")} Reset</button>` : ""}
     </div>
 
-    ${API_STATE.directoryError && !res ? `<div class="card empty-state error-state"><div class="empty-icon">${icon("alert-triangle", "icon-lg")}</div><h3>Couldn't load the directory</h3><p class="small">${esc(API_STATE.directoryError)}</p><button class="btn" onclick="API_STATE.directoryError='';render()">Retry</button></div>` :
-    !res || API_STATE.loading.has("directory") && !res ? loadingBlock("Loading career pathways…", "list", 3) : `
+    ${API_STATE.errors.directory ? loadError("directory", "the directory") :
+    !res ? loadingBlock("Loading career pathways…", "list", 3) : `
       <div class="row" style="justify-content:space-between;margin-bottom:12px">
         <span class="small muted">Showing ${fmtNum(Math.min(items.length, d.limit))} of ${fmtNum(items.length)} pathways · ${fmtNum(privN)} private · ${fmtNum(govN)} government</span>
         <span class="tiny muted">${res.hasProfile ? "Eligibility checked against your profile" : "Sign in with a resume for personal eligibility"}</span>
@@ -888,7 +916,7 @@ function pGovernmentJobs() {
       <select id="gv_sec" class="input" aria-label="Sector" onchange="UI.govFilter.sector=this.value;render()"><option value="">All sectors</option>${sectors.map(s => `<option ${s === f.sector ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
       ${S.profile ? `<label class="small row" style="gap:8px;padding:0 8px" for="gv_el"><input id="gv_el" type="checkbox" ${f.onlyEligible ? "checked" : ""} onchange="UI.govFilter.onlyEligible=this.checked;render()"> Eligible only</label>` : ""}
     </div>
-    ${S.profile && !API_STATE.matches ? `<p class="small muted">${icon("loader")} Checking eligibility against your profile…</p>` : ""}
+    ${S.profile && !API_STATE.matches ? (loadError("matches", "your eligibility") || `<p class="small muted">${icon("loader")} Checking eligibility against your profile…</p>`) : ""}
     <div class="job-list" data-stagger>
       ${list.map(g => govtJobCard(g, evalMap[g.id], { prep: !!(S.profile && evalMap[g.id] && evalMap[g.id].eligible) })).join("") || emptyBlock("No pathways match these filters", "Try another sector or clear the search.", "search-x")}
     </div>
@@ -953,7 +981,7 @@ function pSkillGaps() {
   if (!S.profile) return head + needProfileCard();
   ensureMatches();
   const R = API_STATE.matches;
-  if (!R) return head + loadingBlock("Analysing skill gaps…", "list", 3);
+  if (!R) return head + (loadError("matches", "your skill gaps") || loadingBlock("Analysing skill gaps…", "list", 3));
 
   const counts = {};
   R.fit.slice(0, 10).concat(R.stretch.slice(0, 6)).forEach(r => {
@@ -995,33 +1023,23 @@ function pSkillGaps() {
 // ------------------------------------------------------------- ROADMAP -------
 async function ensureRoadmaps() {
   if (!API_STATE.online || !S.profile || !getToken()) return;
+  const skills = "||" + S.profile.skills.join(",");
   if (UI.roadTab === "private") {
-    const role = UI.roadRole || (API_STATE.matches?.fit[0]?.job.title) || ROLES[0].t;
-    const key = role + "||" + S.profile.skills.join(",");
-    if (API_STATE.roadmapPriv && API_STATE.roadmapPrivKey === key) return;
-    if (API_STATE.loading.has("rm_priv")) return;
-    API_STATE.loading.add("rm_priv");
-    try {
-      API_STATE.roadmapPriv = await apiFetch("/api/roadmap/private?role=" + encodeURIComponent(role));
+    const role = UI.roadRole;
+    const key = role + skills;
+    if (!role || (API_STATE.roadmapPriv && API_STATE.roadmapPrivKey === key)) return;
+    await loadInto("rm_priv", key, () => apiFetch("/api/roadmap/private?role=" + encodeURIComponent(role)), res => {
+      API_STATE.roadmapPriv = res;
       API_STATE.roadmapPrivKey = key;
-      markFresh();
-      render();
-    } catch {}
-    finally { API_STATE.loading.delete("rm_priv"); }
+    });
   } else {
-    const gid = UI.roadGovt || (API_STATE.matches?.govOk[0]?.g.id) || (S.govt[0]?.id || "");
-    if (!gid) return;
-    const key = gid + "||" + S.profile.skills.join(",");
-    if (API_STATE.roadmapGov && API_STATE.roadmapGovKey === key) return;
-    if (API_STATE.loading.has("rm_gov")) return;
-    API_STATE.loading.add("rm_gov");
-    try {
-      API_STATE.roadmapGov = await apiFetch("/api/roadmap/govt?govt_id=" + encodeURIComponent(gid));
+    const gid = UI.roadGovt;
+    const key = gid + skills;
+    if (!gid || (API_STATE.roadmapGov && API_STATE.roadmapGovKey === key)) return;
+    await loadInto("rm_gov", key, () => apiFetch("/api/roadmap/govt?govt_id=" + encodeURIComponent(gid)), res => {
+      API_STATE.roadmapGov = res;
       API_STATE.roadmapGovKey = key;
-      markFresh();
-      render();
-    } catch {}
-    finally { API_STATE.loading.delete("rm_gov"); }
+    });
   }
 }
 
@@ -1069,9 +1087,11 @@ function pRoadmap() {
   if (!S.profile) return headOnly + needProfileCard();
   ensureMatches();
   const roleTitles = [...new Set(ROLES.map(r => r.t))];
-  if (!UI.roadRole) UI.roadRole = API_STATE.matches?.fit[0]?.job.title || roleTitles[0];
   const eligGov = API_STATE.matches ? API_STATE.matches.govOk.map(x => x.g) : S.govt;
-  if (!UI.roadGovt && eligGov.length) UI.roadGovt = eligGov[0].id;
+  if (API_STATE.matches || API_STATE.errors.matches) { // the defaults come from the matches: wait for them
+    if (!UI.roadRole) UI.roadRole = API_STATE.matches?.fit.map(r => r.job.title).find(t => roleTitles.includes(t)) || roleTitles[0];
+    if (!eligGov.some(g => g.id === UI.roadGovt)) UI.roadGovt = eligGov.length ? eligGov[0].id : "";
+  }
   ensureRoadmaps();
 
   const header = `
@@ -1088,6 +1108,8 @@ function pRoadmap() {
     </div>
   `;
 
+  const failed = UI.roadTab === "private" ? loadError("rm_priv", "your roadmap") : loadError("rm_gov", "your exam roadmap");
+  if (failed) return header + failed;
   if (UI.roadTab === "private") {
     const rm = API_STATE.roadmapPriv;
     if (!rm) return header + loadingBlock("Generating your career roadmap…", "list", 3);
@@ -1126,6 +1148,7 @@ function pRoadmap() {
     `;
   }
 
+  if (API_STATE.matches && !eligGov.length) return header + emptyBlock("No eligible government exams yet", "Check your age, category and qualifications in Profile. An exam plan appears once your profile meets a recruitment's rules.", "landmark", `<button class="btn" onclick="go('profile')">Open profile</button>`);
   const grm = API_STATE.roadmapGov;
   if (!grm) return header + loadingBlock("Generating your exam roadmap…", "list", 3);
   return header + `
@@ -1170,7 +1193,7 @@ function dashHero(R, comp, atsScore) {
     <div style="min-width:0">
       <span class="dh-kicker">Career readiness</span>
       <h2>${top ? `Your strongest match is <em style="color:var(--lime)">${esc(top.job.title)}</em> at ${top.score}%.` : "Add more skills to unlock role matches."}</h2>
-      <p>${top ? `Based on ${fmtNum(R.fit.length)} matching private role records and ${fmtNum(R.govOk.length)} government pathways your profile currently meets. Job records are samples — confirm vacancies with the employer.` : "Your matches update automatically when your profile changes."}</p>
+      <p>${top ? `Based on ${fmtNum(shownMatches(R.fit).length)} matching private role records and ${fmtNum(R.govOk.length)} government pathways your profile currently meets. Job records are samples — confirm vacancies with the employer.` : "Your matches update automatically when your profile changes."}</p>
       <div class="rings-legend">${rows.map(r => `<span><i style="background:${r[1]}"></i>${esc(r[2])}<b>${r[3] === null ? "—" : r[3] + "%"}</b></span>`).join("")}</div>
     </div>
     <div class="dh-cta"><button class="btn lime" onclick="UI.matchTab='private';go('matches')">${icon("sparkles")} View matches</button></div>
@@ -1179,7 +1202,7 @@ function dashHero(R, comp, atsScore) {
 function dashInsights(R) {
   if (!R) return "";
   const bands = [["90+", 90, 101], ["80s", 80, 90], ["70s", 70, 80], ["60s", 60, 70], ["<60", 0, 60]];
-  const counts = bands.map(([k, lo, hi]) => [k, R.fit.filter(r => r.score >= lo && r.score < hi).length]);
+  const counts = bands.map(([k, lo, hi]) => [k, shownMatches(R.fit).filter(r => r.score >= lo && r.score < hi).length]);
   const max = Math.max(1, ...counts.map(c => c[1]));
   const cov = skillCoverage(R);
   const pipe = [...STAGES, "Rejected"].map(st => [st, S.apps.filter(a => a.status === st).length]);
@@ -1188,7 +1211,7 @@ function dashInsights(R) {
   return `<div class="insight-grid" data-stagger>
     <div class="card insight fx-spot">
       <h3 class="card-title">${icon("bar-chart-3")} Match strength</h3>
-      <p class="i-sub">How your ${fmtNum(R.fit.length)} fitting private roles score</p>
+      <p class="i-sub">How your ${fmtNum(shownMatches(R.fit).length)} private roles score</p>
       ${R.fit.length ? `<div class="vbars" role="img" aria-label="${esc(counts.map(c => `${c[0]}: ${c[1]}`).join(", "))}">${counts.map(([k, n], i) => `
         <div class="vbar ${i < 2 ? "hi" : ""}"><span class="v">${n}</span><span class="col" style="height:${Math.max(3, (n / max) * 100)}%"></span><span class="k">${k}</span></div>`).join("")}</div>`
         : `<p class="small muted">No fitting roles yet — add skills in your profile.</p>`}
@@ -1265,6 +1288,19 @@ function pTracker() {
   `;
 }
 
+// Recruiters change the status on their side, so fetch it again whenever it is about to be shown
+async function refreshApplications() {
+  const tok = getToken();
+  if (!API_STATE.online || !tok || !S.user || S.user.role !== "candidate") return;
+  try {
+    const res = await apiFetch("/api/applications");
+    if (tok !== getToken() || JSON.stringify(res.applications) === JSON.stringify(S.apps)) return;
+    S.apps = res.applications || [];
+    saveState();
+    render();
+  } catch { /* the last known list stays on screen */ }
+}
+
 async function advanceApp(id) {
   try {
     const res = await apiFetch(`/api/applications/${id}/advance`, { method: "PATCH" });
@@ -1273,7 +1309,7 @@ async function advanceApp(id) {
     saveState();
     toast(`Status updated to ${res.application.status}`);
     render();
-  } catch (e) { toast(e.message || "Update failed"); }
+  } catch (e) { toast(e.message || "Update failed", "error"); }
 }
 
 async function withdrawApp(id) {
@@ -1284,7 +1320,7 @@ async function withdrawApp(id) {
     saveState();
     toast("Application withdrawn");
     render();
-  } catch (e) { toast(e.message || "Withdraw failed"); }
+  } catch (e) { toast(e.message || "Withdraw failed", "error"); }
 }
 
 // ------------------------------------------------------------- AI ASSISTANT --
@@ -1367,7 +1403,7 @@ async function sendChat(text) {
     const res = await apiFetch("/api/assistant/chat", { method: "POST", json: { message: msg } });
     S.chat = res.messages;
     saveState();
-  } catch (e) { toast(e.message || "Message failed"); }
+  } catch (e) { toast(e.message || "Message failed", "error"); }
   finally { UI.chatBusy = false; render(); }
 }
 
@@ -1380,29 +1416,13 @@ async function clearAssistant() {
 }
 
 // ------------------------------------------------------------- RECRUITER -----
-async function ensureRecruiter(jobId) {
-  if (!API_STATE.online || !getToken()) return;
-  if (!API_STATE.recJobs && !API_STATE.loading.has("recJobs")) {
-    API_STATE.loading.add("recJobs");
-    try {
-      const res = await apiFetch("/api/recruiter/jobs");
-      API_STATE.recJobs = res.jobs;
-      if (!UI.recJob && res.jobs.length) UI.recJob = res.jobs[0].id;
-      render();
-    } catch {}
-    finally { API_STATE.loading.delete("recJobs"); }
-    return;
-  }
-  const target = jobId || UI.recJob;
-  if (target && !API_STATE.recData[target] && !API_STATE.loading.has("rec_" + target)) {
-    API_STATE.loading.add("rec_" + target);
-    try {
-      API_STATE.recData[target] = await apiFetch(`/api/recruiter/jobs/${target}/candidates`);
-      markFresh();
-      render();
-    } catch {}
-    finally { API_STATE.loading.delete("rec_" + target); }
-  }
+function ensureRecruiterJobs() {
+  if (!API_STATE.online || !getToken() || API_STATE.recJobs) return;
+  loadInto("recJobs", "", () => apiFetch("/api/recruiter/jobs"), res => { API_STATE.recJobs = res.jobs; });
+}
+function ensureCandidates(jobId) {
+  if (!API_STATE.online || !getToken() || API_STATE.recData[jobId]) return;
+  loadInto("rec_" + jobId, "", () => apiFetch(`/api/recruiter/jobs/${jobId}/candidates`), res => { API_STATE.recData[jobId] = res; });
 }
 
 const RSTAT = ["New", "Shortlisted", "Interview", "Offer", "Rejected"];
@@ -1412,12 +1432,13 @@ function pRecruiter() {
     return pageHeader("Recruiter", "Recruitment workspace", "") + signInCard("Recruiter access required", "Sign in as a recruiter, or open the recruiter demo, to rank and shortlist candidates.", "recruiter", "recruiter");
   }
   if (API_STATE.booted && !API_STATE.online) return pageHeader("Recruiter", "Recruitment workspace", "") + offlineBlock("The recruiter workspace");
-  ensureRecruiter(UI.recJob);
+  ensureRecruiterJobs();
   const jobs = API_STATE.recJobs || [];
-  if (!API_STATE.recJobs) return pageHeader("Recruiter", "Recruitment workspace", "") + loadingBlock("Loading your requisitions…", "tiles", 4);
+  if (!API_STATE.recJobs) return pageHeader("Recruiter", "Recruitment workspace", "") + (loadError("recJobs", "your requisitions") || loadingBlock("Loading your requisitions…", "tiles", 4));
   if (!jobs.length) return pageHeader("Recruiter", "Recruitment workspace", "") + emptyBlock("No job openings yet", "Create your first posting to start ranking candidates.", "briefcase", `<button class="btn" onclick="UI.recEditingJob=null;go('post')">${icon("plus")} Create job posting</button>`);
   if (!UI.recJob || !jobs.some(j => j.id === UI.recJob)) UI.recJob = jobs[0].id;
   const curJob = jobs.find(j => j.id === UI.recJob);
+  ensureCandidates(curJob.id); // after UI.recJob is known to be a current job
   const rd = API_STATE.recData[curJob.id];
 
   const jobSelect = `
@@ -1461,7 +1482,7 @@ function pRecruiter() {
     const selected = cands.filter(c => UI.recCompareIds.includes(c.profile.id));
     return `
       ${pageHeader("Candidates", "Side-by-side comparison", "Compare 2 to 4 candidates on match, experience, qualifications and skill coverage.", jobSelect)}
-      ${!rd ? loadingBlock("Loading candidates…", "list", 2) : selected.length < 2 ? `
+      ${!rd ? loadError("rec_" + curJob.id, "the candidates") || loadingBlock("Loading candidates…", "list", 2) : selected.length < 2 ? `
         <div class="card empty-state">
           <div class="empty-icon">${icon("git-compare", "icon-lg")}</div>
           <h3>Pick candidates to compare</h3>
@@ -1478,7 +1499,7 @@ function pRecruiter() {
               <tr><td><b>Overall match</b></td>${selected.map(c => `<td>${scoreRing(c.evaluation.score, 50)}</td>`).join("")}</tr>
               <tr><td><b>Semantic similarity</b></td>${selected.map(c => `<td class="mono-num">${c.evaluation.semanticScore}%</td>`).join("")}</tr>
               <tr><td><b>Experience</b></td>${selected.map(c => `<td>${c.profile.years} yrs · ${esc(LEVELS[candLevel(c.profile)])}</td>`).join("")}</tr>
-              <tr><td><b>Qualifications</b></td>${selected.map(c => `<td class="small">${degreeNames(c.profile.degrees, 3)}</td>`).join("")}</tr>
+              <tr><td><b>Qualifications</b></td>${selected.map(c => `<td class="small">${degreeNames(c.profile.degrees, 3, c.profile.pursuing)}</td>`).join("")}</tr>
               <tr><td><b>Skills</b></td>${selected.map(c => `<td>${chipsFor(c.evaluation.sm.detail)}</td>`).join("")}</tr>
               <tr><td><b>Pipeline status</b></td>${selected.map(c => `<td><span class="badge accent">${esc(c.status)}</span></td>`).join("")}</tr>
             </tbody>
@@ -1488,14 +1509,18 @@ function pRecruiter() {
     `;
   }
 
-  if (!rd) return pageHeader("Recruiter", esc(curJob.title), "", jobSelect) + loadingBlock("Ranking candidates…", "list", 4);
+  if (!rd) return pageHeader("Recruiter", esc(curJob.title), "", jobSelect) + (loadError("rec_" + curJob.id, "the candidates") || loadingBlock("Ranking candidates…", "list", 4));
 
   if (UI.recTab === "pipeline") {
+    // an application pipeline holds people who applied, or whom the recruiter has already moved
+    const inPipe = rd.candidates.filter(c => c.profile.relation === "applicant" || c.status !== "New");
+    const others = rd.candidates.length - inPipe.length;
     return `
       ${pageHeader("Applications", "Application pipeline", `${esc(curJob.title)} · ${esc(companyInfo(curJob).name)} — move candidates through each stage.`, jobSelect)}
+      ${others ? `<div class="notice" style="margin-bottom:14px">${icon("info")}<span>${others} other candidate${others === 1 ? " matches" : "s match"} this job but did not apply. <a href="#/recruiter/ranking">See the ranking</a> to shortlist them.</span></div>` : ""}
       <div class="kanban" data-stagger>
         ${RSTAT.map(st => {
-          const col = rd.candidates.filter(c => c.status === st);
+          const col = inPipe.filter(c => c.status === st);
           return `<div class="kcol"><h4><span>${st}</span><span>${col.length}</span></h4>
             ${col.map(item => `
               <div class="kcard">
@@ -1600,7 +1625,7 @@ function inspectCandidate(pid, jobId) {
       ${statTile("Experience", "briefcase", p.years, "", { suffix: " yrs" })}
       ${statTile("Status", "activity", item.status)}
     </div>
-    <div class="kv"><span class="k">Qualifications</span><span class="v">${degreeNames(p.degrees, 4)}</span></div>
+    <div class="kv"><span class="k">Qualifications</span><span class="v">${degreeNames(p.degrees, 4, p.pursuing)}</span></div>
     <div class="chips" style="margin:8px 0 16px">${p.skills.map(s => `<span class="chip">${esc(s)}</span>`).join("")}</div>
     <div class="field"><label for="insp_resume">Resume extract</label><textarea id="insp_resume" class="input resume-box" readonly style="min-height:170px">${esc(p.resume_text)}</textarea></div>
   `, true, "Candidate profile");
@@ -1610,9 +1635,9 @@ async function autoShortlist(jobId) {
   try {
     const res = await apiFetch(`/api/recruiter/jobs/${jobId}/auto-shortlist`, { method: "POST" });
     delete API_STATE.recData[jobId];
-    toast(res.shortlistedCount ? `Auto-shortlisted ${res.shortlistedCount} candidate(s)` : "No new candidates at 60% or above to shortlist");
+    toast(res.shortlistedCount ? `Auto-shortlisted ${res.shortlistedCount} candidate(s)` : "No new candidates with the required qualification at 60% or above");
     render();
-  } catch (e) { toast(e.message || "Auto-shortlist failed"); }
+  } catch (e) { toast(e.message || "Auto-shortlist failed", "error"); }
 }
 
 async function setRecStatus(jobId, pid, status) {
@@ -1621,7 +1646,7 @@ async function setRecStatus(jobId, pid, status) {
     delete API_STATE.recData[jobId];
     toast(`Candidate moved to ${status}`);
     render();
-  } catch (e) { toast(e.message || "Failed to update status"); }
+  } catch (e) { toast(e.message || "Failed to update status", "error"); render(); }
 }
 
 function editRecJob(jobId) {
@@ -1635,12 +1660,12 @@ async function delRecJob(jobId) {
   if (!confirm("Delete this job posting?")) return;
   try {
     await apiFetch(`/api/jobs/private/${jobId}`, { method: "DELETE" });
-    API_STATE.recJobs = null;
+    API_STATE.recJobs = null; API_STATE.adminPrivJobs = null; API_STATE.adminStats = null;
     delete API_STATE.recData[jobId];
     await refreshPublicCatalog();
     toast("Job posting deleted");
     render();
-  } catch (e) { toast(e.message || "Delete failed"); }
+  } catch (e) { toast(e.message || "Delete failed", "error"); }
 }
 
 function pPost() {
@@ -1656,14 +1681,14 @@ function pPost() {
         <div class="field"><label for="pj_c">Company name</label><input id="pj_c" value="${esc(ed ? ed.companyName : "")}" placeholder="e.g. Acme Systems"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="pj_d">Department</label><input id="pj_d" value="${esc(ed ? ed.dept : "Software")}"></div>
-        <div class="field"><label for="pj_l">Location</label><input id="pj_l" value="${esc(ed ? ed.location : "Bengaluru")}"></div>
+        <div class="field"><label for="pj_d">Department</label><input id="pj_d" value="${esc(ed ? ed.dept : "")}" placeholder="e.g. Finance"></div>
+        <div class="field"><label for="pj_l">Location</label><input id="pj_l" value="${esc(ed ? ed.location : "")}" placeholder="e.g. Pune"></div>
       </div>
       <div class="row">
         <div class="field"><label for="pj_lv">Seniority level</label><select id="pj_lv">${LEVELS.map((l, i) => `<option value="${i}" ${(ed ? ed.level : 1) === i ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></div>
         <div class="field"><label for="pj_x">Min experience (yrs)</label><input id="pj_x" type="number" min="0" step="0.5" value="${ed ? ed.minExp : 0}"></div>
-        <div class="field"><label for="pj_s1">Salary min (LPA)</label><input id="pj_s1" type="number" value="${ed ? ed.salary[0] : 6}"></div>
-        <div class="field"><label for="pj_s2">Salary max (LPA)</label><input id="pj_s2" type="number" value="${ed ? ed.salary[1] : 14}"></div>
+        <div class="field"><label for="pj_s1">Salary min (LPA)</label><input id="pj_s1" type="number" min="0" value="${ed ? ed.salary[0] : ""}" placeholder="Leave empty if not disclosed"></div>
+        <div class="field"><label for="pj_s2">Salary max (LPA)</label><input id="pj_s2" type="number" min="0" value="${ed ? ed.salary[1] : ""}" placeholder="Leave empty if not disclosed"></div>
       </div>
       <div class="field"><label for="pj_sk">Required skills</label><input id="pj_sk" value="${esc(ed ? ed.skills.join(", ") : "")}" placeholder="python, fastapi, sql, docker"><span class="hint">Comma separated</span></div>
       <div class="field"><label for="pj_deg">Preferred qualifications</label><select id="pj_deg" multiple size="6">${allDegrees().map(d => `<option value="${esc(d.id)}" ${(ed ? ed.degrees : DG.CS).includes(d.id) ? "selected" : ""}>${esc(d.name)}</option>`).join("")}</select><span class="hint">Hold Ctrl / Cmd to select several</span></div>
@@ -1679,6 +1704,7 @@ function pPost() {
 async function saveRecJob() {
   const v = id => ($("#" + id)?.value || "").trim();
   if (!v("pj_t") || !v("pj_c") || !v("pj_sk")) return toast("Title, company and skills are required.");
+  if ((+v("pj_s1") || 0) > (+v("pj_s2") || 0)) return toast("Minimum salary cannot be higher than the maximum.", "error");
   const payload = {
     title: v("pj_t"), companyName: v("pj_c"), dept: v("pj_d") || "General", location: v("pj_l") || "India",
     level: +v("pj_lv"), minExp: +v("pj_x") || 0, salary: [+v("pj_s1") || 0, +v("pj_s2") || 0],
@@ -1692,38 +1718,29 @@ async function saveRecJob() {
       ? await apiFetch(`/api/jobs/private/${ed.id}`, { method: "PUT", json: payload })
       : await apiFetch("/api/jobs/private", { method: "POST", json: payload });
     UI.recEditingJob = null;
-    API_STATE.recJobs = null;
+    API_STATE.recJobs = null; API_STATE.adminPrivJobs = null; API_STATE.adminStats = null;
     invalidateCaches();
     await refreshPublicCatalog();
     UI.recJob = res.job.id;
     UI.recTab = "ranking";
     toast(ed ? "Job posting updated" : "Job posting published");
     go("recruiter/ranking");
-  } catch (e) { toast(e.message || "Failed to save job"); }
+  } catch (e) { toast(e.message || "Failed to save job", "error"); }
 }
 
 // ------------------------------------------------------------- ADMIN ---------
-async function ensureAdminData() {
-  if (!API_STATE.online || !getToken()) return;
-  const tab = UI.adminTab;
-  const load = async (key, path, prop) => {
-    if (API_STATE[prop] || API_STATE.loading.has(key)) return;
-    API_STATE.loading.add(key);
-    try {
-      const r = await apiFetch(path);
-      API_STATE[prop] = r;
-      markFresh();
-      render();
-    } catch {}
-    finally { API_STATE.loading.delete(key); }
-  };
-  await load("adm_stats", "/api/admin/stats", "adminStats");
-  if (tab === "users") await load("adm_users", "/api/admin/users", "adminUsers");
-  if (tab === "private") await load("adm_priv", "/api/admin/jobs/private", "adminPrivJobs");
-  if (tab === "degrees") await load("adm_deg", "/api/admin/degrees", "adminDegrees");
-  if (tab === "skills") await load("adm_sk", "/api/admin/skills", "adminSkills");
-  if (tab === "rules") await load("adm_rules", "/api/admin/rules", "adminRules");
-  if (tab === "sources") await load("adm_src", "/api/admin/sources", "adminSources");
+const ADMIN_LOAD = {
+  stats: ["/api/admin/stats", "adminStats", "platform statistics"], users: ["/api/admin/users", "adminUsers", "users"],
+  private: ["/api/admin/jobs/private", "adminPrivJobs", "job records"], degrees: ["/api/admin/degrees", "adminDegrees", "degrees"],
+  skills: ["/api/admin/skills", "adminSkills", "skills"], rules: ["/api/admin/rules", "adminRules", "rules"], sources: ["/api/admin/sources", "adminSources", "data sources"],
+};
+function ensureAdminData() {
+  const spec = ADMIN_LOAD[UI.adminTab];
+  if (!spec || !API_STATE.online || !getToken() || API_STATE[spec[1]]) return;
+  loadInto("adm_" + UI.adminTab, "", () => apiFetch(spec[0]), res => { API_STATE[spec[1]] = res; });
+}
+function adminLoading(text, kind, n) {
+  return loadError("adm_" + UI.adminTab, ADMIN_LOAD[UI.adminTab][2]) || loadingBlock(text, kind, n);
 }
 
 function pAdmin() {
@@ -1739,7 +1756,7 @@ function pAdmin() {
   if (tab === "stats") {
     return `
       ${pageHeader("Admin dashboard", `Platform <em class="accent-word">overview</em>`, "Governance metrics across users, job catalogues and data sources.")}
-      ${!st ? loadingBlock("Loading platform statistics…", "tiles", 4) : `
+      ${!st ? adminLoading("Loading platform statistics…", "tiles", 4) : `
         <div class="grid g3" data-stagger>
           ${statTile("Registered users", "users", st.users, "", { feature: true })}
           ${statTile("Candidate profiles", "user-check", st.candidates)}
@@ -1760,7 +1777,7 @@ function pAdmin() {
     const users = API_STATE.adminUsers?.users;
     return `
       ${pageHeader("Users", "User management", "Change roles and activate or suspend accounts.")}
-      ${!users ? loadingBlock("Loading users…", "list", 3) : `
+      ${!users ? adminLoading("Loading users…", "list", 3) : `
       <div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>
         ${users.map(u => `
           <tr>
@@ -1777,7 +1794,7 @@ function pAdmin() {
     const jobs = API_STATE.adminPrivJobs?.jobs;
     return `
       ${pageHeader("Job management", "Private job records", "Audit and moderate catalogue and recruiter-posted openings.")}
-      ${!jobs ? loadingBlock("Loading job records…", "list", 3) : `
+      ${!jobs ? adminLoading("Loading job records…", "list", 3) : `
       <div class="table-wrap"><table><thead><tr><th>Title</th><th>Employer</th><th>Dept</th><th>Level</th><th>Record</th><th></th></tr></thead><tbody>
         ${jobs.slice(0, 60).map(j => `<tr><td><b>${esc(j.title)}</b></td><td class="small">${esc(j.companyName)}</td><td class="small">${esc(j.dept)}</td><td class="small">${esc(LEVELS[j.level])}</td><td>${recordTag("private", j)}</td><td><button class="btn text sm" onclick="admDelPriv('${jsq(j.id)}')">Delete</button></td></tr>`).join("")}
       </tbody></table></div>
@@ -1812,7 +1829,7 @@ function pAdmin() {
         <div class="row"><div class="field"><label for="ad_id">Degree ID</label><input id="ad_id" placeholder="e.g. bsc_biotech"></div><div class="field"><label for="ad_name">Display name</label><input id="ad_name" placeholder="B.Sc Biotechnology"></div><div class="field"><label for="ad_lv">Level</label><input id="ad_lv" type="number" step="0.5" value="3"></div><div class="field"><label for="ad_b">Directory level</label><select id="ad_b"><option value="sslc">SSLC</option><option value="plus2_sci">Plus Two Science</option><option value="plus2_com">Plus Two Commerce</option><option value="plus2_hum">Plus Two Humanities</option><option value="iti">ITI</option><option value="diploma">Diploma</option><option value="ug" selected>Undergraduate</option><option value="pg">Postgraduate</option><option value="phd">PhD</option></select></div></div>
         <button class="btn sm" onclick="admAddDegree()">${icon("plus")} Add degree</button>
       </div>
-      ${!degs ? loadingBlock("Loading degrees…", "list", 3) : `
+      ${!degs ? adminLoading("Loading degrees…", "list", 3) : `
       <div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Group</th><th>Level bucket</th><th>Level</th><th></th></tr></thead><tbody>
         ${degs.map(d => `<tr><td class="small"><code>${esc(d.id)}</code></td><td><b>${esc(d.name)}</b></td><td class="small">${esc(d.group)}</td><td><span class="badge info">${esc(d.categoryBucket)}</span></td><td class="mono-num">${d.level}</td><td><button class="btn text sm" onclick="admDelDegree('${jsq(d.id)}')">Remove</button></td></tr>`).join("")}
       </tbody></table></div>`}
@@ -1827,7 +1844,7 @@ function pAdmin() {
         <div class="row"><div class="field"><label for="as_id">Canonical skill</label><input id="as_id" placeholder="e.g. graphql"></div><div class="field" style="flex:2"><label for="as_syn">Synonyms</label><input id="as_syn" placeholder="graphql, apollo graphql"></div><div class="field"><label for="as_cat">Category</label><input id="as_cat" value="Technical"></div></div>
         <button class="btn sm" onclick="admAddSkill()">${icon("plus")} Add skill</button>
       </div>
-      ${!skills ? loadingBlock("Loading skills…", "list", 3) : `
+      ${!skills ? adminLoading("Loading skills…", "list", 3) : `
       <div class="table-wrap"><table><thead><tr><th>Skill</th><th>Synonyms</th><th>Category</th><th></th></tr></thead><tbody>
         ${skills.slice(0, 80).map(s => `<tr><td><b>${esc(s.id)}</b></td><td class="small muted">${esc(s.synonyms.join(", "))}</td><td class="small">${esc(s.category)}</td><td><button class="btn text sm" onclick="admDelSkill('${jsq(s.id)}')">Delete</button></td></tr>`).join("")}
       </tbody></table></div>`}
@@ -1838,13 +1855,13 @@ function pAdmin() {
     const rules = API_STATE.adminRules?.rules;
     return `
       ${pageHeader("Government recruitment", "Eligibility rules", "Age relaxation, seniority thresholds and matching weights.")}
-      ${!rules ? loadingBlock("Loading rules…", "list", 2) : rules.map(r => `
+      ${!rules ? adminLoading("Loading rules…", "list", 2) : rules.map(r => `
         <div class="card" style="margin-bottom:12px">
           <h3 class="card-title" style="margin-bottom:4px">${esc(r.name)}</h3>
           <p class="small muted" style="margin-top:0">${esc(r.description)}</p>
           <label class="sr-only" for="rl_${esc(r.ruleKey)}">Rule value for ${esc(r.name)}</label>
-          <textarea class="input" id="rl_${esc(r.ruleKey)}" rows="3" style="width:100%;font-family:ui-monospace,Consolas,monospace">${esc(JSON.stringify(r.value))}</textarea>
-          <button class="btn sm" style="margin-top:10px" onclick="admSaveRule('${jsq(r.ruleKey)}')">Save rule</button>
+          <textarea class="input" id="rl_${esc(r.ruleKey)}" ${r.readOnly ? "readonly" : ""} rows="3" style="width:100%;font-family:ui-monospace,Consolas,monospace">${esc(JSON.stringify(r.value))}</textarea>
+          ${r.readOnly ? "" : `<button class="btn sm" style="margin-top:10px" onclick="admSaveRule('${jsq(r.ruleKey)}')">Save rule</button>`}
         </div>`).join("")}
     `;
   }
@@ -1856,7 +1873,7 @@ function pAdmin() {
       <div class="row"><div class="field"><label for="ds_n">Source name</label><input id="ds_n" placeholder="e.g. State PSC portal"></div><div class="field"><label for="ds_s">Sector</label><input id="ds_s" value="Government"></div><div class="field"><label for="ds_u">URL</label><input id="ds_u" placeholder="https://…"></div></div>
       <button class="btn sm" onclick="admAddSource()">${icon("plus")} Add data source</button>
     </div>
-    ${!sources ? loadingBlock("Loading sources…", "list", 2) : `
+    ${!sources ? adminLoading("Loading sources…", "list", 2) : `
     <div class="table-wrap"><table><thead><tr><th>Source</th><th>Sector</th><th>Sync mode</th><th>Status</th><th></th></tr></thead><tbody>
       ${sources.map(s => `<tr><td><b>${esc(s.name)}</b><div class="tiny muted">${esc(s.url)}</div></td><td class="small">${esc(s.sector)}</td><td class="small">${esc(s.syncMode)}</td><td><span class="badge direct"><span class="dot"></span>${esc(s.status)}</span></td><td><button class="btn text sm" onclick="admDelSource('${jsq(s.id)}')">Remove</button></td></tr>`).join("")}
     </tbody></table></div>`}
@@ -1869,7 +1886,7 @@ async function admUpdateUser(uid, patch) {
     API_STATE.adminUsers = null;
     toast("User updated");
     render();
-  } catch (e) { toast(e.message || "Update failed"); }
+  } catch (e) { toast(e.message || "Update failed", "error"); render(); }
 }
 async function admDelPriv(id) {
   if (!confirm("Delete this private job from the catalogue?")) return;
@@ -1879,7 +1896,7 @@ async function admDelPriv(id) {
     await refreshPublicCatalog();
     toast("Private job removed");
     render();
-  } catch (e) { toast(e.message || "Delete failed"); }
+  } catch (e) { toast(e.message || "Delete failed", "error"); }
 }
 async function addGov() {
   const v = id => ($("#" + id)?.value || "").trim();
@@ -1888,38 +1905,39 @@ async function addGov() {
   try {
     const res = await apiFetch("/api/admin/govt", { method: "POST", json: { name: v("ga_n"), org: v("ga_o"), posts: v("ga_p").split(",").map(s => s.trim()).filter(Boolean), sector: v("ga_sec") || "Govt", qual: { min, text: labels[min] }, age: [+v("ga_a1"), +v("ga_a2")], noRelax: v("ga_r") === "0", skills: v("ga_s").split(",").map(s => s.trim()).filter(Boolean), pay: v("ga_pay"), vac: +v("ga_v") || 0 } });
     S.govt.unshift(res.govtJob); API_STATE.adminStats = null; invalidateCaches(); saveState(); toast("Notification added"); render();
-  } catch (e) { toast(e.message || "Failed"); }
+  } catch (e) { toast(e.message || "Failed", "error"); }
 }
 async function updGov(id, idx, val) {
   const g = S.govt.find(x => x.id === id);
   if (!g) return;
-  g.age[idx] = +val;
-  try { await apiFetch(`/api/admin/govt/${id}`, { method: "PUT", json: { age: g.age } }); invalidateCaches(); saveState(); toast("Age limit saved"); } catch (e) { toast(e.message || "Failed"); }
+  const age = g.age.slice();
+  age[idx] = +val;
+  try { await apiFetch(`/api/admin/govt/${id}`, { method: "PUT", json: { age } }); g.age = age; invalidateCaches(); saveState(); toast("Age limit saved"); } catch (e) { toast(e.message || "Failed", "error"); render(); }
 }
 async function removeGov(id) {
   if (!confirm("Remove this government notification?")) return;
-  try { await apiFetch(`/api/admin/govt/${id}`, { method: "DELETE" }); S.govt = S.govt.filter(x => x.id !== id); API_STATE.adminStats = null; invalidateCaches(); saveState(); toast("Removed"); render(); } catch (e) { toast(e.message || "Failed"); }
+  try { await apiFetch(`/api/admin/govt/${id}`, { method: "DELETE" }); S.govt = S.govt.filter(x => x.id !== id); API_STATE.adminStats = null; invalidateCaches(); saveState(); toast("Removed"); render(); } catch (e) { toast(e.message || "Failed", "error"); }
 }
 async function resetGovDefaults() {
   if (!confirm("Reset government notifications to defaults?")) return;
-  try { const res = await apiFetch("/api/admin/govt/reset", { method: "POST" }); S.govt = res.jobs; API_STATE.adminStats = null; invalidateCaches(); saveState(); toast("Reset complete"); render(); } catch (e) { toast(e.message || "Failed"); }
+  try { const res = await apiFetch("/api/admin/govt/reset", { method: "POST" }); S.govt = res.jobs; API_STATE.adminStats = null; invalidateCaches(); saveState(); toast("Reset complete"); render(); } catch (e) { toast(e.message || "Failed", "error"); }
 }
 async function admAddDegree() {
   const id = ($("#ad_id")?.value || "").trim(), name = ($("#ad_name")?.value || "").trim();
   if (!id || !name) return toast("Degree ID and name are required.");
-  try { await apiFetch("/api/admin/degrees", { method: "POST", json: { id, name, level: +($("#ad_lv")?.value || 3), group: "Custom", categoryBucket: $("#ad_b")?.value || "ug" } }); API_STATE.adminDegrees = null; API_STATE.adminStats = null; await refreshPublicCatalog(); toast("Degree added"); render(); } catch (e) { toast(e.message || "Failed"); }
+  try { await apiFetch("/api/admin/degrees", { method: "POST", json: { id, name, level: +($("#ad_lv")?.value || 3), group: "Custom", categoryBucket: $("#ad_b")?.value || "ug" } }); API_STATE.adminDegrees = null; API_STATE.adminStats = null; await refreshPublicCatalog(); toast("Degree added"); render(); } catch (e) { toast(e.message || "Failed", "error"); }
 }
 async function admDelDegree(id) {
-  try { await apiFetch(`/api/admin/degrees/${id}`, { method: "DELETE" }); API_STATE.adminDegrees = null; API_STATE.adminStats = null; await refreshPublicCatalog(); toast("Degree removed"); render(); } catch (e) { toast(e.message || "Failed"); }
+  try { await apiFetch(`/api/admin/degrees/${id}`, { method: "DELETE" }); API_STATE.adminDegrees = null; API_STATE.adminStats = null; await refreshPublicCatalog(); toast("Degree removed"); render(); } catch (e) { toast(e.message || "Failed", "error"); }
 }
 async function admAddSkill() {
   const id = ($("#as_id")?.value || "").trim();
   if (!id) return toast("Skill name is required.");
   const syns = ($("#as_syn")?.value || "").split(",").map(s => s.trim()).filter(Boolean);
-  try { await apiFetch("/api/admin/skills", { method: "POST", json: { id, synonyms: syns, category: $("#as_cat")?.value || "Technical" } }); API_STATE.adminSkills = null; API_STATE.adminStats = null; toast("Skill added"); render(); } catch (e) { toast(e.message || "Failed"); }
+  try { await apiFetch("/api/admin/skills", { method: "POST", json: { id, synonyms: syns, category: $("#as_cat")?.value || "Technical" } }); API_STATE.adminSkills = null; API_STATE.adminStats = null; toast("Skill added"); render(); } catch (e) { toast(e.message || "Failed", "error"); }
 }
 async function admDelSkill(id) {
-  try { await apiFetch(`/api/admin/skills/${encodeURIComponent(id)}`, { method: "DELETE" }); API_STATE.adminSkills = null; API_STATE.adminStats = null; toast("Skill deleted"); render(); } catch (e) { toast(e.message || "Failed"); }
+  try { await apiFetch(`/api/admin/skills/${encodeURIComponent(id)}`, { method: "DELETE" }); API_STATE.adminSkills = null; API_STATE.adminStats = null; toast("Skill deleted"); render(); } catch (e) { toast(e.message || "Failed", "error"); }
 }
 async function admSaveRule(key) {
   try {
@@ -1933,10 +1951,10 @@ async function admSaveRule(key) {
 async function admAddSource() {
   const name = ($("#ds_n")?.value || "").trim();
   if (!name) return toast("Source name is required.");
-  try { await apiFetch("/api/admin/sources", { method: "POST", json: { name, sector: $("#ds_s")?.value || "Government", url: $("#ds_u")?.value || "" } }); API_STATE.adminSources = null; API_STATE.adminStats = null; toast("Data source added"); render(); } catch (e) { toast(e.message || "Failed"); }
+  try { await apiFetch("/api/admin/sources", { method: "POST", json: { name, sector: $("#ds_s")?.value || "Government", url: $("#ds_u")?.value || "" } }); API_STATE.adminSources = null; API_STATE.adminStats = null; toast("Data source added"); render(); } catch (e) { toast(e.message || "Failed", "error"); }
 }
 async function admDelSource(id) {
-  try { await apiFetch(`/api/admin/sources/${id}`, { method: "DELETE" }); API_STATE.adminSources = null; API_STATE.adminStats = null; toast("Source removed"); render(); } catch (e) { toast(e.message || "Failed"); }
+  try { await apiFetch(`/api/admin/sources/${id}`, { method: "DELETE" }); API_STATE.adminSources = null; API_STATE.adminStats = null; toast("Source removed"); render(); } catch (e) { toast(e.message || "Failed", "error"); }
 }
 
 // ------------------------------------------------------------- SETTINGS ------
@@ -2075,7 +2093,7 @@ async function saveAccountInfo() {
     saveState();
     toast("Account updated");
     render();
-  } catch (e) { toast(e.message || "Could not update account"); }
+  } catch (e) { toast(e.message || "Could not update account", "error"); }
 }
 
 async function updatePassword() {
@@ -2091,7 +2109,7 @@ async function updatePassword() {
     toast("Password updated");
     if (noPassword) { S.user.has_password = true; saveState(); return render(); }
     $("#set_curp").value = ""; $("#set_newp").value = "";
-  } catch (e) { toast(e.message || "Password change failed"); }
+  } catch (e) { toast(e.message || "Password change failed", "error"); }
 }
 
 async function setThemePref(theme) {
@@ -2101,6 +2119,7 @@ async function setThemePref(theme) {
 }
 
 async function saveSettingsPref(patch) {
+  const previous = S.settings;
   S.settings = Object.assign({}, S.settings, patch);
   saveState();
   if (API_STATE.online && getToken()) {
@@ -2109,7 +2128,12 @@ async function saveSettingsPref(patch) {
       S.settings = res.settings;
       saveState();
       toast("Preferences saved");
-    } catch (e) { toast(e.message || "Failed to save settings"); }
+    } catch (e) {
+      S.settings = previous; // a consent or privacy switch must never show a state that was not saved
+      applyTheme(S.settings.theme);
+      toast(e.message || "Failed to save settings", "error");
+      render();
+    }
   }
 }
 
@@ -2305,7 +2329,7 @@ function verifyCard() {
     <p class="small muted" style="margin:10px 0 12px">${required
       ? `Verify your e-mail to ${S.role === "candidate" ? "apply for jobs" : "publish job postings"}.`
       : "Verify your e-mail so we can reach you about your account and applications."}
-      We'll send a 6-digit code that is valid for 15 minutes.</p>
+      We'll send a 6-digit code that is valid for 24 hours.</p>
     ${msg}
     ${v.devCode ? `<p class="tiny muted" style="margin:8px 0 0">Development server, no e-mail provider: your code is <strong class="mono-num" id="verifyDevCode">${esc(v.devCode)}</strong></p>` : ""}
     ${v.sent ? `<div class="field" style="margin-top:12px"><label for="verify_code">Verification code</label>
@@ -2334,7 +2358,7 @@ async function requestVerification() {
     }
     const msg = res.emailConfigured === false && !res.verificationCode
       ? "E-mail delivery is not configured on this server, so the code could not be sent. Please contact support."
-      : `We sent a code to ${S.user.email}. It expires in 15 minutes. Check your spam folder if you can't find it.`;
+      : `We sent a code to ${S.user.email}. It expires in 24 hours. Check your spam folder if you can't find it.`;
     setVerify({ busy: false, sent: true, msg, kind: res.emailConfigured === false && !res.verificationCode ? "error" : "info", devCode: res.verificationCode || "", focus: true });
   } catch (e) {
     if (e.status === 401) return clearSession("Your session has ended. Please sign in again.");
@@ -2471,6 +2495,7 @@ function atlasUI() {
   if (!UI.atlas) UI.atlas = { tab: "education", level: "", q: "", qual: "", occQ: "", occInd: "", occ: "", recLevel: "", recState: "",
     recStatus: "", recWin: "", recQ: "", rec: "", recPage: 1,
     elig: { quals: [], age: "", state: "", exp: "", held: [], level: "", unverified: false }, eligRes: null, eligBusy: false, eligErr: "", eligPicked: false };
+  if (!UI.atlas.elig) UI.atlas.elig = { quals: [], age: "", state: "", exp: "", held: [], level: "", unverified: false }; // cleared on sign-out
   return UI.atlas;
 }
 function kbGet(path) {
@@ -2681,7 +2706,7 @@ function atlasEligibility(a) {
   const e = a.elig;
   if (!a.eligPicked && S.profile) {
     a.eligPicked = true;
-    if (!e.quals.length && S.profile.degrees) e.quals = S.profile.degrees.slice(0, 5);
+    if (!e.quals.length && S.profile.degrees) e.quals = S.profile.degrees.filter(d => !isStudying(d)).slice(0, 5);
     if (!e.age && S.profile.age) e.age = String(S.profile.age);
   }
   const all = kbGet("/api/kb/qualifications?limit=200&page=1");
@@ -2844,7 +2869,7 @@ function pAdminKb() {
   return head + stats + `<div class="filter-bar" style="margin-top:16px">
       <select class="input" aria-label="Record type" onchange="atlasUI().adm.entity=this.value;atlasUI().adm.page=1;render()">${["recruitment", "qualification", "occupation", "specialisation"].map(x => `<option ${x === m.entity ? "selected" : ""}>${x}</option>`).join("")}</select>
       <select class="input" aria-label="Status filter" onchange="atlasUI().adm.status=this.value;atlasUI().adm.page=1;render()"><option value="">Any status</option>${statusOpts.map(([k, l]) => `<option value="${k}" ${k === m.status ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
-      <div class="search-input">${icon("search")}<input class="input" aria-label="Search records" value="${esc(m.q)}" placeholder="Search…" onchange="atlasUI().adm.q=this.value;atlasUI().adm.page=1;render()"></div></div>` + table + audit;
+      <div class="search-input">${icon("search")}<input id="kb_q" class="input" aria-label="Search records" value="${esc(m.q)}" placeholder="Search…" onchange="atlasUI().adm.q=this.value;atlasUI().adm.page=1;render()"></div></div>` + table + audit;
 }
 
 function kbInvalidate() { Object.keys(KB.cache).forEach(k => { if (k.startsWith("/api/kb") || k.startsWith("/api/admin/kb")) delete KB.cache[k]; }); }
@@ -2855,11 +2880,16 @@ async function adminKbSave(id) {
     await apiFetch(`/api/admin/kb/records/${encodeURIComponent(m.entity)}/${encodeURIComponent(id)}`, { method: "PATCH", json: { status: st.value || null, note: note.value } });
     toast("Status saved and logged");
     kbInvalidate(); render();
-  } catch (e) { toast(e.message || "Could not save"); }
+  } catch (e) { toast(e.message || "Could not save", "error"); }
 }
 async function adminKbReimport() {
   try { const r = await apiFetch("/api/admin/kb/reimport", { method: "POST" }); toast(`Re-imported · ${r.rejected.length} rejected`); kbInvalidate(); render(); }
-  catch (e) { toast(e.message || "Re-import failed"); }
+  catch (e) { toast(e.message || "Re-import failed", "error"); }
+}
+
+function pNotFound() {
+  return pageHeader("Page not found", "We couldn't find that page", "The link may be old or mistyped.") +
+    emptyBlock("Nothing here", "Check the address, or start again from the home page.", "search-x", `<button class="btn" onclick="go('home')">Go to home</button>`);
 }
 
 const ROUTES = {
@@ -2886,10 +2916,23 @@ const ROUTES = {
 
 let LAST_LOCATION = null;
 
+// Search boxes filter while typing (their onchange alone waits for Enter or leaving the field)
+let RENDERING = false;
+let searchTimer = 0;
+document.addEventListener("input", e => {
+  const id = e.target.id;
+  if (!id || !e.target.matches(".search-input input[onchange]")) return;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    const el = document.getElementById(id); // a background render may have replaced the element
+    if (el) el.dispatchEvent(new Event("change"));
+  }, 300);
+});
+
 function render() {
   syncHashFromTabs();
   const r = currentRoute();
-  const pageFn = ROUTES[r] || pHome;
+  const pageFn = Object.hasOwn(ROUTES, r) ? ROUTES[r] : pNotFound;
   const isHome = pageFn === pHome;
   const key = isHome ? "home" : locationKey();
   const isEnter = key !== LAST_LOCATION;
@@ -2905,14 +2948,24 @@ function render() {
   const content = pageFn();
   const cls = isEnter ? "page-enter" : (ANIM.fresh ? "data-enter" : "");
   ANIM.fresh = false;
+  // Removing a focused, edited field makes the browser fire its change event in the middle of the
+  // replacement, which would start a second render inside this one.
+  if (focus && typed) ae.onchange = null;
+  RENDERING = true;
   root.innerHTML = isHome
     ? `<div class="${cls}">${content}</div>`
     : `<div class="workspace ${cls}">${subnavFor(key)}${content}</div>`;
+  RENDERING = false;
 
   renderDock();
   refreshIcons();
   positionDockIndicator();
   runMotion(isEnter);
+  // on a narrow screen the selected tab can be outside the scrollable strip
+  $$("#root .tabs .on, #root .subnav .on").forEach(el => {
+    const strip = el.parentElement, a = strip.getBoundingClientRect(), b = el.getBoundingClientRect();
+    if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft += (b.left + b.width / 2) - (a.left + a.width / 2);
+  });
   if (isHome) bindParallax();
   if (window.CAFX) { try { window.CAFX.afterRender({ route: r, isEnter, isHome }); } catch (e) { /* effects are optional */ } }
 
@@ -2920,7 +2973,13 @@ function render() {
     const el = document.getElementById(focus.id);
     if (el) {
       // a background re-render must not wipe what the user is typing
-      if (focus.v !== null && focus.v !== undefined && "value" in el && el.value !== focus.v) el.value = focus.v;
+      if (focus.v !== null && focus.v !== undefined && "value" in el && el.value !== focus.v) {
+        el.value = focus.v;
+        // set by script, so the browser will not report it as a change: do it when the user leaves the field
+        let reported = false;
+        el.addEventListener("change", () => { reported = true; }, { once: true });
+        el.addEventListener("blur", () => { if (!reported && !RENDERING) el.dispatchEvent(new Event("change")); }, { once: true });
+      }
       el.focus({ preventScroll: true });
       try { if (focus.s !== null && focus.s !== undefined) el.setSelectionRange(focus.s, focus.e); } catch {}
     }
@@ -2939,6 +2998,9 @@ if (!window.__careerAtlasBooted) {
   window.__careerAtlasBooted = true;
   window.addEventListener("hashchange", () => {
     syncTabsFromHash();
+    API_STATE.errors = {}; // opening a page tries a failed request again
+    if (currentRoute() !== "post") UI.recEditingJob = null;
+    if (["tracker", "overview"].includes(currentRoute())) refreshApplications();
     render();
     window.scrollTo({ top: 0, behavior: "auto" });
   });

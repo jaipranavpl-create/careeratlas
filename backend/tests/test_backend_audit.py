@@ -500,6 +500,29 @@ def api_tests(client):
     check("invalid relaxation rule -> 422", r.status_code == 422, r.text)
     rules = {x["ruleKey"]: x for x in client.get("/api/admin/rules", headers=H(adm)).json()["rules"]}
     check("matching_weights rule shows the real engine weights", rules["matching_weights"]["value"] == matcher.current_weights(), str(rules["matching_weights"]))
+    check("rules say which of them are read-only", rules["matching_weights"]["readOnly"] and not rules["category_relaxation"]["readOnly"])
+
+    # values that make no sense are refused, sensible ones are kept
+    who, _ = register(client, "Asha Verma", "input.checks@example.com")
+    client.post("/api/resumes/analyze", headers=H(who), json={"text": "Asha Verma\nAge: 24\nB.Tech Computer Science\nSkills: python, sql"})
+    client.put("/api/profile", headers=H(who), json={"age": 24})
+    for bad in ({"email": "not-an-email"}, {"phone": "abc"}, {"name": "   "}, {"years": 40}):
+        r = client.put("/api/profile", headers=H(who), json=bad)
+        check(f"profile refuses {bad}", r.status_code == 422, r.text)
+    for good in ({"email": "a.b@example.com"}, {"email": ""}, {"phone": "+91 98450 11201"}, {"phone": ""}, {"years": 3}):
+        r = client.put("/api/profile", headers=H(who), json=good)
+        check(f"profile accepts {good}", r.status_code == 200, r.text)
+    rec = client.post("/api/auth/demo-login", json={"role": "recruiter"}).json()["access_token"]
+    r = client.post("/api/jobs/private", headers=H(rec), json={"title": "   ", "companyName": "Acme", "skills": ["sql"]})
+    check("job title of spaces is refused", r.status_code == 422, r.text)
+    sample = next(x for x in client.get("/api/jobs/private").json()["jobs"] if not x.get("custom"))
+    client.post("/api/applications", headers=H(who), json={"kind": "private", "jobId": sample["id"]})
+    note = client.get("/api/notifications", headers=H(who)).text
+    check("a sample job is never reported as submitted to an employer", "Nothing was sent to the employer" in note and "was submitted" not in note, note)
+    from app.services.roadmap_assistant import generate_assistant_reply
+    prof = client.get("/api/profile", headers=H(who)).json()["profile"]
+    reply = generate_assistant_reply(prof, "whats my salary", [], [])
+    check("assistant: 'whats' is not read as 'ats'", "ATS score" not in str(reply), str(reply))
 
 
 # ------------------------------------------------------------------------ matching ----

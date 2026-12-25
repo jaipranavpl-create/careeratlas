@@ -187,6 +187,7 @@ def list_govt_jobs(
         sims, engine = batch_semantic_similarity(
             profile_semantic_text(profile),
             [govt_job_text(g) for g in govt_rows],
+            kind="govt",
         )
         evals = [eval_govt(profile, g, s) for g, s in zip(govt_rows, sims)]
         return {"jobs": govt_rows, "evaluations": evals, "matched": True, "engine": engine}

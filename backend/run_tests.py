@@ -33,6 +33,9 @@ SUITES = [
     ("test_kb.py", "ALL_KB_TESTS_PASSED"),
     ("test_phase4.py", "ALL_PHASE4_TESTS_PASSED"),
     ("test_oauth.py", "ALL_OAUTH_TESTS_PASSED"),
+    ("test_critical_fixes.py", "ALL_CRITICAL_FIX_TESTS_PASSED"),
+    ("test_ats_and_degrees.py", "ALL_ATS_AND_DEGREE_TESTS_PASSED"),
+    ("test_trust_fixes.py", "ALL_TRUST_FIX_TESTS_PASSED"),
     ("test_frontend_static.py", "ALL_FRONTEND_STATIC_TESTS_PASSED"),
 ]
 SAFE_ENV_DROP = (

@@ -1,7 +1,7 @@
 import re
 from typing import Annotated, Any, List, Optional
 
-from pydantic import AfterValidator, BaseModel, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 # Pragmatic address check (no extra dependency): one @, no spaces, a dot in the domain
 _EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$")
@@ -116,11 +116,31 @@ class ProfileUpdateRequest(BaseModel):
     phone: Optional[str] = Field(default=None, max_length=40)
     skills: Optional[List[Skill]] = Field(default=None, max_length=150)
     degrees: Optional[List[DegreeId]] = Field(default=None, max_length=20)
+    pursuing: Optional[List[DegreeId]] = Field(default=None, max_length=20)  # those of `degrees` still being studied
     years: Optional[float] = Field(default=None, ge=0, le=60)
     age: Optional[int] = Field(default=None, ge=14, le=80)
     category: Optional[str] = Field(default=None, pattern="^(General|OBC|SC|ST|EWS)$")
     pwd: Optional[bool] = None
     resume_text: Optional[str] = Field(default=None, max_length=100_000)
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, v):
+        if v is not None and not v.strip():
+            raise ValueError("Enter your name")
+        return v
+
+    @field_validator("email")
+    @classmethod
+    def _check_email(cls, v):
+        return _email(v) if v and v.strip() else v
+
+    @field_validator("phone")
+    @classmethod
+    def _check_phone(cls, v):
+        if v and v.strip() and (not re.fullmatch(r"[\d\s()+./-]+", v) or not 7 <= len(re.sub(r"\D", "", v)) <= 15):
+            raise ValueError("Enter a valid phone number")
+        return v
 
 
 def _salary_ok(v):
@@ -130,6 +150,8 @@ def _salary_ok(v):
 
 
 class PrivateJobCreateRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # a title of spaces is an empty title
+
     title: str = Field(min_length=2, max_length=200)
     companyName: str = Field(min_length=1, max_length=160)
     dept: str = Field(default="General", max_length=100)
@@ -152,6 +174,8 @@ class PrivateJobCreateRequest(BaseModel):
 
 
 class PrivateJobUpdateRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # a title of spaces is an empty title
+
     title: Optional[str] = Field(default=None, min_length=2, max_length=200)
     companyName: Optional[str] = Field(default=None, min_length=1, max_length=160)
     dept: Optional[str] = Field(default=None, max_length=100)
@@ -185,6 +209,8 @@ def _age_ok(v):
 
 
 class GovtJobCreateRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # a title of spaces is an empty title
+
     name: str = Field(min_length=2, max_length=240)
     org: str = Field(min_length=1, max_length=160)
     posts: List[ShortText] = Field(default_factory=list, max_length=50)
@@ -204,6 +230,8 @@ class GovtJobCreateRequest(BaseModel):
 
 
 class GovtJobUpdateRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # a title of spaces is an empty title
+
     name: Optional[str] = Field(default=None, min_length=2, max_length=240)
     org: Optional[str] = Field(default=None, min_length=1, max_length=160)
     posts: Optional[List[ShortText]] = Field(default=None, max_length=50)

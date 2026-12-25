@@ -8,7 +8,9 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cap = s => String(s || "").replace(/\b\w/g, c => c.toUpperCase());
-const jsq = s => String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+// For a JS string inside an inline on* attribute. The browser decodes HTML entities before it runs
+// the handler, so "&" must be escaped too: otherwise a stored "&#39;" would end the string.
+const jsq = s => String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\r?\n/g, "\\n").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 const API_BASE = window.CAREERATLAS_API_BASE || (location.protocol === "file:" ? "http://127.0.0.1:8000" : "");
 const TOKEN_KEY = "careeratlas-token-v1";
@@ -74,7 +76,6 @@ const API_STATE = {
   degrees: null,
   directory: null,
   directoryKey: "",
-  directoryError: "",
   matches: null,
   matchesKey: "",
   ats: null,
@@ -98,6 +99,7 @@ const API_STATE = {
   notifUnread: 0,
   notifError: "",
   loading: new Set(),
+  errors: {},            // loader name -> { key, msg }: a failed request is shown, not retried in a loop
 };
 
 const DEG = Object.fromEntries(DEGREES.map(d => [d.id, d]));
@@ -137,17 +139,26 @@ function refreshIcons() {
 function toast(msg, kind = "") {
   const el = $("#toast");
   if (!el) return;
-  const isErr = kind === "error" || /fail|could not|invalid|error|required|please/i.test(String(msg));
+  const isErr = kind === "error" || kind !== "success" && /fail|could not|invalid|error|required|please/i.test(String(msg));
   el.textContent = msg;
   el.classList.toggle("error", isErr);
   el.classList.add("show");
   clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove("show"), 3000);
+  el._t = setTimeout(() => el.classList.remove("show"), Math.max(3000, String(msg).length * 60)); // time to read it
 }
 
 // ------------------------------------------------------------- API CLIENT ----
 function getToken() { return localStorage.getItem(TOKEN_KEY) || ""; }
 function setToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); }
+
+// "Age: must be less than or equal to 80" instead of the validator's raw wording
+function fieldError(d) {
+  const msg = String(d.msg || "Invalid value").replace(/^Value error, /, "").replace(/^Input should be /, "must be ");
+  const field = (d.loc || []).filter(x => typeof x === "string" && x !== "body").pop();
+  if (!field || !/^must be |^String should|^List should/.test(msg)) return msg;
+  const label = { years: "Experience", minExp: "Minimum experience", companyName: "Company name" }[field] || cap(field.replace(/_/g, " "));
+  return `${label}: ${msg}`;
+}
 
 async function apiFetch(path, opts = {}) {
   const headers = Object.assign({}, opts.headers || {});
@@ -163,12 +174,17 @@ async function apiFetch(path, opts = {}) {
     let code = "";
     try {
       const err = await resp.json();
-      msg = typeof err.detail === "string" ? err.detail : (Array.isArray(err.detail) ? err.detail.map(d => d.msg).join("; ") : msg);
+      msg = typeof err.detail === "string" ? err.detail : (Array.isArray(err.detail) ? err.detail.map(fieldError).join("; ") : msg);
       code = err.code || "";
     } catch {}
     const err = new Error(msg);
     err.status = resp.status;
     err.code = code;
+    // The session expired or was ended elsewhere. /auth/me is handled by syncAuthenticatedUser;
+    // a token that is no longer the current one belongs to an earlier session.
+    if (resp.status === 401 && tok && tok === getToken() && path !== "/api/auth/me") {
+      clearSession("Your session has ended. Please sign in again.");
+    }
     throw err;
   }
   return resp.json();
@@ -182,8 +198,49 @@ function invalidateCaches() {
   API_STATE.roadmapGov = null; API_STATE.roadmapGovKey = "";
   API_STATE.recData = {};
   API_STATE.recCompare = null;
+  API_STATE.errors = {};
   API_STATE.ai = {};
   API_STATE.identities = null;
+}
+
+// Remove everything that belongs to one account, so the next person on this browser never sees it
+function forgetUserData() {
+  S.user = null;
+  S.profile = null;
+  S.apps = [];
+  S.chat = [];
+  S.text = "";
+  ["recJobs", "adminStats", "adminUsers", "adminPrivJobs", "adminDegrees", "adminSkills", "adminRules", "adminSources", "notifs"]
+    .forEach(k => { API_STATE[k] = null; });
+  API_STATE.notifKey = ""; API_STATE.notifUnread = 0; API_STATE.notifError = "";
+  Object.assign(UI, { verify: null, recJob: "", recEditingJob: null, recCompareIds: [], atsRole: "", roadRole: "", roadGovt: "", chatDraft: "", chatSeen: 0, chatBusy: false });
+  if (UI.atlas) Object.assign(UI.atlas, { elig: null, eligRes: null, eligErr: "", eligPicked: false });
+  invalidateCaches();
+}
+
+// One cached API request behind a page. `key` identifies the inputs: if they change while a request
+// is running, the render() below asks again with the new ones.
+async function loadInto(name, key, request, apply) {
+  const failed = API_STATE.errors[name];
+  if (API_STATE.loading.has(name) || (failed && failed.key === key)) return;
+  API_STATE.loading.add(name);
+  const tok = getToken();
+  let res, err;
+  try { res = await request(); } catch (e) { err = e; }
+  API_STATE.loading.delete(name);
+  if (tok === getToken()) { // otherwise the answer belongs to another session
+    if (err) API_STATE.errors[name] = { key, msg: err.message || "Request failed" };
+    else { delete API_STATE.errors[name]; apply(res); }
+  }
+  markFresh();
+  render();
+}
+function retryLoad(name) { delete API_STATE.errors[name]; render(); }
+function loadError(name, what) {
+  const e = API_STATE.errors[name];
+  if (!e) return "";
+  return `<div class="card empty-state error-state" role="alert"><div class="empty-icon">${icon("alert-triangle", "icon-lg")}</div>
+    <h3>Couldn't load ${esc(what)}</h3><p class="small">${esc(e.msg)}</p><button class="btn" onclick="retryLoad('${jsq(name)}')">Retry</button></div>`;
 }
 
 async function refreshPublicCatalog() {
@@ -197,34 +254,40 @@ async function refreshPublicCatalog() {
     API_STATE.privateJobs = privRes.matched ? privRes.jobs.map(r => r.job) : privRes.jobs;
     S.govt = govRes.jobs;
     API_STATE.degrees = degRes.degrees;
+    degRes.degrees.forEach(d => { if (!DEG[d.id]) DEG[d.id] = d; }); // degrees added by an admin
     saveState();
   } catch {}
 }
 
 async function syncAuthenticatedUser() {
   if (!API_STATE.online) return;
-  if (getToken()) {
+  const tok = getToken();
+  if (tok) {
     try {
       const user = await apiFetch("/api/auth/me");
+      if (tok !== getToken()) return syncAuthenticatedUser(); // someone else signed in meanwhile (another tab)
+      if (!S.user || S.user.id !== user.id) forgetUserData();
       S.user = user;
       S.role = user.role;
-    } catch {
-      setToken("");
-      S.user = null;
+    } catch (e) {
+      // only a rejected session signs the user out, not a busy server or a lost connection
+      if (tok !== getToken()) return syncAuthenticatedUser(); // the rejected token is no longer the one in use
+      if (e.status === 401 || e.status === 403) { setToken(""); forgetUserData(); }
     }
   } else {
-    S.user = null;
+    forgetUserData();
   }
+  saveState();
   await refreshPublicCatalog();
   if (getToken() && S.user) {
     try {
       const [profRes, appRes, setRes] = await Promise.all([
-        apiFetch("/api/profile").catch(() => ({ profile: null })),
-        apiFetch("/api/applications").catch(() => ({ applications: [] })),
+        apiFetch("/api/profile").catch(() => ({ profile: S.profile })),
+        apiFetch("/api/applications").catch(() => ({ applications: S.apps })),
         apiFetch("/api/settings").catch(() => ({ settings: S.settings })),
       ]);
       S.profile = profRes.profile || null;
-      if (S.profile && S.profile.resume_text) S.text = S.profile.resume_text;
+      S.text = (S.profile && S.profile.resume_text) || "";
       S.apps = appRes.applications || [];
       if (setRes.settings) {
         S.settings = Object.assign({}, S.settings, setRes.settings);
@@ -323,6 +386,9 @@ function eligBadge(status) {
 function scoreColor(s) {
   return s >= 75 ? "var(--success)" : s >= 50 ? "var(--olive)" : "var(--warning)";
 }
+// Matches below this score are hidden by default, so every page must count the same way
+const MIN_MATCH = 25;
+const shownMatches = list => list.filter(r => r.score >= MIN_MATCH);
 function scoreClass(s) { return s >= 75 ? "good" : s >= 50 ? "mid" : "low"; }
 function scoreRing(score, size = 60) {
   const v = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
@@ -607,6 +673,7 @@ function openModal(html, wide = false, label = "Dialog") {
   const root = $("#modalRoot");
   if (!root) return;
   if (root.style.display !== "grid") MODAL_RETURN_FOCUS = document.activeElement;
+  clearTimeout(root._closing); // a dialog that is still fading out must not close this one
   root.classList.remove("closing");
   root.style.display = "grid";
   root.innerHTML = `<div class="modal-box ${wide ? "wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</div>`;
@@ -627,7 +694,8 @@ function closeModal() {
   };
   if (REDUCED_MOTION.matches) return finish();
   root.classList.add("closing");
-  setTimeout(finish, 190);
+  clearTimeout(root._closing);
+  root._closing = setTimeout(finish, 190);
 }
 
 document.addEventListener("keydown", e => {
@@ -766,7 +834,7 @@ function showSocialResult(ret) {
   const label = (SOCIAL[ret.provider] || { label: "Account" }).label;
   if (ret.kind === "ok" && S.user) {
     go(homeRouteFor(S.role));
-    toast(`Welcome, ${S.user.name}`);
+    toast(`Welcome, ${S.user.name}`, "success");
   } else if (ret.kind === "linked") {
     go("settings");
     toast(`${label} is now connected`);
@@ -831,6 +899,14 @@ function openAuthModal(mode = "login") {
   if (UI.socialBusy) setSocialBusy(UI.socialBusy);
 }
 
+async function startSession(auth) {
+  forgetUserData();
+  setToken(auth.access_token);
+  S.user = auth.user;
+  S.role = auth.user.role;
+  await syncAuthenticatedUser();
+}
+
 async function submitAuth() {
   const email = ($("#au_email")?.value || "").trim();
   const password = $("#au_pass")?.value || "";
@@ -845,23 +921,19 @@ async function submitAuth() {
     } else {
       auth = await apiFetch("/api/auth/login", { method: "POST", json: { email, password } });
     }
-    setToken(auth.access_token);
-    S.user = auth.user;
-    S.role = auth.user.role;
-    S.chat = [];
-    invalidateCaches();
-    await syncAuthenticatedUser();
+    await startSession(auth);
     closeModal();
-    toast(`Welcome, ${auth.user.name}`);
+    toast(`Welcome, ${auth.user.name}`, "success");
     go(homeRouteFor(S.role));
     render();
   } catch (e) {
-    toast(e.message || "Authentication failed.");
+    toast(e.message || "Authentication failed.", "error");
   }
 }
 
 // Demo workspaces exist only when the server enables them (never in production)
 function demoEnabled() { return !(API_STATE.health && API_STATE.health.demoLogin === false); }
+function apiDocsEnabled() { return !!(API_STATE.health && API_STATE.health.apiDocs); }
 function recruiterSignupEnabled() { return !(API_STATE.health && API_STATE.health.recruiterSignup === false); }
 
 async function demoLogin(role, targetRoute) {
@@ -872,14 +944,7 @@ async function demoLogin(role, targetRoute) {
   }
   try {
     const auth = await apiFetch("/api/auth/demo-login", { method: "POST", json: { role } });
-    setToken(auth.access_token);
-    S.user = auth.user;
-    S.role = auth.user.role;
-    S.chat = [];
-    API_STATE.recJobs = null;
-    ["adminStats", "adminUsers", "adminPrivJobs", "adminDegrees", "adminSkills", "adminRules", "adminSources"].forEach(k => { API_STATE[k] = null; });
-    invalidateCaches();
-    await syncAuthenticatedUser();
+    await startSession(auth);
     closeModal();
     toast(`Signed into the ${cap(role)} demo workspace`);
     if (targetRoute === "recruiter") targetRoute = "recruiter/" + UI.recTab;
@@ -898,10 +963,10 @@ async function requestResetCode() {
   try {
     const res = await apiFetch("/api/auth/forgot-password", { method: "POST", json: { email } });
     UI.resetCodeHint = res.verificationCode || "";
-    toast(res.message || "Verification code sent.");
+    toast(res.message || "Verification code sent.", "success");
     openAuthModal("forgot");
   } catch (e) {
-    toast(e.message || "Request failed.");
+    toast(e.message || "Request failed.", "error");
   }
 }
 
@@ -915,25 +980,17 @@ async function submitResetPassword() {
   try {
     await apiFetch("/api/auth/reset-password", { method: "POST", json: { email, reset_code, new_password } });
     UI.resetCodeHint = "";
-    toast("Password updated. Please sign in.");
+    toast("Password updated. Please sign in.", "success");
     openAuthModal("login");
   } catch (e) {
-    toast(e.message || "Password reset failed.");
+    toast(e.message || "Password reset failed.", "error");
   }
 }
 
 // Forget everything about the signed-in user in this browser
 function clearSession(message) {
   setToken("");
-  S.user = null;
-  S.profile = null;
-  S.apps = [];
-  S.chat = [];
-  S.text = "";
-  API_STATE.recJobs = null;
-  API_STATE.notifs = null; API_STATE.notifKey = ""; API_STATE.notifUnread = 0; API_STATE.notifError = "";
-  UI.verify = null;
-  invalidateCaches();
+  forgetUserData();
   saveState();
   if (message) toast(message);
   go("home");
@@ -988,7 +1045,7 @@ function renderTopbar() {
           </div>
           <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);go('${homeRouteFor(S.role)}')">${icon("layout-dashboard")} Dashboard</button>
           <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);go('settings')">${icon("settings")} Account settings</button>
-          <a class="menu-item" role="menuitem" href="/docs" target="_blank" rel="noopener">${icon("book-open")} API documentation</a>
+          ${apiDocsEnabled() ? `<a class="menu-item" role="menuitem" href="/docs" target="_blank" rel="noopener">${icon("book-open")} API documentation</a>` : ""}
           ${demoEnabled() ? `<div class="menu-sep"></div>
           <div class="eyebrow-text" style="padding:4px 10px 6px">Switch demo workspace</div>
           <button class="menu-item" role="menuitem" onclick="toggleAccountMenu(false);demoLogin('candidate')">${icon("user-round")} Candidate</button>
@@ -1067,7 +1124,7 @@ function heroComposition() {
   const showMatchReal = real && R && R.fit && R.fit[0];
 
   const recRows = real && R
-    ? [["Private roles that fit", R.fit.length], ["Next-level roles", R.stretch.length], ["Eligible govt pathways", R.govOk.length]]
+    ? [["Private roles that fit", shownMatches(R.fit).length], ["Next-level roles", shownMatches(R.stretch).length], ["Eligible govt pathways", R.govOk.length]]
     : [["Private roles that fit", 12], ["Next-level roles", 4], ["Eligible govt pathways", 7]];
 
   return `
@@ -1311,7 +1368,7 @@ function pHome() {
           </div>
           <div>
             <h4>Resources</h4>
-            <a href="/docs" target="_blank" rel="noopener">REST API documentation</a>
+            ${apiDocsEnabled() ? `<a href="/docs" target="_blank" rel="noopener">REST API documentation</a>` : ""}
             <a href="javascript:void(0)" onclick="openAuthModal('login')">Sign in</a>
             <p class="tiny muted" style="margin-top:10px">Verify government notifications on the official commission portals before applying.</p>
           </div>

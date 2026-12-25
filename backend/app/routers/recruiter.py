@@ -341,7 +341,8 @@ def auto_shortlist(
     for item in ranked:
         if count >= 3:
             break
-        if item["evaluation"]["score"] >= 60 and item["status"] == "New":
+        # a high score never replaces a mandatory degree (see matcher.eval_private)
+        if item["evaluation"]["score"] >= 60 and item["status"] == "New" and item["evaluation"]["eligibility"]["eligible"]:
             prof_row = by_id.get(item["profile"]["id"])
             if not prof_row:
                 continue
